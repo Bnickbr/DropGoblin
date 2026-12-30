@@ -1,0 +1,152 @@
+namespace radar
+
+const LUNA: str = "https://luna.amazon.com/claims/home\n"
+const LINK_LISTA: str = "https://www.adrenaline.com.br/games/pc-games/amazon-luna-prime-gaming-de-dezembro-traz-6-jogos-veja-lista-completa/"
+
+// Feed do Adrenaline em 10/12/2026, reduzido ao que o programa lê.
+const FEED: str = r#"<?xml version="1.0"?><rss><channel><title>Adrenaline</title>
+<item><title>Amazon Luna vai remover as compras de jogos e lojas de terceiros</title><link>https://www.adrenaline.com.br/a/</link><content:encoded><![CDATA[<h2>Outro</h2><ul><li>Nada</li></ul>]]></content:encoded></item>
+<item>
+		<title>Amazon Luna (Prime Gaming) de dezembro traz 6 jogos; veja lista completa!</title>
+		<link>https://www.adrenaline.com.br/games/pc-games/amazon-luna-prime-gaming-de-dezembro-traz-6-jogos-veja-lista-completa/</link>
+<content:encoded><![CDATA[<p>Texto</p><h2 class="wp-block-heading" id="h-jogos">JOGOS DE DEZEMBRO NO AMAZON LUNA</h2>
+<h3 class="wp-block-heading"><strong>JÁ DISPONÍVEL</strong></h3>
+<ul class="wp-block-list">
+<li><strong>Bloodshed </strong>(Epic Games Store)</li>
+<li><strong>ABRISS &#8211; Build to Destroy</strong> (Epic Games Store)</li>
+</ul>
+<h3 class="wp-block-heading"><strong><strong>29 DE DEZEMBRO</strong></strong></h3>
+<ul class="wp-block-list">
+<li><strong>Construction Simulator 3 </strong>(GOG)</li>
+</ul>
+<h2 class="wp-block-heading"><strong>AMAZON PRIME: COMO ASSINAR</strong></h2>
+<ul><li><strong>Prime Video:</strong> streaming</li></ul>]]></content:encoded></item></channel></rss>"#
+
+// Relógio parado em um instante, no fuso dado em horas.
+layer RelogioEm(quando: str, fuso: i64): std.sys.Clock {
+    fn now() -> u64 { 0 }
+    fn wall() -> std.time.Timestamp { std.time.parse_rfc3339(quando) ?? std.time.Timestamp { ns: 0 } }
+    fn zone_offset(t: std.time.Timestamp) -> i64 fails { std.sys.IoError } { fuso * 3600 }
+    fn sleep(d: std.time.Duration) { () }
+}
+
+// Abre a Luna nesse instante? A memória fica em ARQ.
+fn abriu(quando: str, feed: Option<str>) -> bool needs { Janela, std.sys.Fs } fails { FalhaAviso, FalhaConsulta, FalhaMemoria, std.sys.IoError } {
+    std.sys.write_text("aberto.txt", "")?
+    let lista: Option<ListaLuna> = .None
+    if feed is .Some(f) { lista = ler_lista_luna(f)? }
+    provide { RelogioEm(quando, -3) } {
+        let m = carregar(ARQ)?
+        cuidar_da_luna(mut m, ARQ, lista)?
+    }
+    lido("aberto.txt") == LUNA
+}
+
+test "luna: lembra na sexta, uma vez por semana" {
+    provide { std.sys.MemFs, JanelaFalsa(true, true) } {
+        assert !abriu("2026-12-31T17:00:00Z", .None)?
+        assert abriu("2027-01-01T17:00:00Z", .None)?
+        assert !abriu("2027-01-01T18:00:00Z", .None)?
+        assert !abriu("2027-01-07T17:00:00Z", .None)?
+        assert abriu("2027-01-08T17:00:00Z", .None)?
+    }
+}
+
+test "luna: sexta com o PC desligado passa para a checagem seguinte" {
+    provide { std.sys.MemFs, JanelaFalsa(true, true) } {
+        assert !abriu("2026-12-31T17:00:00Z", .None)?
+        assert abriu("2027-01-03T17:00:00Z", .None)?
+        assert !abriu("2027-01-04T17:00:00Z", .None)?
+        assert abriu("2027-01-08T17:00:00Z", .None)?
+    }
+}
+
+test "luna: a sexta e a do fuso do computador" {
+    provide { std.sys.MemFs, JanelaFalsa(true, true) } {
+        assert !abriu("2026-12-31T17:00:00Z", .None)?
+        // Já é sexta em UTC, mas ainda é quinta à noite no Brasil.
+        assert !abriu("2027-01-01T01:00:00Z", .None)?
+        assert abriu("2027-01-01T04:00:00Z", .None)?
+    }
+}
+
+test "luna: nao tambem espera a proxima sexta, sem abrir nada" {
+    provide { std.sys.MemFs, JanelaFalsa(false, true) } {
+        assert !abriu("2027-01-01T17:00:00Z", .None)?
+        assert carregar(ARQ)?.luna == .Some("2027-01-01")
+    }
+}
+
+test "luna: se a pagina nao abre, lembra de novo no dia seguinte" {
+    provide { std.sys.MemFs } {
+        salvar(ARQ, Memoria { vistos: [], luna: .Some("2026-12-31") })?
+        provide { JanelaFalsa(true, false) } {
+            let falhou = try { let _ = abriu("2027-01-01T17:00:00Z", .None)?; false } catch { FalhaAviso { .. } => true, _ => ? }
+            assert falhou
+        }
+        provide { JanelaFalsa(true, true) } {
+            assert abriu("2027-01-02T17:00:00Z", .None)?
+        }
+    }
+}
+
+test "luna: memoria antiga, sem esse campo, continua valendo" {
+    provide { std.sys.MemFs } {
+        salvar(ARQ, Memoria { vistos: [] })?
+        std.sys.write_text(ARQ, "{\"vistos\":[\"um\"]}")?
+        let m = carregar(ARQ)?
+        assert m.vistos.len() == 1
+        assert m.luna.is_none()
+    }
+}
+
+test "lista da luna: le titulo, link, datas, nomes e lojas" {
+    let .Some(l) = ler_lista_luna(FEED)? else { assert false; return }
+    assert l.titulo == "Amazon Luna (Prime Gaming) de dezembro traz 6 jogos; veja lista completa!"
+    assert l.link == LINK_LISTA
+    assert l.jogos == "JÁ DISPONÍVEL\n- Bloodshed (Epic Games Store)\n- ABRISS – Build to Destroy (Epic Games Store)\n\n29 DE DEZEMBRO\n- Construction Simulator 3 (GOG)"
+}
+
+test "lista da luna: aceita o titulo com ex-Prime Gaming" {
+    assert ler_lista_luna(FEED.replace("(Prime Gaming)", "(ex-Prime Gaming)"))?.is_some()
+}
+
+test "lista da luna: se o texto mudar, avisa mesmo sem os nomes" {
+    let .Some(l) = ler_lista_luna(FEED.replace("NO AMAZON LUNA</h2>", "GRATIS</h2>"))? else { assert false; return }
+    assert l.jogos == ""
+}
+
+test "lista da luna: feed sem a noticia e normal, mas pagina estranha e falha" {
+    assert ler_lista_luna(FEED.replace(" traz 6 jogos", " em promoção"))?.is_none()
+    let motivo = try { let _ = ler_lista_luna("<html>manutenção</html>")?; "não falhou" } catch { FalhaConsulta { motivo } => motivo }
+    assert motivo.contains("formato")
+}
+
+test "lista da luna: pergunta uma vez, em qualquer dia, e vale pelo lembrete do dia" {
+    provide { std.sys.MemFs, JanelaFalsa(true, true) } {
+        assert abriu("2027-01-01T17:00:00Z", .Some(FEED))?
+        assert !abriu("2027-01-02T17:00:00Z", .Some(FEED))?
+        assert carregar(ARQ)?.luna == .Some("2027-01-01")
+    }
+}
+
+test "diario: inclui a lista da luna" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()), RelogioEm("2026-12-30T17:00:00Z", -3), JanelaFalsa(true, true), std.sys.Env.Test } {
+        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        http.ClientStubCtrl.on_get("/feed/", 200, FEED)
+        lojas_no_ar(200)
+        assert checar_diario() == 0
+        assert lido("aberto.txt").ends_with(LUNA)
+    }
+}
+
+test "diario: sem o Adrenaline, o lembrete de sexta continua e a falha aparece" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()), RelogioEm("2027-01-01T17:00:00Z", -3), JanelaFalsa(true, true), std.sys.Env.Test } {
+        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        http.ClientStubCtrl.on_get("/feed/", 503, "")
+        lojas_no_ar(200)
+        assert checar_diario() == 1
+        assert lido("aberto.txt").ends_with(LUNA)
+        assert lido("informado.txt").contains("Adrenaline: ")
+    }
+}

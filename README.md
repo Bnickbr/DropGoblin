@@ -4,7 +4,7 @@ Um programa para Windows que vai avisar quando um jogo pago ficar grátis na Epi
 
 Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma linguagem nova, pensada para ser escrita por IA.
 
-> **Situação em 30/12/2026:** o programa consulta Epic, Steam, GOG e GamerPower, lembra o que já mostrou, pergunta se deve abrir a página e pode rodar sozinho todo dia. Ainda falta a Luna.
+> **Situação em 30/12/2026:** o programa consulta Epic, Steam, GOG e GamerPower, lembra o que já mostrou, pergunta se deve abrir a página e pode rodar sozinho todo dia. Para a Luna, lembra você de olhar a página.
 
 ## O que já funciona
 
@@ -65,6 +65,17 @@ Se o Windows bloquear o script, use `powershell -ExecutionPolicy RemoteSigned -F
 - **Sem internet ou com loja fora do ar:** o programa tenta 3 vezes, com 5 minutos de intervalo. Se a falha continuar, uma janela diz qual loja falhou.
 - **Lista completa:** fica em `%LOCALAPPDATA%\resgate-jogos\ultima-checagem.txt`, com os itens não confirmados.
 - **Não mova a pasta do projeto** sem rodar o script de novo. A tarefa guarda o caminho do programa.
+
+### Jogos do Prime na Luna
+
+O programa **não confirma nada na Luna**. A checagem diária faz duas coisas:
+
+- **Lembrete semanal:** toda sexta, pergunta se você quer abrir a [página de resgate](https://luna.amazon.com/claims/home). Se o PC ficar desligado na sexta, pergunta na checagem seguinte.
+- **Lista do mês:** quando o site [Adrenaline](https://www.adrenaline.com.br) publica a lista, uma janela mostra os jogos, as datas e onde resgatar cada um.
+
+O programa lê o feed público do Adrenaline, que guarda só cerca de dois dias de notícias. Com o PC desligado por mais tempo, a lista pode passar, e o lembrete semanal cobre essa falta.
+
+O resgate exige uma assinatura Prime. Alguns jogos dão um código para usar em outra loja, e essa parte é com você.
 
 ### Teste de conexão
 
@@ -173,7 +184,7 @@ O teste de conexão roda com `blood run`, na pasta `experimentos\ola_https`.
 
 Projeto pessoal e experimental, sem ligação com as lojas citadas. Blood é pré-alfa e muda quase todo dia, por isso a versão está fixada em 0.0.28.
 
-As notícias de promoções vêm do [GamerPower](https://www.gamerpower.com).
+As notícias de promoções vêm do [GamerPower](https://www.gamerpower.com). A lista mensal da Luna vem do [Adrenaline](https://www.adrenaline.com.br).
 
 ## Licença
 

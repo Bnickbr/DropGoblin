@@ -4,7 +4,7 @@ namespace radar
 pub struct FalhaMemoria { pub motivo: str }
 
 @derive(std.Json)
-pub struct Memoria { pub vistos: Vec<str> }
+pub struct Memoria { pub vistos: Vec<str>, pub luna: Option<str> = .None }
 
 pub fn caminho_da_memoria() -> str needs { std.sys.Env } fails { FalhaMemoria } {
     let .Some(base) = std.sys.Env.var_non_empty("LOCALAPPDATA") else {

@@ -1,0 +1,94 @@
+// Luna: o programa não confirma nada na loja. Ele lembra você de olhar a página toda
+// sexta e avisa quando o site Adrenaline publica a lista do mês.
+namespace radar
+
+const PAGINA_LUNA: str = "https://luna.amazon.com/claims/home"
+const FEED_ADRENALINE: str = "https://www.adrenaline.com.br/feed/"
+
+pub struct ListaLuna { pub titulo: str, pub link: str, pub jogos: str }
+
+pub fn consultar_lista_luna() -> Option<ListaLuna> needs { http.Client } fails { FalhaConsulta } {
+    ler_lista_luna(texto_de(baixar(FEED_ADRENALINE)?)?)?
+}
+
+// O feed traz só as notícias dos últimos dias. Não achar a lista é o normal.
+pub fn ler_lista_luna(feed: str) -> Option<ListaLuna> fails { FalhaConsulta } {
+    let itens = feed.split("<item>")
+    if itens.len() < 2 { fail FalhaConsulta { motivo: "o feed veio em um formato inesperado" } }
+    for i in 1..itens.len() {
+        let titulo = sem_html(entre(itens[i], "<title>", "</title>"))
+        if !titulo.starts_with("Amazon Luna") || !titulo.contains(" traz ") || !titulo.contains(" jogos") { continue }
+        return .Some(ListaLuna {
+            titulo,
+            link: entre(itens[i], "<link>", "</link>").trim().clone(),
+            jogos: ler_jogos(entre(itens[i], "NO AMAZON LUNA</h2>", "<h2")),
+        })
+    }
+    .None
+}
+
+// Cada data é um <h3> e cada jogo é um <li>.
+priv fn ler_jogos(html: str) -> str {
+    let s = ""
+    for linha in html.split("\n") {
+        let texto = sem_html(linha)
+        if texto.is_empty() { continue }
+        if linha.contains("<h3") {
+            if !s.is_empty() { s.push("\n") }
+            s.push("$texto\n")
+        }
+        if linha.contains("<li") { s.push("- $texto\n") }
+    }
+    s.trim().clone()
+}
+
+priv fn entre(s: str, inicio: str, fim: str) -> str {
+    let partes = s.split(inicio)
+    if partes.len() < 2 { return "" }
+    partes[1].split(fim)[0].clone()
+}
+
+priv fn sem_html(html: str) -> str {
+    let s = ""
+    for pedaco in html.split("<") {
+        let partes = pedaco.split(">")
+        s.push(partes[partes.len() - 1])
+    }
+    for troca in [("&#8211;", "–"), ("&#8217;", "’"), ("&#038;", "&"), ("&nbsp;", " "), ("&amp;", "&")] {
+        s = s.replace(troca.0, troca.1)
+    }
+    s.trim().clone()
+}
+
+// No máximo uma pergunta por dia: a lista nova vale pelo lembrete.
+pub fn cuidar_da_luna(mut m: Memoria, caminho: str, lista: Option<ListaLuna>) needs { Janela, std.sys.Clock, std.sys.Fs } fails { FalhaAviso, FalhaMemoria, std.sys.IoError } {
+    let hoje = std.time.local(std.sys.Clock.wall())?.date
+    if lista is .Some(l) {
+        let chave = "Luna|${l.link}"
+        if !m.vistos.contains(chave) {
+            perguntar_da_luna("${l.titulo}\n\n${l.jogos}\n\nFonte: Adrenaline. Não confirmei na loja.")?
+            m.vistos.push(chave)
+            m.luna = .Some(std.time.format_date(hoje))
+            salvar(caminho, m)?
+            return
+        }
+    }
+    // O dia 0 do calendário, 01/01/1970, foi uma quinta.
+    let desde_sexta = (std.time.days_from_civil(hoje) + 6) % 7
+    let sexta = std.time.format_date(std.time.add_days(hoje, -desde_sexta))
+    // Na primeira vez, espera a próxima sexta.
+    let hora_de_lembrar = if m.luna is .Some(ultimo) { ultimo < sexta } else { desde_sexta == 0 }
+    if hora_de_lembrar {
+        perguntar_da_luna("Dia de olhar os jogos do Prime na Luna.\n\nEste é um lembrete semanal: não sei se há jogo novo.")?
+    } else if m.luna.is_some() {
+        return
+    }
+    m.luna = .Some(std.time.format_date(hoje))
+    salvar(caminho, m)?
+}
+
+priv fn perguntar_da_luna(texto: str) needs { Janela } fails { FalhaAviso } {
+    if Janela.perguntar("Jogos na Luna", "$texto\n\nAbrir a página da Luna para resgatar?")? {
+        Janela.abrir(PAGINA_LUNA)?
+    }
+}

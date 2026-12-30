@@ -1,6 +1,6 @@
 # Plano: radar e resgate de jogos grátis em Blood
 
-Situação: **etapas 0 a 5 concluídas em 30/12/2026**. A 6, a checagem diária, está pronta e em uso, e falta conferir um caso com o PC desligado. A próxima é a 7, a Luna.
+Situação: **etapas 0 a 5 concluídas em 30/12/2026**. A 6, a checagem diária, está pronta e em uso, e falta conferir um caso com o PC desligado. A 7, a Luna, está pronta, e falta você conferir o "Sim". A próxima é a 8, a Epic automática.
 Pesquisa de 30/12/2026. Sobre a linguagem, veja [BLOOD.md](BLOOD.md).
 
 ## O que você já decidiu
@@ -43,7 +43,7 @@ Agendador do Windows (todo dia)
         |
         v
   diario.exe (Blood)
-   1. Notícias:     GamerPower
+   1. Notícias:     GamerPower e, para a Luna, Adrenaline
    2. Confirmação:  Epic, Steam, GOG
    3. Memória:      vistos.json
    4. Aviso:        janela "Abrir agora?"
@@ -79,7 +79,8 @@ Testei as consultas em 30/12/2026.
 | Epic, `freeGamesPromotions` | Confirmação | Funciona. É usada pelo site, mas **não encontrei documentação pública** |
 | Steam, busca e `IStoreBrowseService/GetItems` | Confirmação | Funciona, sem chave. Informa se é para sempre, o tipo e o prazo |
 | GOG, `sections.gog.com` | Confirmação | Funciona, em JSON e sem login. É usada pela página inicial, mas **não encontrei documentação pública** |
-| Luna | Confirmação | Exige Prime. Não pude acessar a página, então os testes dela dependem de você |
+| [Adrenaline](https://www.adrenaline.com.br/feed/), feed RSS | Notícia da Luna | Funciona. Publicou a lista do mês em todos os 14 meses até dezembro de 2026. Guarda cerca de dois dias de notícias |
+| Luna | Nenhum | Exige Prime. Não pude acessar a página, e o GamerPower não cobre a Luna. O programa só abre a página |
 
 ### Como separar grátis para sempre de teste
 
@@ -109,12 +110,12 @@ Cada etapa só começa quando a anterior passar no teste.
 | 4 | GamerPower e Steam | **Concluída.** Cada item sai como confirmado ou não confirmado, com tipo e prazo |
 | 5 | GOG por HTTP e, para comparar, pelo Blood Browser | **Concluída**, com uma ressalva abaixo. Os dois acham o giveaway quando houver e não inventam quando não houver |
 | 6 | Checagem diária | **Pronta**, falta conferir no PC. Com o PC desligado no horário, roda depois que ele liga |
-| 7 | Luna em modo assistido | Avisa e abre a página. O código continua com você |
+| 7 | Luna em modo assistido | **Pronta**, falta você conferir o "Sim". Avisa e abre a página. O código continua com você |
 | 8 | Epic automática, desligada por padrão | Resgata um jogo e para corretamente em CAPTCHA e em login |
 | 9 | GOG e Luna automáticas | Só depois de lermos os termos |
 | 10 | Linux, Telegram e abertura do repositório | Um item por vez |
 
-As etapas 1 a 6 devem ter testes com respostas gravadas, sem internet. Se uma loja mudar o formato, o programa deve avisar que falhou, e não dizer que não há jogos.
+As etapas 1 a 7 devem ter testes com respostas gravadas, sem internet. Se uma loja mudar o formato, o programa deve avisar que falhou, e não dizer que não há jogos.
 
 ### Detalhes que já dá para fixar
 
@@ -232,6 +233,25 @@ Decisões:
 - **Falha nunca é silenciosa.** Depois de 3 tentativas, uma janela mostra o que não funcionou.
 - **Uma janela sem resposta fecha em 20 horas** e volta na checagem seguinte.
 - **A tarefa não acorda o PC** e roda sem privilégios de administrador.
+
+## Etapa 7: resultado
+
+Pronta em 30/12/2026. São 72 testes sem acesso às lojas, todos passando.
+
+| O que foi testado | Resultado |
+|---|---|
+| Listas reais do Adrenaline, de janeiro a dezembro de 2026 | Leu as 12, com nomes, datas e lojas |
+| Janela com a maior lista do ano, de 15 jogos | Apareceu inteira e não se repetiu |
+| Janela do lembrete semanal | Apareceu e não se repetiu |
+| **"Sim" abrindo a Luna** | **Ainda não testado na página real.** O acesso à Luna é bloqueado para mim |
+
+Decisões:
+
+- **O lembrete semanal é a base.** Os jogos saem aos poucos durante o mês, e ele não depende de nenhum site.
+- **O Adrenaline é o complemento.** Se o texto da notícia mudar, a janela aparece sem os nomes. Se o título mudar, a lista não é reconhecida.
+- **No máximo uma pergunta sobre a Luna por dia.** A lista nova vale pelo lembrete.
+- **A primeira checagem só marca o começo**, a menos que caia em uma sexta.
+- **O programa não lê nenhum site da Amazon.**
 
 ## Projetos de referência
 

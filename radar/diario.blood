@@ -36,6 +36,10 @@ priv fn checar(mut falhas: Vec<str>) needs { http.Client, Janela, std.sys.Clock,
     // Só marca como visto o que virou pergunta. O resto continua novo para o terminal.
     let novas = so_novas(memoria, move c.promocoes)
     avisar(mut memoria, caminho, novas.agora)?
+    let lista = try { consultar_lista_luna()? } catch {
+        FalhaConsulta { motivo } => { falhas.push("Adrenaline: $motivo"); .None },
+    }
+    cuidar_da_luna(mut memoria, caminho, lista)?
 }
 
 priv fn consultar_com_pausas() -> Consulta needs { http.Client, std.sys.Clock } {
