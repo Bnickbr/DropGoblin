@@ -1,0 +1,102 @@
+# Resgate de jogos grátis, em Blood
+
+Um programa para Windows que vai avisar quando um jogo pago ficar grátis na Epic, GOG, Steam ou Prime Gaming/Luna, e abrir a página certa para você resgatar.
+
+Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma linguagem nova, pensada para ser escrita por IA.
+
+> **Situação em 30/12/2026:** só o primeiro teste está pronto. O programa que avisa sobre jogos ainda não existe.
+
+## O que já funciona
+
+O teste em [`experimentos/ola_https`](experimentos/ola_https) compila no Windows 11 e acessa por HTTPS as quatro fontes que o programa vai usar:
+
+```text
+Epic: status 200
+GamerPower: status 200
+GOG: status 200
+Steam: status 200
+```
+
+Isso prova que a linguagem compila e que a conexão funciona. O teste ainda não lê quais jogos estão grátis.
+
+## Como vai funcionar
+
+1. Uma vez por dia, o programa consulta as promoções.
+2. Confirma na própria loja se o item está mesmo grátis.
+3. Ignora o que você já viu.
+4. Mostra um aviso com o nome, o tipo (jogo ou DLC) e o prazo.
+5. Se você aceitar, abre a página no seu navegador. **O clique final é seu.**
+
+O resgate automático fica para um teste futuro e virá desligado. Os termos da Epic têm regra contra bots e os da Steam proíbem automação. Os detalhes estão no [plano](PLANO.md#o-que-dizem-os-termos).
+
+### Limites que o programa respeita
+
+- Não guarda nem digita senhas ou códigos de verificação.
+- Não contorna CAPTCHA nem proteção contra robôs.
+- Fim de semana grátis é só aviso, porque o jogo não fica na conta.
+
+## Como rodar o teste
+
+Você precisa do Windows 10 ou 11 de 64 bits, de um processador com AVX2 e do Visual Studio Build Tools com C++ e o SDK do Windows.
+
+**1. Instale o LLVM:**
+
+```powershell
+winget install --id LLVM.LLVM --exact
+```
+
+**2. Baixe o instalador do Blood 0.0.28:**
+
+```powershell
+Invoke-WebRequest https://raw.githubusercontent.com/anomalyco/blood/v0.0.28/tools/install/install.ps1 -OutFile install-blood.ps1
+```
+
+**3. Leia o arquivo e depois execute:**
+
+```powershell
+powershell -ExecutionPolicy RemoteSigned -File .\install-blood.ps1 -Version 0.0.28
+```
+
+**4. Abra um PowerShell novo e entre na pasta do teste:**
+
+```powershell
+cd experimentos\ola_https
+```
+
+**5. Rode os testes, que não usam a internet depois da primeira compilação:**
+
+```powershell
+blood test
+```
+
+**6. Acesse as lojas:**
+
+```powershell
+blood run
+```
+
+### Se der erro
+
+| Mensagem | Causa | Solução |
+|---|---|---|
+| `failed to inspect native archive` | O comando foi rodado no Git Bash, cujo `tar` não abre zip | Use o PowerShell |
+| `UnknownIssuer` | O Windows ainda não baixou o certificado do site ([issue 13097](https://github.com/anomalyco/blood/issues/13097)) | Abra o site uma vez no navegador e tente de novo |
+| Falha ao ligar o programa | Falta o `lld-link` ou o Visual Studio não foi encontrado | Confira o LLVM e use o "x64 Native Tools Command Prompt" |
+
+## Arquivos
+
+| Arquivo | Conteúdo |
+|---|---|
+| [PLANO.md](PLANO.md) | Decisões, riscos, arquitetura e etapas |
+| [BLOOD.md](BLOOD.md) | O que é a linguagem, para que serve e onde ainda falha |
+| [experimentos/ola_https](experimentos/ola_https) | O teste de compilação e HTTPS |
+
+## Aviso
+
+Projeto pessoal e experimental, sem ligação com as lojas citadas. Blood é pré-alfa e muda quase todo dia, por isso a versão está fixada em 0.0.28.
+
+Os dados de promoções virão em parte do [GamerPower](https://www.gamerpower.com).
+
+## Licença
+
+[MIT](LICENSE).

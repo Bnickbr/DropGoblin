@@ -1,0 +1,45 @@
+// Etapa 0: prova que Blood compila e acessa as lojas por HTTPS neste computador.
+namespace ola_https
+
+struct Fonte { nome: str, url: str }
+
+fn fontes() -> Vec<Fonte> {
+    [
+        Fonte { nome: "Epic", url: "https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=pt-BR&country=BR&allowCountries=BR" },
+        Fonte { nome: "GamerPower", url: "https://www.gamerpower.com/api/giveaways?type=game" },
+        Fonte { nome: "GOG", url: "https://www.gog.com/en/" },
+        Fonte { nome: "Steam", url: "https://store.steampowered.com/search/?maxprice=free&specials=1&cc=br" },
+    ]
+}
+
+// Devolve uma linha legível. Uma loja fora do ar não derruba as outras.
+fn consultar(url: str) -> str needs { http.Client } {
+    let req = http.ClientRequest.get(url).with_timeout(http.ClientTimeout { total_ms: 20_000 })
+    try {
+        let resp = http.Client.execute(req)?
+        "status ${resp.status}"
+    } catch {
+        e => "FALHOU: ${std.text.show(e)}"
+    }
+}
+
+pub fn main() fails { std.sys.IoError } {
+    provide { http.Client.Host, tls.awslc.Sys, tls.awslc.Live } {
+        for f in fontes() {
+            std.sys.Stdio.write_out("${f.nome}: ${consultar(f.url)}\n")?
+        }
+    }
+}
+
+test "uma fonte que responde mostra o status" {
+    provide { http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_get("/ok", 200, "{}")
+        assert consultar("https://loja.exemplo/ok") == "status 200"
+    }
+}
+
+test "uma fonte que falha vira aviso, nao erro" {
+    provide { http.Client.Stub(.empty()) } {
+        assert consultar("https://loja.exemplo/nada").starts_with("FALHOU")
+    }
+}

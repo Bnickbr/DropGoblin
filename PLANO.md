@@ -1,0 +1,162 @@
+# Plano: radar e resgate de jogos grátis em Blood
+
+Situação: **plano aprovado e etapa 0 concluída em 30/12/2026**. O programa em si ainda não foi escrito.
+Pesquisa de 30/12/2026. Sobre a linguagem, veja [BLOOD.md](BLOOD.md).
+
+## O que você já decidiu
+
+- O máximo possível em Blood, como experimento, ciente de que é pré-alfa.
+- Windows primeiro, Linux depois.
+- Checagem diária, com aviso no próprio computador. Telegram é opcional.
+- Lojas: Epic, GOG, Prime/Luna e Steam.
+- O programa vê a notícia, confirma na loja e então pede sua ação.
+- **Semiautomático agora.** O automático fica para um teste posterior.
+- Avisar sobre jogos completos e também sobre DLC, com o tipo sempre visível.
+- Há assinatura Prime ativa, com conta do Brasil.
+- Código aberto com licença MIT. O repositório no GitHub começa privado.
+
+## Resumo
+
+| Parte | Avaliação |
+|---|---|
+| Radar, memória e checagem diária | **Viável** |
+| Aviso na tela do Windows | **Viável com contorno**: Blood ainda não tem notificação nativa |
+| Abrir a página certa para você clicar | **Viável** em todas as lojas |
+| Clique automático na Epic | **Arriscado**: regra contra bots e CAPTCHA frequente |
+| Clique automático na GOG e na Luna | **Incerto**: não consegui ler os termos |
+| Clique automático na Steam | **Fora do plano**: o contrato proíbe |
+| Resgatar com o Blood Browser | **Inviável hoje**: não tem janela |
+
+### O que dizem os termos
+
+- **Steam:** o [contrato](https://store.steampowered.com/subscriber_agreement/english/) (10/09/2026, seção 4.C) proíbe scripts, bots e macros "in any manner".
+- **Epic:** os [Termos de Serviço](https://legal.epicgames.com/epicgames/tos) (10/09/2026, seção 4) proíbem usar bots para automatizar o uso dos produtos e preveem suspensão. Há uma ambiguidade: a seção 1 diz que esses termos não se aplicam à Epic Games Store, mas o [contrato da loja](https://legal.epicgames.com/store/eula?lang=en-US) (15/01/2025) os incorpora. Trate como proibido.
+- **Amazon:** **não confirmado.** O site estava bloqueado para mim, e a página de resgates da Luna também. Um [resumo de terceiros](https://conductatlas.com/platform/amazon/amazon-conditions-of-use/acceptable-use-and-prohibited-conduct/) diz que as condições gerais vetam robôs.
+- **GOG:** **não confirmado.** A página dos termos exigiu verificação do navegador.
+
+Não encontrei número confiável de contas punidas por resgate automático. O risco existe, mas não sei medi-lo.
+
+## Arquitetura recomendada
+
+```text
+Agendador do Windows (todo dia)
+        |
+        v
+  radar.exe (Blood)
+   1. Notícias:     GamerPower
+   2. Confirmação:  Epic, Steam, GOG
+   3. Memória:      vistos.json
+   4. Aviso:        janela "Abrir agora?"
+        |
+        +-- modo assistido:   abre a loja no seu Chrome normal, você clica
+        +-- modo automático:  Chrome com perfil separado, só onde você ligar
+```
+
+**Modo assistido é o padrão.** Ele usa o navegador em que você já está logado, não depende de automação e serve para todas as lojas.
+
+**Modo automático exige um perfil separado do Chrome.** Desde a versão 136, o Chrome [ignora o controle remoto no perfil padrão](https://developer.chrome.com/blog/remote-debugging-port). Você faria login uma vez nesse perfil. O programa em Blood conversaria com o Chrome por WebSocket local. Ao encontrar CAPTCHA, login ou tela desconhecida, ele para, mostra a janela e avisa você.
+
+### Onde entra o Blood Browser
+
+Na leitura de páginas públicas, sem login, com a versão para Windows. Nenhuma conta sua passa por ele.
+
+Ele é um experimento, não uma necessidade: no teste de hoje, o jogo grátis da GOG já aparecia no HTML simples da página inicial. A ideia é ler a GOG dos dois jeitos e comparar. Ele passa a ser útil se alguma loja só mostrar a oferta depois de rodar JavaScript.
+
+### Alternativa, se Blood falhar no Windows
+
+1. **Blood no WSL ou no Linux**, com o Windows só exibindo o aviso. O WSL não está instalado neste PC.
+2. **Rust** para o programa inteiro. O `cargo` já está instalado neste PC.
+
+A etapa 0 passou, então a alternativa não é necessária por enquanto. Ela volta se uma etapa futura travar em um erro do Blood sem contorno.
+
+## Fontes de promoções
+
+Testei as consultas em 30/12/2026.
+
+| Fonte | Papel | Resultado |
+|---|---|---|
+| [GamerPower](https://www.gamerpower.com/api-read) | Notícia | Funciona, em JSON e sem chave. Limite de 10 consultas por segundo. Exige crédito com link |
+| Epic, `freeGamesPromotions` | Confirmação | Funciona. É usada pelo site, mas **não encontrei documentação pública** |
+| Steam, busca com 100% de desconto | Confirmação | Funciona, em HTML. Também não encontrei documentação |
+| GOG, página inicial | Confirmação | O jogo grátis aparece no HTML, sem login. O catálogo devolveu lista vazia |
+| Luna | Confirmação | Exige Prime. Não pude acessar a página, então os testes dela dependem de você |
+
+### Como separar grátis para sempre de teste
+
+| Loja | Regra |
+|---|---|
+| Epic | Oferta vigente agora, com `discountPercentage` igual a `0` (ali, 0 significa pagar zero) |
+| Steam | Desconto de 100% em item que tem preço. "Fim de semana grátis" vira só aviso |
+| GOG | Bloco de giveaway na página inicial |
+| Luna | Só itens de resgate. Jogos do catálogo por streaming ficam de fora |
+| Sem confirmação | Aviso marcado como "não confirmado", sem ação automática |
+
+O teste de hoje mostrou dois cuidados:
+
+- O GamerPower listou vários jogos da Epic que não estão em `freeGamesPromotions`. São promoções de outras editoras e precisam de outra confirmação.
+- Os dois itens da Steam com 100% de desconto eram **DLC**, não jogos. O programa precisa mostrar o tipo.
+
+## Etapas
+
+Cada etapa só começa quando a anterior passar no teste.
+
+| # | Etapa | Como saber que deu certo |
+|---|---|---|
+| 0 | Experimento: compilar e acessar HTTPS | **Concluída**, com o resultado abaixo |
+| 1 | Radar da Epic no terminal | A lista bate com a página de jogos grátis da Epic |
+| 2 | Memória em `vistos.json` | A segunda execução não repete nada |
+| 3 | Aviso com botões "Sim" e "Não" | "Sim" abre a página certa no seu Chrome |
+| 4 | GamerPower e Steam | Cada item sai como confirmado ou não confirmado, com tipo e prazo |
+| 5 | GOG por HTTP e, para comparar, pelo Blood Browser | Os dois acham o giveaway quando houver e não inventam quando não houver |
+| 6 | Checagem diária | Com o PC desligado no horário, roda depois que ele liga |
+| 7 | Luna em modo assistido | Avisa e abre a página. O código continua com você |
+| 8 | Epic automática, desligada por padrão | Resgata um jogo e para corretamente em CAPTCHA e em login |
+| 9 | GOG e Luna automáticas | Só depois de lermos os termos |
+| 10 | Linux, Telegram e abertura do repositório | Um item por vez |
+
+As etapas 1 a 4 devem ter testes com respostas gravadas, sem internet. Se uma loja mudar o formato, o programa deve avisar que falhou, e não dizer que não há jogos.
+
+### Detalhes que já dá para fixar
+
+- **Horário:** a troca da Epic ocorreu às 16:00 UTC, 13:00 em Brasília. Sugiro checar às 13:30.
+- **PC desligado, Windows:** ligar [`StartWhenAvailable`](https://learn.microsoft.com/en-us/windows/win32/taskschd/tasksettings-startwhenavailable), que vem desligado. O atraso padrão é de 10 minutos.
+- **PC desligado, Linux:** `systemd timer` com [`Persistent=true`](https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html). O cron comum não recupera execuções perdidas.
+- **Aviso:** começar com uma caixa de mensagem do Windows chamada por FFI. A notificação de canto pode vir depois. Este ponto precisa de teste.
+- **TLS:** `tls.awslc`. O radar não envia senha nem cookie.
+- **Versão:** fixar a v0.0.28 e atualizar só por escolha.
+- **Telegram:** o token do bot fica fora do repositório.
+
+## Etapa 0: resultado
+
+Concluída em 30/12/2026, neste PC, com Blood 0.0.28 e LLVM 23.1.7. O código está em [experimentos/ola_https](experimentos/ola_https).
+
+| Teste | Resultado |
+|---|---|
+| Compilar e rodar um programa simples | Passou, em terminal comum |
+| HTTPS na Epic com `tls.Unaudited` | `status 200` |
+| HTTPS em Epic, GamerPower, GOG e Steam com `tls.awslc` | `status 200` nas quatro |
+| Testes sem internet, com respostas falsas | 2 de 2 passaram |
+
+**Um problema encontrado:** no Git Bash, a AWS-LC falha com `failed to inspect native archive`. O Blood chama o programa `tar` esperando o do Windows, que abre zip, mas o Git Bash coloca na frente o GNU tar, que não abre. No PowerShell funciona. Não encontrei esse problema relatado no projeto.
+
+Os problemas 8610 (Visual Studio não encontrado) e 13097 (certificado) não apareceram neste teste.
+
+## Projetos de referência
+
+| | [spin311/epic-free-games-claim](https://github.com/spin311/epic-free-games-claim) | [vogler/free-games-claimer](https://github.com/vogler/free-games-claimer) |
+|---|---|---|
+| Tipo | Extensão de navegador | Scripts com Playwright e Firefox |
+| Lojas | Epic, Steam, GOG, Prime, IndieGala e Fab | Epic, Prime e GOG |
+| Manutenção | Muito ativa, com mudanças em 30/12/2026 | Último commit no ramo principal em 15/05/2025. Houve atividade no repositório em 20/12/2026 |
+| Licença | GPL-3.0 | AGPL-3.0 |
+
+- **Não podemos copiar código deles**, porque o projeto será MIT. Podemos aprender com o comportamento documentado.
+- O spin311 informa que a Epic bloqueia navegadores sem janela. Os dois têm relatos abertos de CAPTCHA.
+- Se um dia você quiser apenas o resultado pronto, a extensão do spin311 já faz quase tudo isto.
+
+## Perguntas em aberto
+
+1. **Códigos:** o programa pode copiar um código de *jogo* para outra loja? Senhas e códigos de *verificação* continuam proibidos.
+2. **Autor:** que nome deve aparecer na licença MIT?
+
+As duas podem esperar: a primeira só importa na etapa 7 e a segunda, antes de abrir o repositório.

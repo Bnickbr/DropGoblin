@@ -1,0 +1,16 @@
+# Compilação do Blood
+.blood/
+*.exe
+*.dll
+*.pdb
+*.lib
+*.obj
+
+# Dados locais do programa
+vistos.json
+
+# Segredos: nunca publicar
+.env
+*.token
+cookies*.json
+perfil-chrome/
