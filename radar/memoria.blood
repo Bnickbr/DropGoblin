@@ -33,11 +33,6 @@ pub fn salvar(caminho: str, m: Memoria) needs { std.sys.Fs } fails { FalhaMemori
     }
 }
 
-pub fn marcar(mut m: Memoria, p: Promocoes) {
-    for o in p.agora { marcar_uma(mut m, o, "agora") }
-    for o in p.em_breve { marcar_uma(mut m, o, "em breve") }
-}
-
 pub fn marcar_uma(mut m: Memoria, o: Oferta, estado: str) {
     let c = chave(o, estado)
     if !m.vistos.contains(c) { m.vistos.push(move c) }

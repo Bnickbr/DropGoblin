@@ -1,0 +1,64 @@
+namespace radar
+
+// Janela de mentira: responde sempre igual e anota em um arquivo o que foi aberto.
+layer JanelaFalsa(sim: bool, abre: bool): Janela needs { std.sys.Fs } {
+    fn perguntar(titulo: str, texto: str) -> bool { sim }
+    fn abrir(link: str) fails { FalhaAviso } {
+        if !abre { fail FalhaAviso { motivo: "não abriu" } }
+        let antes = std.sys.Fs.read_text("aberto.txt") ?? ""
+        std.sys.write_text("aberto.txt", "$antes$link\n") ?? ()
+    }
+}
+
+const ARQ: str = "d/vistos.json"
+const LINK_CRAB: str = "https://store.epicgames.com/pt-BR/p/another-crabs-treasure-643c46"
+
+test "sim abre a pagina certa e lembra" {
+    provide { std.sys.MemFs, std.sys.Clock.Fixed, JanelaFalsa(true, true) } {
+        let m = Memoria { vistos: [] }
+        avisar(mut m, ARQ, gravada()?.agora)?
+        assert std.sys.Fs.read_text("aberto.txt")? == "$LINK_CRAB\n"
+        assert so_novas(carregar(ARQ)?, gravada()?).agora.len() == 0
+    }
+}
+
+test "nao so lembra, sem abrir nada" {
+    provide { std.sys.MemFs, std.sys.Clock.Fixed, JanelaFalsa(false, true) } {
+        let m = Memoria { vistos: [] }
+        avisar(mut m, ARQ, gravada()?.agora)?
+        assert !std.sys.Fs.exists("aberto.txt")?
+        assert so_novas(carregar(ARQ)?, gravada()?).agora.len() == 0
+    }
+}
+
+test "se a pagina nao abre, avisa de novo na proxima vez" {
+    provide { std.sys.MemFs, std.sys.Clock.Fixed, JanelaFalsa(true, false) } {
+        let m = Memoria { vistos: [] }
+        let falhou = try { avisar(mut m, ARQ, gravada()?.agora)?; false } catch { FalhaAviso { .. } => true, _ => ? }
+        assert falhou
+        assert so_novas(carregar(ARQ)?, gravada()?).agora.len() == 1
+    }
+}
+
+test "texto do aviso tem nome, tipo, prazo e a consequencia do nao" {
+    provide { std.sys.Clock.Fixed } {
+        let texto = texto_do_aviso(gravada()?.agora[0])?
+        assert texto.contains("Another Crab's Treasure")
+        assert texto.contains("Tipo: jogo")
+        assert texto.contains("Prazo: até 31/12/2026 às 16:00")
+        assert texto.contains("Se escolher Não, este aviso não volta.")
+    }
+}
+
+test "so abre https sem espacos nem aspas" {
+    assert link_seguro(LINK_CRAB)
+    assert !link_seguro("http://store.epicgames.com/")
+    assert !link_seguro("file:///C:/Windows/System32/calc.exe")
+    assert !link_seguro("https://x.com/ --load-extension=C:/mal")
+    assert !link_seguro("https://x.com/\"&calc")
+}
+
+test "texto vira UTF-16 com zero no fim" {
+    assert utf16z("aé") == [97u16, 233u16, 0u16].to_vec()
+    assert utf16z("🎮") == [0xD83Cu16, 0xDFAEu16, 0u16].to_vec()
+}

@@ -15,6 +15,6 @@ pub fn relatorio(p: Promocoes) -> str needs { std.sys.Clock } fails { std.sys.Io
     s
 }
 
-priv fn data(t: std.time.Timestamp) -> str needs { std.sys.Clock } fails { std.sys.IoError } {
+pub fn data(t: std.time.Timestamp) -> str needs { std.sys.Clock } fails { std.sys.IoError } {
     std.time.format_civil(std.time.local(t)?, "%d/%m/%Y às %H:%M")
 }

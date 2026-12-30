@@ -1,0 +1,55 @@
+// Aviso na tela com "Sim" e "Não". "Sim" abre a página da oferta.
+namespace radar
+
+pub struct FalhaAviso { pub motivo: str }
+
+pub service Janela {
+    fn perguntar(titulo: str, texto: str) -> bool fails { FalhaAviso };
+    fn abrir(link: str) fails { FalhaAviso };
+}
+
+// Uma pergunta por oferta. Cada resposta é gravada na hora: se o programa for fechado
+// no meio, só o que faltou volta a aparecer.
+pub fn avisar(mut m: Memoria, caminho: str, ofertas: Vec<Oferta>) needs { Janela, std.sys.Clock, std.sys.Fs } fails { FalhaAviso, FalhaMemoria, std.sys.IoError } {
+    for o in ofertas {
+        if Janela.perguntar("Grátis na ${o.loja}", texto_do_aviso(o)?)? {
+            if !link_seguro(o.link) { fail FalhaAviso { motivo: "o link de ${o.titulo} não parece seguro: ${o.link}" } }
+            Janela.abrir(o.link)?
+        }
+        marcar_uma(mut m, o, "agora")
+        salvar(caminho, m)?
+    }
+}
+
+pub fn texto_do_aviso(o: Oferta) -> str needs { std.sys.Clock } fails { std.sys.IoError } {
+    "${o.titulo}\n\nTipo: ${nome_do_tipo(o.tipo)}\nPrazo: até ${data(o.fim)?}\n\nAbrir a página para resgatar?\n\nSe escolher Não, este aviso não volta."
+}
+
+// O link vai para o Chrome como argumento: espaço ou aspas poderiam virar outra opção.
+pub fn link_seguro(link: str) -> bool {
+    if !link.starts_with("https://") { return false }
+    for i in 0..link.len() {
+        let b = link.byte(i)
+        if b <= ' ' || b > '~' || b == '"' || b == '\'' || b == '<' || b == '>' || b == '\\' { return false }
+    }
+    true
+}
+
+// O Windows espera texto em UTF-16 terminado em zero.
+pub fn utf16z(s: str) -> Vec<u16> {
+    let out: Vec<u16> = []
+    let i: u64 = 0
+    while i < s.len() {
+        let d = std.text.decode_char(s, i)
+        let c: u32 = d.c
+        if c < 0x10000 {
+            out.push(c.to_u16())
+        } else {
+            out.push((0xD800 + (c - 0x10000) / 0x400).to_u16())
+            out.push((0xDC00 + (c - 0x10000) % 0x400).to_u16())
+        }
+        i = i + d.len
+    }
+    out.push(0)
+    out
+}

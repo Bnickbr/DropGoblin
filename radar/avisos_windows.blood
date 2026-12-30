@@ -1,0 +1,33 @@
+// A janela real, com duas funções do Windows.
+namespace radar
+
+extern service User32 {
+    fn message_box(dono: u64, @ptr texto: [u16], @ptr titulo: [u16], tipo: u32) -> i32 = "MessageBoxW"
+}
+
+extern service Shell32 {
+    fn executar(dono: u64, @ptr verbo: [u16], @ptr arquivo: [u16], @ptr argumentos: Option<[u16]>, pasta: u64, mostrar: i32) -> u64 = "ShellExecuteW"
+}
+
+// Sim/Não (0x4), ícone de informação (0x40), à frente das outras janelas (0x10000 e 0x40000).
+const TIPO_DA_JANELA: u32 = 0x50044
+const RESPOSTA_SIM: i32 = 6
+const JANELA_NORMAL: i32 = 1
+
+pub layer JanelaWindows: Janela needs { User32, Shell32 } {
+    fn perguntar(titulo: str, texto: str) -> bool fails { FalhaAviso } {
+        let r = User32.message_box(0, utf16z(texto), utf16z(titulo), TIPO_DA_JANELA)
+        if r == 0 { fail FalhaAviso { motivo: "o Windows não mostrou a janela" } }
+        r == RESPOSTA_SIM
+    }
+
+    // O Windows acha o Chrome pelo registro. Sem Chrome, usa o navegador padrão.
+    // ShellExecuteW devolve mais de 32 quando dá certo.
+    fn abrir(link: str) fails { FalhaAviso } {
+        let abrir = utf16z("open")
+        let url = utf16z(link)
+        if Shell32.executar(0, abrir, utf16z("chrome.exe"), .Some(url), 0, JANELA_NORMAL) > 32 { return }
+        if Shell32.executar(0, abrir, url, .None, 0, JANELA_NORMAL) > 32 { return }
+        fail FalhaAviso { motivo: "não consegui abrir $link" }
+    }
+}
