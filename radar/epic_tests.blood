@@ -1,0 +1,161 @@
+// Testes sem internet. A primeira resposta foi gravada da Epic em 30/12/2026 e
+// reduzida aos campos que o programa lê. As outras são montadas a partir dela.
+namespace radar
+
+const GRAVADA: str = r#"{"data":{"Catalog":{"searchStore":{"elements":[
+{"title":"Mystery Game 16 - Holiday Sale 2026","offerType":"OTHERS","productSlug":"[]","urlSlug":"holidaysale-mysterygame16-2026","categories":[{"path":"freegames/vaulted"},{"path":"freegames"},{"path":"games"},{"path":"applications"}],"catalogNs":{"mappings":[]},"offerMappings":[],"price":{"totalPrice":{"discountPrice":0,"originalPrice":0,"currencyCode":"BRL"}},"promotions":{"promotionalOffers":[],"upcomingPromotionalOffers":[{"promotionalOffers":[{"startDate":"2026-12-31T16:00:00.000Z","endDate":"2027-01-07T16:00:00.000Z","discountSetting":{"discountType":"PERCENTAGE","discountPercentage":0}}]}]}},
+{"title":"Another Crab's Treasure","offerType":"OTHERS","productSlug":"another-crabs-treasure-643c46","urlSlug":"holidaysale-mysterygame15-2026","categories":[{"path":"freegames/vaulted"},{"path":"freegames"},{"path":"games"},{"path":"applications"}],"catalogNs":{"mappings":[]},"offerMappings":[],"price":{"totalPrice":{"discountPrice":0,"originalPrice":0,"currencyCode":"BRL"}},"promotions":{"promotionalOffers":[{"promotionalOffers":[{"startDate":"2026-12-30T16:00:00.000Z","endDate":"2026-12-31T16:00:00.000Z","discountSetting":{"discountType":"PERCENTAGE","discountPercentage":0}}]}],"upcomingPromotionalOffers":[]}}
+],"paging":{"count":40,"total":2}}}}}"#
+
+const PAGINA_GRATIS: str = "https://store.epicgames.com/pt-BR/free-games"
+
+fn as_22h() -> std.time.Timestamp fails { std.Malformed } {
+    std.time.parse_rfc3339("2026-12-30T22:00:00Z")?
+}
+
+// Uma resposta com um único item, vigente em 30/12/2026 às 22:00 UTC.
+fn resposta(tipo: str, categoria: str, slugs: str, preco: str, porcento: str) -> str {
+    let oferta = r#"{"startDate":"2026-12-30T16:00:00.000Z","endDate":"2026-12-31T16:00:00.000Z","discountSetting":{"discountPercentage":PORCENTO}}"#.replace("PORCENTO", porcento)
+    r#"{"data":{"Catalog":{"searchStore":{"elements":[{"title":"Item","offerType":"TIPO","categories":[{"path":"CATEGORIA"}],SLUGS,"price":{"totalPrice":{"discountPrice":PRECO}},"promotions":{"promotionalOffers":[{"promotionalOffers":[OFERTA]}],"upcomingPromotionalOffers":[]}}]}}}}"#
+        .replace("TIPO", tipo)
+        .replace("CATEGORIA", categoria)
+        .replace("SLUGS", slugs)
+        .replace("PRECO", preco)
+        .replace("OFERTA", oferta)
+}
+
+fn link_de(tipo: str, slugs: str) -> str fails { FalhaEpic, std.Malformed } {
+    let p = ler_epic(resposta(tipo, "games", slugs, "0", "0"), as_22h()?)?
+    assert p.agora.len() == 1
+    p.agora[0].link.clone()
+}
+
+fn tipo_de(tipo: str, categoria: str) -> str fails { FalhaEpic, std.Malformed } {
+    let p = ler_epic(resposta(tipo, categoria, r#""productSlug":"item""#, "0", "0"), as_22h()?)?
+    assert p.agora.len() == 1
+    nome_do_tipo(p.agora[0].tipo)
+}
+
+fn motivo_de(texto: str) -> str fails { std.Malformed } {
+    let agora = as_22h()?
+    try {
+        let _ = ler_epic(texto, agora)?
+        "não falhou"
+    } catch {
+        FalhaEpic { motivo } => motivo,
+    }
+}
+
+test "resposta gravada: separa o jogo de agora do proximo" {
+    let p = ler_epic(GRAVADA, as_22h()?)?
+    assert p.agora.len() == 1
+    assert p.em_breve.len() == 1
+    assert p.agora[0].titulo == "Another Crab's Treasure"
+    assert p.agora[0].link == "https://store.epicgames.com/pt-BR/p/another-crabs-treasure-643c46"
+    assert std.time.format_rfc3339(p.agora[0].fim) == "2026-12-31T16:00:00Z"
+    assert p.em_breve[0].titulo == "Mystery Game 16 - Holiday Sale 2026"
+    assert p.em_breve[0].link == PAGINA_GRATIS
+}
+
+test "promocao que ja comecou sai de em breve e vira agora" {
+    let p = ler_epic(GRAVADA, std.time.parse_rfc3339("2026-12-31T16:00:00Z")?)?
+    assert p.agora.len() == 1
+    assert p.em_breve.len() == 0
+    assert p.agora[0].titulo == "Mystery Game 16 - Holiday Sale 2026"
+}
+
+test "desconto parcial nao e gratis" {
+    let p = ler_epic(resposta("BASE_GAME", "games", r#""productSlug":"item""#, "2500", "25"), as_22h()?)?
+    assert p.agora.len() == 0
+}
+
+test "gratis no papel mas com preco cobrado nao entra" {
+    let p = ler_epic(resposta("BASE_GAME", "games", r#""productSlug":"item""#, "9990", "0"), as_22h()?)?
+    assert p.agora.len() == 0
+}
+
+test "item sem promocao e ignorado" {
+    let texto = r#"{"data":{"Catalog":{"searchStore":{"elements":[{"title":"Comum","offerType":"BASE_GAME","productSlug":null,"offerMappings":null,"catalogNs":{"mappings":null},"categories":[],"price":{"totalPrice":{"discountPrice":9990}},"promotions":null}]}}}}"#
+    let p = ler_epic(texto, as_22h()?)?
+    assert p.agora.len() == 0
+    assert p.em_breve.len() == 0
+}
+
+test "link usa a pagina da oferta antes do productSlug" {
+    assert link_de("BASE_GAME", r#""productSlug":"velho","offerMappings":[{"pageSlug":"novo-1a2b"}]"#)? == "https://store.epicgames.com/pt-BR/p/novo-1a2b"
+}
+
+test "link usa a pagina do catalogo quando a oferta nao tem" {
+    assert link_de("BASE_GAME", r#""productSlug":null,"offerMappings":[],"catalogNs":{"mappings":[{"pageSlug":"do-catalogo"}]}"#)? == "https://store.epicgames.com/pt-BR/p/do-catalogo"
+}
+
+test "link tira o /home antigo do productSlug" {
+    assert link_de("BASE_GAME", r#""productSlug":"jogo/home""#)? == "https://store.epicgames.com/pt-BR/p/jogo"
+}
+
+test "slug com caracteres estranhos nao vira link" {
+    assert link_de("BASE_GAME", r#""productSlug":"../x?y=1""#)? == PAGINA_GRATIS
+}
+
+test "pacote abre a pagina geral de gratis" {
+    assert link_de("BUNDLE", r#""productSlug":"pacote""#)? == PAGINA_GRATIS
+}
+
+test "tipo separa jogo de DLC" {
+    assert tipo_de("BASE_GAME", "applications")? == "jogo"
+    assert tipo_de("OTHERS", "games")? == "jogo"
+    assert tipo_de("DLC", "games")? == "DLC"
+    assert tipo_de("ADD_ON", "x")? == "DLC"
+    assert tipo_de("OTHERS", "addons")? == "DLC"
+    assert tipo_de("OTHERS", "x")? == "tipo não informado"
+}
+
+test "formato mudado e falha, nao lista vazia" {
+    assert motivo_de(r#"{"data":{}}"#)?.contains("formato")
+    assert motivo_de("<html>manutenção</html>")?.contains("formato")
+    assert motivo_de(GRAVADA.replace("2026-12-31T16:00:00.000Z", "amanhã"))?.contains("data")
+}
+
+test "lista vazia e falha" {
+    assert motivo_de(r#"{"data":{"Catalog":{"searchStore":{"elements":[]}}}}"#)?.contains("vazia")
+}
+
+test "consulta le a resposta da loja" {
+    provide { http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_get("/freeGamesPromotions", 200, GRAVADA)
+        assert consultar_epic(as_22h()?)?.agora.len() == 1
+    }
+}
+
+test "loja fora do ar e falha com o status" {
+    provide { http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_get("/freeGamesPromotions", 503, "")
+        let agora = as_22h()?
+        let motivo = try {
+            let _ = consultar_epic(agora)?
+            "não falhou"
+        } catch {
+            FalhaEpic { motivo } => motivo,
+        }
+        assert motivo.contains("503")
+    }
+}
+
+test "relatorio mostra nome, tipo, prazo e link" {
+    provide { std.sys.Clock.Fixed } {
+        let texto = relatorio(ler_epic(GRAVADA, as_22h()?)?)?
+        assert texto.contains("Another Crab's Treasure (jogo)")
+        assert texto.contains("até 31/12/2026 às 16:00")
+        assert texto.contains("https://store.epicgames.com/pt-BR/p/another-crabs-treasure-643c46")
+        assert texto.contains("Mystery Game 16 - Holiday Sale 2026 (jogo)")
+        assert texto.contains("de 31/12/2026 às 16:00 até 07/01/2027 às 16:00")
+    }
+}
+
+test "relatorio diz quando nao ha nada" {
+    provide { std.sys.Clock.Fixed } {
+        let texto = relatorio(Promocoes { agora: [], em_breve: [] })?
+        assert texto.contains("Nenhuma oferta grátis agora.")
+        assert texto.contains("Nenhuma oferta anunciada.")
+    }
+}

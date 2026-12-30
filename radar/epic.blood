@@ -1,0 +1,188 @@
+// Leitura das promoções da Epic: transforma a resposta da loja em ofertas grátis.
+namespace radar
+
+const URL_EPIC: str = "https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=pt-BR&country=BR&allowCountries=BR"
+const LOJA_EPIC: str = "https://store.epicgames.com/pt-BR"
+
+@derive(Copy)
+pub enum Tipo { Jogo, Dlc, NaoInformado }
+
+pub struct Oferta {
+    pub titulo: str,
+    pub tipo: Tipo,
+    pub link: str,
+    pub inicio: std.time.Timestamp,
+    pub fim: std.time.Timestamp,
+}
+
+pub struct Promocoes { pub agora: Vec<Oferta>, pub em_breve: Vec<Oferta> }
+
+pub struct FalhaEpic { pub motivo: str }
+
+// Só os campos usados. O que a Epic mandar a mais é ignorado; o que faltar vira falha,
+// exceto nos campos Option, que ela costuma omitir ou mandar como null.
+@derive(std.Json)
+priv struct Resposta { data: Dados }
+
+@derive(std.Json)
+priv struct Dados { @std.Json(rename: "Catalog") catalogo: Catalogo }
+
+@derive(std.Json)
+priv struct Catalogo { @std.Json(rename: "searchStore") busca: Busca }
+
+@derive(std.Json)
+priv struct Busca { elements: Vec<Item> }
+
+@derive(std.Json)
+@std.Json(rename_all: "camelCase")
+priv struct Item {
+    title: str,
+    offer_type: str,
+    categories: Option<Vec<Categoria>>,
+    product_slug: Option<str>,
+    offer_mappings: Option<Vec<Pagina>>,
+    catalog_ns: Option<Mapeamentos>,
+    price: Preco,
+    promotions: Option<Promocao>,
+}
+
+@derive(std.Json)
+priv struct Categoria { path: str }
+
+@derive(std.Json)
+@std.Json(rename_all: "camelCase")
+priv struct Pagina { page_slug: str }
+
+@derive(std.Json)
+priv struct Mapeamentos { mappings: Option<Vec<Pagina>> }
+
+@derive(std.Json, Copy)
+@std.Json(rename_all: "camelCase")
+priv struct Preco { total_price: Total }
+
+@derive(std.Json, Copy)
+@std.Json(rename_all: "camelCase")
+priv struct Total { discount_price: i64 }
+
+@derive(std.Json)
+@std.Json(rename_all: "camelCase")
+priv struct Promocao { promotional_offers: Vec<Grupo>, upcoming_promotional_offers: Vec<Grupo> }
+
+@derive(std.Json)
+@std.Json(rename_all: "camelCase")
+priv struct Grupo { promotional_offers: Vec<Periodo> }
+
+@derive(std.Json)
+@std.Json(rename_all: "camelCase")
+priv struct Periodo { start_date: str, end_date: str, discount_setting: Desconto }
+
+@derive(std.Json, Copy)
+@std.Json(rename_all: "camelCase")
+priv struct Desconto { discount_percentage: i64 }
+
+pub fn consultar_epic(agora: std.time.Timestamp) -> Promocoes needs { http.Client } fails { FalhaEpic } {
+    let req = http.ClientRequest.get(URL_EPIC).with_timeout(http.ClientTimeout { total_ms: 20_000 })
+    let texto = try {
+        http.Client.execute(req)?.filter_status_ok()?.text()?
+    } catch {
+        e => fail FalhaEpic { motivo: "a consulta não funcionou: ${e.describe()}" },
+    }
+    ler_epic(texto, agora)?
+}
+
+pub fn ler_epic(texto: str, agora: std.time.Timestamp) -> Promocoes fails { FalhaEpic } {
+    let resposta = try {
+        std.json.decode<Resposta>(texto)?
+    } catch {
+        std.json.Bad { field, .. } => fail FalhaEpic { motivo: "a resposta veio em um formato inesperado (campo: ${field ?? "nenhum"})" },
+    }
+    let itens = resposta.data.catalogo.busca.elements
+    // A Epic sempre lista alguma coisa. Lista vazia indica problema, não falta de jogos.
+    if itens.is_empty() { fail FalhaEpic { motivo: "a resposta veio com a lista vazia" } }
+
+    let p = Promocoes { agora: [], em_breve: [] }
+    for item in itens {
+        if item.promotions is .Some(promo) {
+            for grupo in promo.promotional_offers { separar(mut p, item, grupo, agora)? }
+            for grupo in promo.upcoming_promotional_offers { separar(mut p, item, grupo, agora)? }
+        }
+    }
+    p
+}
+
+// As datas decidem se a oferta vale agora: a lista de futuras pode estar atrasada.
+priv fn separar(mut p: Promocoes, item: Item, grupo: Grupo, agora: std.time.Timestamp) fails { FalhaEpic } {
+    for periodo in grupo.promotional_offers {
+        // Na Epic, este número é quanto se paga: 0 é grátis e 25 é pagar 25%.
+        if periodo.discount_setting.discount_percentage != 0 { continue }
+        let inicio = ler_data(periodo.start_date)?
+        let fim = ler_data(periodo.end_date)?
+        if fim <= agora { continue }
+        let oferta = Oferta { titulo: item.title.clone(), tipo: tipo_do_item(item), link: link_do_item(item), inicio, fim }
+        if inicio > agora {
+            p.em_breve.push(move oferta)
+        } else if item.price.total_price.discount_price == 0 {
+            p.agora.push(move oferta)
+        }
+    }
+}
+
+priv fn ler_data(s: str) -> std.time.Timestamp fails { FalhaEpic } {
+    try { std.time.parse_rfc3339(s)? } catch {
+        std.Malformed { .. } => fail FalhaEpic { motivo: "não entendi a data \"$s\"" },
+    }
+}
+
+priv fn tipo_do_item(item: Item) -> Tipo {
+    if item.offer_type == "BASE_GAME" { return .Jogo }
+    if item.offer_type == "DLC" || item.offer_type == "ADD_ON" { return .Dlc }
+    if tem_categoria(item, "addons") { return .Dlc }
+    if tem_categoria(item, "games") { return .Jogo }
+    .NaoInformado
+}
+
+priv fn tem_categoria(item: Item, nome: str) -> bool {
+    if item.categories is .Some(lista) {
+        for c in lista { if c.path == nome { return true } }
+    }
+    false
+}
+
+pub fn nome_do_tipo(t: Tipo) -> str {
+    match t {
+        .Jogo => "jogo",
+        .Dlc => "DLC",
+        .NaoInformado => "tipo não informado",
+    }
+}
+
+// Sem um endereço confiável, abre a página geral de jogos grátis.
+priv fn link_do_item(item: Item) -> str {
+    let geral = "$LOJA_EPIC/free-games"
+    if item.offer_type == "BUNDLE" { return geral }
+    let candidatos: Vec<str> = []
+    if item.offer_mappings is .Some(paginas) {
+        for pg in paginas { candidatos.push(pg.page_slug.clone()) }
+    }
+    if item.catalog_ns is .Some(ns) {
+        if ns.mappings is .Some(paginas) {
+            for pg in paginas { candidatos.push(pg.page_slug.clone()) }
+        }
+    }
+    if item.product_slug is .Some(slug) { candidatos.push(slug.replace("/home", "")) }
+    for slug in candidatos {
+        if slug_valido(slug) { return "$LOJA_EPIC/p/$slug" }
+    }
+    geral
+}
+
+// O link será aberto no navegador, então só passam letras, números, "-" e "_".
+priv fn slug_valido(slug: str) -> bool {
+    for i in 0..slug.len() {
+        let b = slug.byte(i)
+        let letra = (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z')
+        let numero = b >= '0' && b <= '9'
+        if !letra && !numero && b != '-' && b != '_' { return false }
+    }
+    !slug.is_empty()
+}

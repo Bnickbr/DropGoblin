@@ -1,0 +1,19 @@
+// Radar da Epic: mostra no terminal o que está grátis agora e o que vem a seguir.
+// Sai com código 1 quando não consegue consultar a loja.
+namespace radar
+
+pub fn main() fails { FalhaEpic, std.sys.IoError } {
+    provide { http.Client.Host, tls.awslc.Sys, tls.awslc.Live } {
+        try {
+            let texto = relatorio(consultar_epic(std.sys.Clock.wall())?)?
+            std.sys.Stdio.write_out(texto)?
+        } catch {
+            FalhaEpic { motivo } => {
+                std.sys.Stdio.eprintln("FALHA ao consultar a Epic: $motivo")
+                std.sys.Stdio.eprintln("Isso não quer dizer que não há jogos grátis. Veja em https://store.epicgames.com/pt-BR/free-games")
+                fail FalhaEpic { motivo }
+            },
+            _ => ?,
+        }
+    }
+}

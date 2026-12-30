@@ -1,0 +1,20 @@
+// Texto mostrado no terminal, com as datas no fuso do computador.
+namespace radar
+
+pub fn relatorio(p: Promocoes) -> str needs { std.sys.Clock } fails { std.sys.IoError } {
+    let s = "Epic Games Store\n\nGrátis agora:\n"
+    if p.agora.is_empty() { s.push("  Nenhuma oferta grátis agora.\n") }
+    for o in p.agora {
+        s.push("  ${o.titulo} (${nome_do_tipo(o.tipo)})\n    até ${data(o.fim)?}\n    ${o.link}\n")
+    }
+    s.push("\nEm breve:\n")
+    if p.em_breve.is_empty() { s.push("  Nenhuma oferta anunciada.\n") }
+    for o in p.em_breve {
+        s.push("  ${o.titulo} (${nome_do_tipo(o.tipo)})\n    de ${data(o.inicio)?} até ${data(o.fim)?}\n    ${o.link}\n")
+    }
+    s
+}
+
+priv fn data(t: std.time.Timestamp) -> str needs { std.sys.Clock } fails { std.sys.IoError } {
+    std.time.format_civil(std.time.local(t)?, "%d/%m/%Y às %H:%M")
+}

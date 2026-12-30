@@ -4,9 +4,31 @@ Um programa para Windows que vai avisar quando um jogo pago ficar grátis na Epi
 
 Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma linguagem nova, pensada para ser escrita por IA.
 
-> **Situação em 30/12/2026:** só o primeiro teste está pronto. O programa que avisa sobre jogos ainda não existe.
+> **Situação em 30/12/2026:** o radar da Epic funciona no terminal. Ainda faltam as outras lojas, o aviso na tela e a checagem diária.
 
 ## O que já funciona
+
+O [`radar`](radar) mostra o que está grátis na Epic agora e o que vem a seguir, no horário do seu computador:
+
+```text
+Epic Games Store
+
+Grátis agora:
+  Another Crab's Treasure (jogo)
+    até 31/12/2026 às 13:00
+    https://store.epicgames.com/pt-BR/p/another-crabs-treasure-643c46
+
+Em breve:
+  Mystery Game 16 - Holiday Sale 2026 (jogo)
+    de 31/12/2026 às 13:00 até 07/01/2027 às 13:00
+    https://store.epicgames.com/pt-BR/free-games
+```
+
+Ele só lê dados públicos: não usa sua conta e não resgata nada. Se a consulta falhar, ele diz que falhou e sai com código 1, em vez de dizer que não há jogos.
+
+**O que ele não mostra:** os "Extras da Epic" (pacotes grátis para jogos como Fall Guys) e jogos que são sempre gratuitos. A fonte usada só traz as promoções de jogos grátis.
+
+### Teste de conexão
 
 O teste em [`experimentos/ola_https`](experimentos/ola_https) compila no Windows 11 e acessa por HTTPS as quatro fontes que o programa vai usar:
 
@@ -17,7 +39,7 @@ GOG: status 200
 Steam: status 200
 ```
 
-Isso prova que a linguagem compila e que a conexão funciona. O teste ainda não lê quais jogos estão grátis.
+Isso prova que a linguagem compila e que a conexão funciona com as quatro.
 
 ## Como vai funcionar
 
@@ -35,7 +57,7 @@ O resgate automático fica para um teste futuro e virá desligado. Os termos da 
 - Não contorna CAPTCHA nem proteção contra robôs.
 - Fim de semana grátis é só aviso, porque o jogo não fica na conta.
 
-## Como rodar o teste
+## Como rodar
 
 Você precisa do Windows 10 ou 11 de 64 bits, de um processador com AVX2 e do Visual Studio Build Tools com C++ e o SDK do Windows.
 
@@ -57,10 +79,10 @@ Invoke-WebRequest https://raw.githubusercontent.com/anomalyco/blood/v0.0.28/tool
 powershell -ExecutionPolicy RemoteSigned -File .\install-blood.ps1 -Version 0.0.28
 ```
 
-**4. Abra um PowerShell novo e entre na pasta do teste:**
+**4. Abra um PowerShell novo e entre na pasta do radar:**
 
 ```powershell
-cd experimentos\ola_https
+cd radar
 ```
 
 **5. Rode os testes, que não usam a internet depois da primeira compilação:**
@@ -69,11 +91,15 @@ cd experimentos\ola_https
 blood test
 ```
 
-**6. Acesse as lojas:**
+**6. Veja os jogos grátis:**
 
 ```powershell
 blood run
 ```
+
+Para gerar um programa que abre sem o Blood, use `blood build --release -o radar.exe`.
+
+O teste de conexão roda do mesmo jeito, na pasta `experimentos\ola_https`.
 
 ### Se der erro
 
@@ -89,6 +115,7 @@ blood run
 |---|---|
 | [PLANO.md](PLANO.md) | Decisões, riscos, arquitetura e etapas |
 | [BLOOD.md](BLOOD.md) | O que é a linguagem, para que serve e onde ainda falha |
+| [radar](radar) | O programa: consulta à Epic, relatório e testes |
 | [experimentos/ola_https](experimentos/ola_https) | O teste de compilação e HTTPS |
 
 ## Aviso

@@ -1,6 +1,6 @@
 # Plano: radar e resgate de jogos grátis em Blood
 
-Situação: **plano aprovado e etapa 0 concluída em 30/12/2026**. O programa em si ainda não foi escrito.
+Situação: **etapas 0 e 1 concluídas em 30/12/2026**. A próxima é a 2, a memória.
 Pesquisa de 30/12/2026. Sobre a linguagem, veja [BLOOD.md](BLOOD.md).
 
 ## O que você já decidiu
@@ -103,7 +103,7 @@ Cada etapa só começa quando a anterior passar no teste.
 | # | Etapa | Como saber que deu certo |
 |---|---|---|
 | 0 | Experimento: compilar e acessar HTTPS | **Concluída**, com o resultado abaixo |
-| 1 | Radar da Epic no terminal | A lista bate com a página de jogos grátis da Epic |
+| 1 | Radar da Epic no terminal | **Concluída**, com o resultado abaixo. A lista bate com a página de jogos grátis da Epic |
 | 2 | Memória em `vistos.json` | A segunda execução não repete nada |
 | 3 | Aviso com botões "Sim" e "Não" | "Sim" abre a página certa no seu Chrome |
 | 4 | GamerPower e Steam | Cada item sai como confirmado ou não confirmado, com tipo e prazo |
@@ -140,6 +140,27 @@ Concluída em 30/12/2026, neste PC, com Blood 0.0.28 e LLVM 23.1.7. O código es
 **Um problema encontrado:** no Git Bash, a AWS-LC falha com `failed to inspect native archive`. O Blood chama o programa `tar` esperando o do Windows, que abre zip, mas o Git Bash coloca na frente o GNU tar, que não abre. No PowerShell funciona. Não encontrei esse problema relatado no projeto.
 
 Os problemas 8610 (Visual Studio não encontrado) e 13097 (certificado) não apareceram neste teste.
+
+## Etapa 1: resultado
+
+Concluída em 30/12/2026. O código está em [radar](radar).
+
+| Conferência | Resultado |
+|---|---|
+| Comparação com a página de jogos grátis da Epic | Mesmo jogo, mesmo prazo e mesmo jogo misterioso |
+| Link do jogo | Abre a página do produto |
+| Testes sem internet | 17 de 17 passaram |
+| Endereço da Epic trocado por um inexistente | Avisa a falha e sai com código 1 |
+
+Decisões tomadas no código:
+
+- **As datas mandam.** Uma promoção que já começou conta como "agora", mesmo que a Epic ainda a liste como futura.
+- **Grátis exige duas coisas:** desconto igual a `0` na promoção e preço final igual a zero.
+- **Lista vazia é falha**, porque a Epic sempre anuncia alguma oferta.
+- **O link só aceita letras, números, `-` e `_`.** Pacotes e jogos misteriosos abrem a página geral de grátis.
+- **O tipo vem da Epic.** Quando ela não informa, aparece "tipo não informado".
+
+Limite conhecido: os "Extras da Epic", pacotes grátis para jogos gratuitos, não vêm nesta fonte.
 
 ## Projetos de referência
 
