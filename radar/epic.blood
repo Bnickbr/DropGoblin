@@ -102,7 +102,7 @@ priv fn separar(mut p: Promocoes, item: Item, grupo: Grupo, agora: std.time.Time
     }
 }
 
-priv fn ler_data(s: str) -> std.time.Timestamp fails { FalhaConsulta } {
+pub fn ler_data(s: str) -> std.time.Timestamp fails { FalhaConsulta } {
     try { std.time.parse_rfc3339(s)? } catch {
         std.Malformed { .. } => fail FalhaConsulta { motivo: "não entendi a data \"$s\"" },
     }
@@ -144,7 +144,7 @@ priv fn link_do_item(item: Item) -> str {
 }
 
 // O link será aberto no navegador, então só passam letras, números, "-" e "_".
-priv fn slug_valido(slug: str) -> bool {
+pub fn slug_valido(slug: str) -> bool {
     for i in 0..slug.len() {
         let b = slug.byte(i)
         let letra = (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z')

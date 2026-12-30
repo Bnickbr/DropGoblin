@@ -4,7 +4,7 @@ Um programa para Windows que vai avisar quando um jogo pago ficar grátis na Epi
 
 Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma linguagem nova, pensada para ser escrita por IA.
 
-> **Situação em 30/12/2026:** o programa consulta Epic, Steam e GamerPower, lembra o que já mostrou e pergunta se deve abrir a página. Ainda faltam a confirmação na GOG, a Luna e a checagem diária.
+> **Situação em 30/12/2026:** o programa consulta Epic, Steam, GOG e GamerPower, lembra o que já mostrou e pergunta se deve abrir a página. Ainda faltam a checagem diária e a Luna.
 
 ## O que já funciona
 
@@ -18,11 +18,14 @@ Grátis agora, confirmado na loja:
   The Holiday Express
     Steam, DLC, até 04/01/2027 às 15:00
     https://store.steampowered.com/app/222621
+  Anna's Quest
+    GOG, jogo, até 02/01/2027 às 11:00
+    https://www.gog.com/en/#giveaway
 
 Não confirmado, segundo o GamerPower (https://www.gamerpower.com):
-  Anna's Quest (GOG)
-    GOG, jogo, até 02/01/2027, hora não informada
-    https://www.gamerpower.com/annas-quest-gog-giveaway
+  Dwarven Realms (Steam) Key
+    Steam, jogo, prazo não informado
+    https://www.gamerpower.com/dwarven-realms-steam-key-giveaway
 ```
 
 Para cada oferta confirmada, abre uma janela com **Sim** e **Não**:
@@ -36,6 +39,8 @@ Para cada oferta confirmada, abre uma janela com **Sim** e **Não**:
 | `radar.exe --tudo` | Lista tudo no terminal, sem perguntar e sem mexer na memória |
 
 **O que é "não confirmado":** o GamerPower divulgou, mas o programa não conseguiu verificar na loja. Aparece só no terminal. Pode ser uma chave distribuída por outro site, um item sempre gratuito ou uma promoção que a loja não lista.
+
+**Na GOG, resgatar autoriza e-mails de marketing.** Está escrito no botão da loja, e a janela lembra você disso.
 
 **DLC precisa do jogo.** O programa ainda não verifica se você tem o jogo principal.
 

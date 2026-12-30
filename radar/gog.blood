@@ -1,0 +1,65 @@
+// GOG: a página inicial é montada em seções, e o jogo grátis é a GIVEAWAY_SECTION.
+// Estas são as consultas que a própria página faz. Não precisam de conta.
+namespace radar
+
+const PAGINA_INICIAL_GOG: str = "https://sections.gog.com/v1/pages/2f"
+const OPCOES_GOG: str = "?countryCode=BR&locale=en-US&currencyCode=USD"
+
+@derive(std.Json)
+priv struct PaginaGog { sections: Vec<SecaoGog> }
+
+@derive(std.Json)
+@std.Json(rename_all: "camelCase")
+priv struct SecaoGog { section_id: str, section_type: str }
+
+@derive(std.Json)
+priv struct GiveawayGog { properties: DadosGog }
+
+@derive(std.Json)
+@std.Json(rename_all: "camelCase")
+priv struct DadosGog { end_date: str, product: ProdutoGog }
+
+@derive(std.Json)
+@std.Json(rename_all: "camelCase")
+priv struct ProdutoGog { title: str, product_type: Option<str> }
+
+pub fn consultar_gog(agora: std.time.Timestamp) -> Vec<Oferta> needs { http.Client } fails { FalhaConsulta } {
+    let ofertas: Vec<Oferta> = []
+    for id in secoes_de_giveaway(texto_de(baixar("$PAGINA_INICIAL_GOG$OPCOES_GOG")?)?)? {
+        let texto = texto_de(baixar("$PAGINA_INICIAL_GOG/sections/$id$OPCOES_GOG")?)?
+        if move ler_giveaway_gog(texto, agora)? is .Some(o) { ofertas.push(move o) }
+    }
+    ofertas
+}
+
+pub fn secoes_de_giveaway(texto: str) -> Vec<str> fails { FalhaConsulta } {
+    let secoes = decodificar<PaginaGog>(texto)?.sections
+    // A página inicial sempre tem seções. Nenhuma indica problema, não falta de giveaway.
+    if secoes.is_empty() { fail FalhaConsulta { motivo: "a página inicial veio vazia" } }
+    let ids: Vec<str> = []
+    for s in secoes {
+        if s.section_type != "GIVEAWAY_SECTION" { continue }
+        if !slug_valido(s.section_id) { fail FalhaConsulta { motivo: "a seção do giveaway veio em um formato inesperado" } }
+        ids.push(s.section_id.clone())
+    }
+    ids
+}
+
+pub fn ler_giveaway_gog(texto: str, agora: std.time.Timestamp) -> Option<Oferta> fails { FalhaConsulta } {
+    let dados = decodificar<GiveawayGog>(texto)?.properties
+    let fim = ler_data(dados.end_date)?
+    if fim <= agora { return .None }
+    .Some(Oferta {
+        loja: "GOG",
+        titulo: dados.product.title.clone(),
+        tipo: match dados.product.product_type ?? "" {
+            "game" => .Jogo,
+            "dlc" => .Dlc,
+            _ => .NaoInformado,
+        },
+        // A página do produto cobra o preço normal. O botão de resgate fica na inicial.
+        link: "https://www.gog.com/en/#giveaway",
+        inicio: .None,
+        prazo: .Exato(fim),
+    })
+}

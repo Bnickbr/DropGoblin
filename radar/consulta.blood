@@ -15,6 +15,10 @@ pub fn consultar_tudo(agora: std.time.Timestamp) -> Consulta needs { http.Client
         FalhaConsulta { motivo } => { falhas.push("Steam: $motivo"); [] },
     }
     for o in move steam { p.agora.push(move o) }
+    let gog = try { consultar_gog(agora)? } catch {
+        FalhaConsulta { motivo } => { falhas.push("GOG: $motivo"); [] },
+    }
+    for o in move gog { p.agora.push(move o) }
     let noticias = try { consultar_gamerpower(agora)? } catch {
         FalhaConsulta { motivo } => { falhas.push("GamerPower: $motivo"); [] },
     }

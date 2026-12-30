@@ -96,6 +96,7 @@ test "tudo junto: confirmadas pela loja e o resto como nao confirmado" {
         http.ClientStubCtrl.on_get("/freeGamesPromotions", 200, GRAVADA)
         http.ClientStubCtrl.on_get("/search/results/", 200, BUSCA)
         http.ClientStubCtrl.on_get("/IStoreBrowseService/GetItems/v1/", 200, ITENS)
+        http.ClientStubCtrl.on_get("/v1/pages/2f", 200, PAGINA_GOG.replace("GIVEAWAY_SECTION", "X"))
         http.ClientStubCtrl.on_get("/api/filter", 200, NOTICIAS)
         let c = consultar_tudo(as_22h()?)
         assert c.falhas.len() == 0
@@ -110,6 +111,7 @@ test "tudo junto: uma fonte fora do ar nao derruba as outras" {
         http.ClientStubCtrl.on_get("/freeGamesPromotions", 503, "")
         http.ClientStubCtrl.on_get("/search/results/", 200, BUSCA)
         http.ClientStubCtrl.on_get("/IStoreBrowseService/GetItems/v1/", 200, ITENS)
+        http.ClientStubCtrl.on_get("/v1/pages/2f", 200, PAGINA_GOG.replace("GIVEAWAY_SECTION", "X"))
         http.ClientStubCtrl.on_get("/api/filter", 201, "{\"status\":0}")
         let c = consultar_tudo(as_22h()?)
         assert c.falhas.len() == 1

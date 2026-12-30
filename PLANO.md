@@ -1,6 +1,6 @@
 # Plano: radar e resgate de jogos grátis em Blood
 
-Situação: **etapas 0 a 4 concluídas em 30/12/2026**. A próxima é a 5, a GOG.
+Situação: **etapas 0 a 5 concluídas em 30/12/2026**. A próxima é a 6, a checagem diária.
 Pesquisa de 30/12/2026. Sobre a linguagem, veja [BLOOD.md](BLOOD.md).
 
 ## O que você já decidiu
@@ -60,7 +60,7 @@ Agendador do Windows (todo dia)
 
 Na leitura de páginas públicas, sem login, com a versão para Windows. Nenhuma conta sua passa por ele.
 
-Ele é um experimento, não uma necessidade: no teste de hoje, o jogo grátis da GOG já aparecia no HTML simples da página inicial. A ideia é ler a GOG dos dois jeitos e comparar. Ele passa a ser útil se alguma loja só mostrar a oferta depois de rodar JavaScript.
+Ele ficou de fora do programa. A etapa 5 leu a GOG dos dois jeitos, e o HTTP simples deu o mesmo resultado, mais rápido. O navegador passa a ser útil se alguma loja só mostrar a oferta depois de rodar JavaScript.
 
 ### Alternativa, se Blood falhar no Windows
 
@@ -78,7 +78,7 @@ Testei as consultas em 30/12/2026.
 | [GamerPower](https://www.gamerpower.com/api-read) | Notícia | Funciona, em JSON e sem chave. Limite de 10 consultas por segundo. Exige crédito com link |
 | Epic, `freeGamesPromotions` | Confirmação | Funciona. É usada pelo site, mas **não encontrei documentação pública** |
 | Steam, busca e `IStoreBrowseService/GetItems` | Confirmação | Funciona, sem chave. Informa se é para sempre, o tipo e o prazo |
-| GOG, página inicial | Confirmação | O jogo grátis aparece no HTML, sem login. O catálogo devolveu lista vazia |
+| GOG, `sections.gog.com` | Confirmação | Funciona, em JSON e sem login. É usada pela página inicial, mas **não encontrei documentação pública** |
 | Luna | Confirmação | Exige Prime. Não pude acessar a página, então os testes dela dependem de você |
 
 ### Como separar grátis para sempre de teste
@@ -87,7 +87,7 @@ Testei as consultas em 30/12/2026.
 |---|---|
 | Epic | Oferta vigente agora, com `discountPercentage` igual a `0` (ali, 0 significa pagar zero) |
 | Steam | `is_free_to_keep` verdadeiro e preço zero. "Fim de semana grátis" vira só aviso |
-| GOG | Bloco de giveaway na página inicial |
+| GOG | Seção `GIVEAWAY_SECTION` da página inicial, dentro do prazo |
 | Luna | Só itens de resgate. Jogos do catálogo por streaming ficam de fora |
 | Sem confirmação | Aviso marcado como "não confirmado", sem ação automática |
 
@@ -107,14 +107,14 @@ Cada etapa só começa quando a anterior passar no teste.
 | 2 | Memória em `vistos.json` | **Concluída.** A segunda execução não repete nada |
 | 3 | Aviso com botões "Sim" e "Não" | **Concluída.** "Sim" abre a página certa no seu Chrome |
 | 4 | GamerPower e Steam | **Concluída.** Cada item sai como confirmado ou não confirmado, com tipo e prazo |
-| 5 | GOG por HTTP e, para comparar, pelo Blood Browser | Os dois acham o giveaway quando houver e não inventam quando não houver |
+| 5 | GOG por HTTP e, para comparar, pelo Blood Browser | **Concluída**, com uma ressalva abaixo. Os dois acham o giveaway quando houver e não inventam quando não houver |
 | 6 | Checagem diária | Com o PC desligado no horário, roda depois que ele liga |
 | 7 | Luna em modo assistido | Avisa e abre a página. O código continua com você |
 | 8 | Epic automática, desligada por padrão | Resgata um jogo e para corretamente em CAPTCHA e em login |
 | 9 | GOG e Luna automáticas | Só depois de lermos os termos |
 | 10 | Linux, Telegram e abertura do repositório | Um item por vez |
 
-As etapas 1 a 4 devem ter testes com respostas gravadas, sem internet. Se uma loja mudar o formato, o programa deve avisar que falhou, e não dizer que não há jogos.
+As etapas 1 a 5 devem ter testes com respostas gravadas, sem internet. Se uma loja mudar o formato, o programa deve avisar que falhou, e não dizer que não há jogos.
 
 ### Detalhes que já dá para fixar
 
@@ -187,6 +187,32 @@ Pontos em aberto:
 - As ofertas não confirmadas só aparecem no terminal. Na etapa 6, sem terminal à vista, será preciso decidir como mostrá-las.
 - O programa não verifica se você tem o jogo que a DLC exige.
 - O contrato da Steam é amplo ao falar de automação. O programa só lê dados públicos, sem conta, em até duas consultas por execução.
+
+## Etapa 5: resultado
+
+Concluída em 30/12/2026. São 52 testes sem acesso às lojas, todos passando.
+
+Os dois caminhos acharam o mesmo jogo, Anna's Quest, com o mesmo tipo e prazo. Cinco leituras de cada:
+
+| | HTTP | Blood Browser 0.1.13 |
+|---|---|---|
+| Tempo | cerca de 0,5 s | 4,1 a 4,5 s |
+| Memória | não medida | 286 a 354 MB |
+| Dados | 9 KB, em duas consultas | não medidos. Só o HTML da página tem 1,2 MB |
+| Falhas | nenhuma | nenhuma |
+| Vê o botão de resgate | não | sim |
+
+O tempo do HTTP foi medido com `curl`, nas mesmas consultas que o programa faz.
+
+**Decisão: o programa usa só HTTP.** O navegador acrescentaria um arquivo de 40 MB e mais 4 segundos para o mesmo resultado. O roteiro da comparação está em [experimentos/gog_navegador](experimentos/gog_navegador/ler.js).
+
+**Ressalva:** havia um giveaway no ar, então não deu para ver a página inicial real sem nenhum. Esse caso foi testado com uma resposta alterada, no HTTP, e com outra página da GOG, no navegador. Nos dois, nada foi inventado.
+
+O que descobrimos sobre a GOG:
+
+- **A página do produto cobra o preço normal.** O resgate só existe na página inicial, então o link vai para lá.
+- **Resgatar autoriza e-mails de marketing.** O texto está ao lado do botão, e a janela avisa.
+- **Uma página inicial sem nenhuma seção conta como falha**, não como falta de giveaway.
 
 ## Projetos de referência
 

@@ -118,6 +118,15 @@ O relato 13097 traz uma boa notícia: nele, a v0.0.28 acessou sites por HTTPS em
 
 A própria [página de segurança](https://github.com/context-dot-dev/blood-browser/blob/main/SECURITY.md) pede para não usá-lo em máquina com segredos que você não pode perder.
 
+**Testado neste PC em 30/12/2026:** abriu a página da GOG, rodou o JavaScript e achou o jogo grátis em cinco de cinco leituras. Levou de 4,1 a 4,5 segundos e usou até 354 MB de memória. A [comparação com HTTP](PLANO.md#etapa-5-resultado) está no plano. O SHA-256 do arquivo baixado bateu com o publicado pelo GitHub.
+
+Para repetir, no PowerShell:
+
+```powershell
+$js = (Get-Content experimentos\gog_navegador\ler.js -Raw).Trim().Replace('"', '\"')
+blood-browser eval https://www.gog.com/en/ --script $js
+```
+
 **Conclusão para o projeto:** serve para ler páginas públicas, sem login. Não serve para o resgate semiautomático, porque não há janela onde você possa resolver um CAPTCHA.
 
 ## Vale a pena?
