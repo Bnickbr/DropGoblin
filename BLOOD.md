@@ -93,6 +93,7 @@ O que é preciso e o que há neste PC:
 | [8610](https://github.com/anomalyco/blood/issues/8610) | A compilação não acha o Visual Studio fora do terminal de desenvolvedor | Usar o "x64 Native Tools Command Prompt" |
 | [12492](https://github.com/anomalyco/blood/issues/12492) | Sem `lld-link`, o erro não diz o que falta | Conferir o `lld-link` antes |
 | [4298](https://github.com/anomalyco/blood/issues/4298) | Não recompila com o programa aberto | Fechar antes |
+| Encontrado por nós | `std.path.parent` só separa por `/`, mesmo no Windows. Está na documentação, mas é fácil de errar | Usar `std.path.parent_in(std.path.host_flavor(), caminho)` |
 | Encontrado por nós | No Git Bash, pacotes com arquivo nativo falham, porque o `tar` dele não abre zip | Usar o PowerShell |
 
 No Windows também não há `blood update`: para atualizar, roda-se o instalador de novo.

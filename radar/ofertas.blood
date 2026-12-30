@@ -1,0 +1,51 @@
+// O que é comum a todas as lojas.
+namespace radar
+
+@derive(Copy)
+pub enum Tipo { Jogo, Dlc, NaoInformado }
+
+// As lojas informam a hora. O GamerPower só informa o dia, e às vezes nem isso.
+@derive(Copy)
+pub enum Prazo { Exato(std.time.Timestamp), Dia(std.time.Date), NaoInformado }
+
+pub struct Oferta {
+    pub loja: str,
+    pub titulo: str,
+    pub tipo: Tipo,
+    pub link: str,
+    pub inicio: Option<std.time.Timestamp>,
+    pub prazo: Prazo,
+}
+
+pub struct Promocoes {
+    pub agora: Vec<Oferta>,
+    pub em_breve: Vec<Oferta>,
+    pub nao_confirmadas: Vec<Oferta>,
+}
+
+pub struct FalhaConsulta { pub motivo: str }
+
+pub fn nome_do_tipo(t: Tipo) -> str {
+    match t {
+        .Jogo => "jogo",
+        .Dlc => "DLC",
+        .NaoInformado => "tipo não informado",
+    }
+}
+
+pub fn texto_do_prazo(p: Prazo) -> str needs { std.sys.Clock } fails { std.sys.IoError } {
+    match p {
+        .Exato(t) => "até ${data(t)?}",
+        .Dia(d) => "até ${dia(d)}, hora não informada",
+        .NaoInformado => "prazo não informado",
+    }
+}
+
+pub fn data(t: std.time.Timestamp) -> str needs { std.sys.Clock } fails { std.sys.IoError } {
+    std.time.format_civil(std.time.local(t)?, "%d/%m/%Y às %H:%M")
+}
+
+priv fn dia(d: std.time.Date) -> str {
+    let ano_mes_dia = std.time.format_date(d).split("-")
+    "${ano_mes_dia[2]}/${ano_mes_dia[1]}/${ano_mes_dia[0]}"
+}

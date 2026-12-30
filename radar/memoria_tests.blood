@@ -2,13 +2,14 @@ namespace radar
 
 const ARQUIVO: str = "dados/resgate-jogos/vistos.json"
 
-fn gravada() -> Promocoes fails { FalhaEpic, std.Malformed } {
+fn gravada() -> Promocoes fails { FalhaConsulta, std.Malformed } {
     ler_epic(GRAVADA, as_22h()?)?
 }
 
 fn marcar(mut m: Memoria, p: Promocoes) {
     for o in p.agora { marcar_uma(mut m, o, "agora") }
     for o in p.em_breve { marcar_uma(mut m, o, "em breve") }
+    for o in p.nao_confirmadas { marcar_uma(mut m, o, "não confirmada") }
 }
 
 test "a segunda execucao nao repete nada" {

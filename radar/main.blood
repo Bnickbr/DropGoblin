@@ -7,11 +7,6 @@ namespace radar
 pub fn main() -> u8 {
     provide { http.Client.Host, tls.awslc.Sys, tls.awslc.Live, User32, Shell32, JanelaWindows } {
         try { executar()? } catch {
-            FalhaEpic { motivo } => {
-                std.sys.Stdio.eprintln("FALHA ao consultar a Epic: $motivo")
-                std.sys.Stdio.eprintln("Isso não quer dizer que não há jogos grátis. Veja em https://store.epicgames.com/pt-BR/free-games")
-                1
-            },
             FalhaMemoria { motivo } => {
                 std.sys.Stdio.eprintln("FALHA na memória: $motivo")
                 1
@@ -28,11 +23,16 @@ pub fn main() -> u8 {
     }
 }
 
-priv fn executar() -> u8 needs { http.Client, Janela, std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { FalhaAviso, FalhaEpic, FalhaMemoria, std.sys.IoError } {
-    let achadas = consultar_epic(std.sys.Clock.wall())?
+priv fn executar() -> u8 needs { http.Client, Janela, std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { FalhaAviso, FalhaMemoria, std.sys.IoError } {
+    let c = consultar_tudo(std.sys.Clock.wall())
+    for f in c.falhas { std.sys.Stdio.eprintln("FALHA na consulta. $f") }
+    let codigo: u8 = if c.falhas.is_empty() { 0 } else {
+        std.sys.Stdio.eprintln("Pode haver ofertas que não aparecem aqui.\n")
+        1
+    }
     if std.os.args().contains("--tudo") {
-        std.sys.Stdio.write_out(relatorio(achadas)?)?
-        return 0
+        std.sys.Stdio.write_out(relatorio(c.promocoes, false)?)?
+        return codigo
     }
 
     let caminho = caminho_da_memoria()?
@@ -43,15 +43,17 @@ priv fn executar() -> u8 needs { http.Client, Janela, std.sys.Clock, std.sys.Env
             Memoria { vistos: [] }
         },
     }
-    let novas = so_novas(memoria, move achadas)
-    if novas.agora.is_empty() && novas.em_breve.is_empty() {
+    let novas = so_novas(memoria, move c.promocoes)
+    let texto = relatorio(novas, true)?
+    if texto.is_empty() {
         std.sys.Stdio.write_out("Nada de novo desde a última vez. Para ver tudo, use --tudo.\n")?
-        return 0
+        return codigo
     }
-    std.sys.Stdio.write_out(relatorio(novas)?)?
-    // O que ainda não dá para resgatar fica só no terminal. O resto vira pergunta.
+    std.sys.Stdio.write_out(texto)?
+    // Só vira pergunta o que a loja confirmou e já dá para resgatar.
     for o in novas.em_breve { marcar_uma(mut memoria, o, "em breve") }
+    for o in novas.nao_confirmadas { marcar_uma(mut memoria, o, "não confirmada") }
     salvar(caminho, memoria)?
     avisar(mut memoria, caminho, novas.agora)?
-    0
+    codigo
 }

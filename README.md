@@ -4,29 +4,44 @@ Um programa para Windows que vai avisar quando um jogo pago ficar grátis na Epi
 
 Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma linguagem nova, pensada para ser escrita por IA.
 
-> **Situação em 30/12/2026:** o radar da Epic funciona no terminal. Ainda faltam as outras lojas, o aviso na tela e a checagem diária.
+> **Situação em 30/12/2026:** o programa consulta Epic, Steam e GamerPower, lembra o que já mostrou e pergunta se deve abrir a página. Ainda faltam a confirmação na GOG, a Luna e a checagem diária.
 
 ## O que já funciona
 
-O [`radar`](radar) mostra o que está grátis na Epic agora e o que vem a seguir, no horário do seu computador:
+O [`radar`](radar) mostra só o que há de novo desde a última vez:
 
 ```text
-Epic Games Store
-
-Grátis agora:
-  Another Crab's Treasure (jogo)
-    até 31/12/2026 às 13:00
+Grátis agora, confirmado na loja:
+  Another Crab's Treasure
+    Epic, jogo, até 31/12/2026 às 13:00
     https://store.epicgames.com/pt-BR/p/another-crabs-treasure-643c46
+  The Holiday Express
+    Steam, DLC, até 04/01/2027 às 15:00
+    https://store.steampowered.com/app/222621
 
-Em breve:
-  Mystery Game 16 - Holiday Sale 2026 (jogo)
-    de 31/12/2026 às 13:00 até 07/01/2027 às 13:00
-    https://store.epicgames.com/pt-BR/free-games
+Não confirmado, segundo o GamerPower (https://www.gamerpower.com):
+  Anna's Quest (GOG)
+    GOG, jogo, até 02/01/2027, hora não informada
+    https://www.gamerpower.com/annas-quest-gog-giveaway
 ```
 
-Ele só lê dados públicos: não usa sua conta e não resgata nada. Se a consulta falhar, ele diz que falhou e sai com código 1, em vez de dizer que não há jogos.
+Para cada oferta confirmada, abre uma janela com **Sim** e **Não**:
 
-**O que ele não mostra:** os "Extras da Epic" (pacotes grátis para jogos como Fall Guys) e jogos que são sempre gratuitos. A fonte usada só traz as promoções de jogos grátis.
+- **Sim** abre a página no Chrome, ou no navegador padrão se não houver Chrome. O resgate é com você.
+- **Não** só registra a resposta. O aviso não volta.
+
+| Comando | O que faz |
+|---|---|
+| `radar.exe` | Mostra as novidades e pergunta sobre cada oferta confirmada |
+| `radar.exe --tudo` | Lista tudo no terminal, sem perguntar e sem mexer na memória |
+
+**O que é "não confirmado":** o GamerPower divulgou, mas o programa não conseguiu verificar na loja. Aparece só no terminal. Pode ser uma chave distribuída por outro site, um item sempre gratuito ou uma promoção que a loja não lista.
+
+**DLC precisa do jogo.** O programa ainda não verifica se você tem o jogo principal.
+
+O programa não usa suas contas. Se uma fonte falhar, ele avisa qual foi, mostra as outras e sai com código 1.
+
+A memória fica em `%LOCALAPPDATA%\resgate-jogos\vistos.json`. Apagar o arquivo faz tudo aparecer de novo.
 
 ### Teste de conexão
 
@@ -115,14 +130,14 @@ O teste de conexão roda do mesmo jeito, na pasta `experimentos\ola_https`.
 |---|---|
 | [PLANO.md](PLANO.md) | Decisões, riscos, arquitetura e etapas |
 | [BLOOD.md](BLOOD.md) | O que é a linguagem, para que serve e onde ainda falha |
-| [radar](radar) | O programa: consulta à Epic, relatório e testes |
+| [radar](radar) | O programa e os testes |
 | [experimentos/ola_https](experimentos/ola_https) | O teste de compilação e HTTPS |
 
 ## Aviso
 
 Projeto pessoal e experimental, sem ligação com as lojas citadas. Blood é pré-alfa e muda quase todo dia, por isso a versão está fixada em 0.0.28.
 
-Os dados de promoções virão em parte do [GamerPower](https://www.gamerpower.com).
+As notícias de promoções vêm do [GamerPower](https://www.gamerpower.com).
 
 ## Licença
 

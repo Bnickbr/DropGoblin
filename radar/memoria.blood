@@ -41,11 +41,17 @@ pub fn marcar_uma(mut m: Memoria, o: Oferta, estado: str) {
 pub fn so_novas(m: Memoria, move p: Promocoes) -> Promocoes {
     p.agora.retain({ o => !m.vistos.contains(chave(o, "agora")) })
     p.em_breve.retain({ o => !m.vistos.contains(chave(o, "em breve")) })
+    p.nao_confirmadas.retain({ o => !m.vistos.contains(chave(o, "não confirmada")) })
     p
 }
 
 // O estado e o prazo entram na chave: assim o jogo volta a aparecer quando fica
 // grátis de fato ou quando ganha uma nova promoção.
 priv fn chave(o: Oferta, estado: str) -> str {
-    "${o.loja}|${o.titulo}|$estado|${std.time.format_rfc3339(o.fim)}"
+    let prazo = match o.prazo {
+        .Exato(t) => std.time.format_rfc3339(t),
+        .Dia(d) => std.time.format_date(d),
+        .NaoInformado => "sem prazo",
+    }
+    "${o.loja}|${o.titulo}|$estado|$prazo"
 }

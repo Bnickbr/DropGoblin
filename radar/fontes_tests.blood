@@ -1,0 +1,120 @@
+// Respostas gravadas da Steam e do GamerPower em 30/12/2026, reduzidas ao que o programa lê.
+namespace radar
+
+const BUSCA: str = r#"{"success":1,"results_html":"<a href=\"x\" data-ds-appid=\"24010\" data-ds-itemkey=\"App_24010\"></a><a data-ds-appid=\"222621\"></a><a data-ds-appid=\"222621,24010\"></a>","total_count":3,"start":0}"#
+
+const ITENS: str = r#"{"response":{"store_items":[
+{"id":222621,"success":1,"name":"The Holiday Express","appid":222621,"type":4,"is_free":true,"purchase_options":[{"packageid":1998885,"final_price_in_cents":"0","discount_pct":100,"is_free_to_keep":true,"free_to_keep_ends":1799085600},{"packageid":55820,"final_price_in_cents":"1399"}]},
+{"id":440,"success":1,"name":"Team Fortress 2","appid":440,"type":0,"is_free":true,"purchase_options":[{"final_price_in_cents":"1279"}]},
+{"id":323180,"success":1,"name":"Portal 2 Soundtrack","appid":323180,"type":11,"is_free":true,"purchase_options":[{"final_price_in_cents":"0"}]},
+{"id":1,"success":15,"visible":false,"name":"","appid":0}
+]}}"#
+
+const NOTICIAS: str = r#"[
+{"id":3922,"title":"Another Crab's Treasure (Epic Games) Giveaway","gamerpower_url":"https://www.gamerpower.com/another-crabs-treasure-epic-games-giveaway","type":"Game","platforms":"PC, Epic Games Store","end_date":"2026-12-31 23:59:00","status":"Active"},
+{"id":3921,"title":"Anna's Quest (GOG) Giveaway","gamerpower_url":"https://www.gamerpower.com/annas-quest-gog-giveaway","type":"Game","platforms":"PC, GOG","end_date":"2027-01-02 23:59:00","status":"Active"},
+{"id":3891,"title":"Train Simulator Classic: The Holiday Express (Steam) DLC Giveaway","gamerpower_url":"https://www.gamerpower.com/train-simulator-classic-the-holiday-express-steam-dlc-giveaway","type":"DLC","platforms":"PC, Steam","end_date":"2027-01-04 23:59:00","status":"Active"},
+{"id":3716,"title":"Dwarven Realms (Steam) Key Giveaway","gamerpower_url":"https://www.gamerpower.com/dwarven-realms-steam-key-giveaway","type":"Game","platforms":"PC, Steam","end_date":"N/A","status":"Active"},
+{"id":27,"title":"SUPER CIRCUIT BREAKERS - PAYNE","gamerpower_url":"https://www.gamerpower.com/super-circuit-breakers-payne","type":"DLC","platforms":"PC, Steam","end_date":"2020-05-31 23:59:00","status":"Active"}
+]"#
+
+fn oferta(loja: str, titulo: str) -> Oferta {
+    Oferta { loja: loja.clone(), titulo: titulo.clone(), tipo: .Jogo, link: "https://x.com/", inicio: .None, prazo: .NaoInformado }
+}
+
+fn confirma(noticia: str, loja_da_noticia: str, loja: str, titulo: str) -> bool {
+    sem_confirmacao([oferta(loja_da_noticia, noticia)], [oferta(loja, titulo)]).is_empty()
+}
+
+test "steam: a busca devolve cada item uma vez" {
+    assert ler_busca_steam(BUSCA)? == [24010u32, 222621u32].to_vec()
+}
+
+test "steam: busca sem resultados e normal" {
+    assert ler_busca_steam(r#"{"success":1,"results_html":"<!-- List Items -->","total_count":0,"start":-1}"#)?.is_empty()
+}
+
+test "steam: busca com resultados que nao sei ler e falha" {
+    let texto = r#"{"success":1,"results_html":"<div>novo</div>","total_count":3}"#
+    let motivo = try { let _ = ler_busca_steam(texto)?; "não falhou" } catch { FalhaConsulta { motivo } => motivo }
+    assert motivo.contains("formato")
+}
+
+test "steam: so entra o que e gratis para sempre" {
+    let itens = ler_itens_steam(ITENS, as_22h()?)?
+    assert itens.len() == 1
+    assert itens[0].titulo == "The Holiday Express"
+    assert itens[0].loja == "Steam"
+    assert nome_do_tipo(itens[0].tipo) == "DLC"
+    assert itens[0].link == "https://store.steampowered.com/app/222621"
+    assert vence_em(itens[0], "2027-01-04T18:00:00Z")
+}
+
+test "steam: promocao vencida nao entra" {
+    assert ler_itens_steam(ITENS, std.time.parse_rfc3339("2027-01-04T18:00:00Z")?)?.is_empty()
+}
+
+test "steam: resposta sem itens e falha" {
+    let agora = as_22h()?
+    let motivo = try { let _ = ler_itens_steam(r#"{"response":{}}"#, agora)?; "não falhou" } catch { FalhaConsulta { motivo } => motivo }
+    assert motivo.contains("formato")
+}
+
+test "gamerpower: le titulo, loja, tipo e prazo, e descarta vencidas" {
+    let n = ler_gamerpower(NOTICIAS, as_22h()?)?
+    assert n.len() == 4
+    assert n[1].titulo == "Anna's Quest (GOG)"
+    assert n[1].loja == "GOG"
+    assert n[2].loja == "Steam"
+    assert nome_do_tipo(n[2].tipo) == "DLC"
+    assert n[1].prazo is .Dia(_)
+    assert n[3].prazo is .NaoInformado
+    assert n[1].link == "https://www.gamerpower.com/annas-quest-gog-giveaway"
+}
+
+test "gamerpower: link de outro site nao passa" {
+    let n = ler_gamerpower(NOTICIAS.replace("https://www.gamerpower.com/annas", "https://mal.example/annas"), as_22h()?)?
+    assert n[1].link == "https://www.gamerpower.com/giveaways"
+}
+
+test "cruzamento: reconhece o mesmo item na loja" {
+    assert confirma("Another Crab's Treasure (Epic Games)", "Epic", "Epic", "Another Crab's Treasure")
+    assert confirma("Train Simulator Classic: The Holiday Express (Steam) DLC", "Steam", "Steam", "The Holiday Express")
+    assert confirma("Train Sim World 7: Metrolink Holiday Train Pack (Steam)", "Steam", "Steam", "Train Sim World® 7: Metrolink Holiday Train Pack")
+    assert confirma("Jogo (Steam)", "Steam, Epic", "Epic", "Jogo")
+}
+
+test "cruzamento: nao confunde nomes parecidos nem lojas" {
+    assert !confirma("Portal 2 (Steam)", "Steam", "Steam", "Portal")
+    assert !confirma("Super Portal (Steam)", "Steam", "Steam", "Portal")
+    assert !confirma("Another Crab's Treasure (Steam)", "Steam", "Epic", "Another Crab's Treasure")
+    assert !confirma("★ (Steam)", "Steam", "Steam", "®")
+}
+
+test "tudo junto: confirmadas pela loja e o resto como nao confirmado" {
+    provide { http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_get("/freeGamesPromotions", 200, GRAVADA)
+        http.ClientStubCtrl.on_get("/search/results/", 200, BUSCA)
+        http.ClientStubCtrl.on_get("/IStoreBrowseService/GetItems/v1/", 200, ITENS)
+        http.ClientStubCtrl.on_get("/api/filter", 200, NOTICIAS)
+        let c = consultar_tudo(as_22h()?)
+        assert c.falhas.len() == 0
+        assert [o.titulo.clone() for o in c.promocoes.agora] == ["Another Crab's Treasure", "The Holiday Express"].to_vec()
+        assert [o.titulo.clone() for o in c.promocoes.nao_confirmadas] == ["Anna's Quest (GOG)", "Dwarven Realms (Steam) Key"].to_vec()
+        assert c.promocoes.em_breve.len() == 1
+    }
+}
+
+test "tudo junto: uma fonte fora do ar nao derruba as outras" {
+    provide { http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_get("/freeGamesPromotions", 503, "")
+        http.ClientStubCtrl.on_get("/search/results/", 200, BUSCA)
+        http.ClientStubCtrl.on_get("/IStoreBrowseService/GetItems/v1/", 200, ITENS)
+        http.ClientStubCtrl.on_get("/api/filter", 201, "{\"status\":0}")
+        let c = consultar_tudo(as_22h()?)
+        assert c.falhas.len() == 1
+        assert c.falhas[0].starts_with("Epic: ")
+        assert c.promocoes.agora.len() == 1
+        assert c.promocoes.nao_confirmadas.len() == 0
+    }
+}

@@ -1,0 +1,35 @@
+namespace radar
+
+test "relatorio mostra nome, loja, tipo, prazo e link" {
+    provide { std.sys.Clock.Fixed } {
+        let texto = relatorio(ler_epic(GRAVADA, as_22h()?)?, false)?
+        assert texto.contains("  Another Crab's Treasure\n    Epic, jogo, até 31/12/2026 às 16:00\n    https://store.epicgames.com/pt-BR/p/another-crabs-treasure-643c46\n")
+        assert texto.contains("Epic, jogo, de 31/12/2026 às 16:00 até 07/01/2027 às 16:00")
+    }
+}
+
+test "relatorio completo diz quando nao ha nada" {
+    provide { std.sys.Clock.Fixed } {
+        let texto = relatorio(Promocoes { agora: [], em_breve: [], nao_confirmadas: [] }, false)?
+        assert texto.contains("Nenhuma oferta grátis agora.")
+        assert texto.contains("Nenhuma oferta anunciada.")
+    }
+}
+
+test "relatorio de novidades nao afirma que uma secao esta vazia" {
+    provide { std.sys.Clock.Fixed } {
+        let p = ler_epic(GRAVADA, as_22h()?)?
+        p.agora.clear()
+        let texto = relatorio(p, true)?
+        assert texto.contains("Em breve:")
+        assert !texto.contains("Grátis agora")
+        assert !texto.contains("Nenhuma")
+    }
+}
+
+test "prazo so com o dia, ou sem prazo, e dito claramente" {
+    provide { std.sys.Clock.Fixed } {
+        assert texto_do_prazo(.Dia(std.time.parse_date("2027-01-02")?))? == "até 02/01/2027, hora não informada"
+        assert texto_do_prazo(.NaoInformado)? == "prazo não informado"
+    }
+}

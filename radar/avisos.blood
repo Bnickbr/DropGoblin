@@ -22,7 +22,7 @@ pub fn avisar(mut m: Memoria, caminho: str, ofertas: Vec<Oferta>) needs { Janela
 }
 
 pub fn texto_do_aviso(o: Oferta) -> str needs { std.sys.Clock } fails { std.sys.IoError } {
-    "${o.titulo}\n\nTipo: ${nome_do_tipo(o.tipo)}\nPrazo: até ${data(o.fim)?}\n\nAbrir a página para resgatar?\n\nSe escolher Não, este aviso não volta."
+    "${o.titulo}\n\nTipo: ${nome_do_tipo(o.tipo)}\nPrazo: ${texto_do_prazo(o.prazo)?}\n\nAbrir a página para resgatar?\n\nSe escolher Não, este aviso não volta."
 }
 
 // O link vai para o Chrome como argumento: espaço ou aspas poderiam virar outra opção.

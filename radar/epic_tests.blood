@@ -24,16 +24,20 @@ fn resposta(tipo: str, categoria: str, slugs: str, preco: str, porcento: str) ->
         .replace("OFERTA", oferta)
 }
 
-fn link_de(tipo: str, slugs: str) -> str fails { FalhaEpic, std.Malformed } {
+fn link_de(tipo: str, slugs: str) -> str fails { FalhaConsulta, std.Malformed } {
     let p = ler_epic(resposta(tipo, "games", slugs, "0", "0"), as_22h()?)?
     assert p.agora.len() == 1
     p.agora[0].link.clone()
 }
 
-fn tipo_de(tipo: str, categoria: str) -> str fails { FalhaEpic, std.Malformed } {
+fn tipo_de(tipo: str, categoria: str) -> str fails { FalhaConsulta, std.Malformed } {
     let p = ler_epic(resposta(tipo, categoria, r#""productSlug":"item""#, "0", "0"), as_22h()?)?
     assert p.agora.len() == 1
     nome_do_tipo(p.agora[0].tipo)
+}
+
+fn vence_em(o: Oferta, quando: str) -> bool {
+    if o.prazo is .Exato(t) { std.time.format_rfc3339(t) == quando } else { false }
 }
 
 fn motivo_de(texto: str) -> str fails { std.Malformed } {
@@ -42,7 +46,7 @@ fn motivo_de(texto: str) -> str fails { std.Malformed } {
         let _ = ler_epic(texto, agora)?
         "não falhou"
     } catch {
-        FalhaEpic { motivo } => motivo,
+        FalhaConsulta { motivo } => motivo,
     }
 }
 
@@ -52,7 +56,7 @@ test "resposta gravada: separa o jogo de agora do proximo" {
     assert p.em_breve.len() == 1
     assert p.agora[0].titulo == "Another Crab's Treasure"
     assert p.agora[0].link == "https://store.epicgames.com/pt-BR/p/another-crabs-treasure-643c46"
-    assert std.time.format_rfc3339(p.agora[0].fim) == "2026-12-31T16:00:00Z"
+    assert vence_em(p.agora[0], "2026-12-31T16:00:00Z")
     assert p.em_breve[0].titulo == "Mystery Game 16 - Holiday Sale 2026"
     assert p.em_breve[0].link == PAGINA_GRATIS
 }
@@ -135,27 +139,9 @@ test "loja fora do ar e falha com o status" {
             let _ = consultar_epic(agora)?
             "não falhou"
         } catch {
-            FalhaEpic { motivo } => motivo,
+            FalhaConsulta { motivo } => motivo,
         }
         assert motivo.contains("503")
     }
 }
 
-test "relatorio mostra nome, tipo, prazo e link" {
-    provide { std.sys.Clock.Fixed } {
-        let texto = relatorio(ler_epic(GRAVADA, as_22h()?)?)?
-        assert texto.contains("Another Crab's Treasure (jogo)")
-        assert texto.contains("até 31/12/2026 às 16:00")
-        assert texto.contains("https://store.epicgames.com/pt-BR/p/another-crabs-treasure-643c46")
-        assert texto.contains("Mystery Game 16 - Holiday Sale 2026 (jogo)")
-        assert texto.contains("de 31/12/2026 às 16:00 até 07/01/2027 às 16:00")
-    }
-}
-
-test "relatorio diz quando nao ha nada" {
-    provide { std.sys.Clock.Fixed } {
-        let texto = relatorio(Promocoes { agora: [], em_breve: [] })?
-        assert texto.contains("Nenhuma oferta grátis agora.")
-        assert texto.contains("Nenhuma oferta anunciada.")
-    }
-}

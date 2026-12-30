@@ -1,0 +1,101 @@
+// Steam: a busca da loja diz o que está em promoção de graça, e a consulta de itens
+// confirma se o item fica na conta para sempre (is_free_to_keep), o tipo e o prazo.
+namespace radar
+
+const URL_BUSCA_STEAM: str = "https://store.steampowered.com/search/results/?query&start=0&count=100&maxprice=free&specials=1&cc=br&infinite=1"
+const URL_ITENS_STEAM: str = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json="
+
+@derive(std.Json)
+priv struct BuscaSteam { success: i64, results_html: str, total_count: i64 }
+
+@derive(std.Json)
+priv struct RespostaSteam { response: ItensSteam }
+
+@derive(std.Json)
+priv struct ItensSteam { store_items: Vec<ItemSteam> }
+
+@derive(std.Json)
+priv struct ItemSteam {
+    success: i64,
+    name: Option<str>,
+    appid: Option<u32>,
+    @std.Json(rename: "type") tipo: Option<i64>,
+    purchase_options: Option<Vec<CompraSteam>>,
+}
+
+@derive(std.Json)
+priv struct CompraSteam {
+    final_price_in_cents: Option<str>,
+    is_free_to_keep: Option<bool>,
+    free_to_keep_ends: Option<i64>,
+}
+
+pub fn consultar_steam(agora: std.time.Timestamp) -> Vec<Oferta> needs { http.Client } fails { FalhaConsulta } {
+    let ids = ler_busca_steam(texto_de(baixar(URL_BUSCA_STEAM)?)?)?
+    if ids.is_empty() { return [] }
+    let lista = std.text.join(["{\"appid\":$id}" for id in ids], ",")
+    let url = URL_ITENS_STEAM.clone()
+    std.url.encode_component(mut url, "{\"ids\":[$lista],\"context\":{\"language\":\"brazilian\",\"country_code\":\"BR\"},\"data_request\":{\"include_all_purchase_options\":true}}")
+    ler_itens_steam(texto_de(baixar(url)?)?, agora)?
+}
+
+pub fn ler_busca_steam(texto: str) -> Vec<u32> fails { FalhaConsulta } {
+    let busca = decodificar<BuscaSteam>(texto)?
+    let ids: Vec<u32> = []
+    let pedacos = busca.results_html.split("data-ds-appid=\"")
+    for i in 1..pedacos.len() {
+        let fim = pedacos[i].find("\"") ?? 0
+        // Pacotes trazem vários números separados por vírgula.
+        for n in pedacos[i][0..fim].clone().split(",") {
+            let id = (std.num.parse_u64(n) ?? 0).to_u32()
+            if id != 0 && !ids.contains(id) { ids.push(id) }
+        }
+    }
+    if busca.success != 1 || (busca.total_count > 0 && ids.is_empty()) {
+        fail FalhaConsulta { motivo: "a busca veio em um formato inesperado" }
+    }
+    ids
+}
+
+pub fn ler_itens_steam(texto: str, agora: std.time.Timestamp) -> Vec<Oferta> fails { FalhaConsulta } {
+    let ofertas: Vec<Oferta> = []
+    for item in decodificar<RespostaSteam>(texto)?.response.store_items {
+        if item.success != 1 { continue }
+        let .Some(nome) = item.name else { continue }
+        let .Some(appid) = item.appid else { continue }
+        let .Some(compras) = item.purchase_options else { continue }
+        for c in compras {
+            if !(c.is_free_to_keep ?? false) || (c.final_price_in_cents ?? "") != "0" { continue }
+            let prazo: Prazo = .NaoInformado
+            if c.free_to_keep_ends is .Some(segundos) {
+                let fim = de_segundos(segundos)?
+                if fim <= agora { continue }
+                prazo = .Exato(fim)
+            }
+            ofertas.push(Oferta {
+                loja: "Steam",
+                titulo: nome.clone(),
+                tipo: tipo_da_steam(item.tipo),
+                link: "https://store.steampowered.com/app/$appid",
+                inicio: .None,
+                prazo,
+            })
+            break
+        }
+    }
+    ofertas
+}
+
+priv fn tipo_da_steam(t: Option<i64>) -> Tipo {
+    match t {
+        .Some(0) => .Jogo,
+        .Some(4) => .Dlc,
+        _ => .NaoInformado,
+    }
+}
+
+priv fn de_segundos(s: i64) -> std.time.Timestamp fails { FalhaConsulta } {
+    // Até o ano 2100: um número maior indica mudança de formato e estouraria a conta.
+    if s < 0 || s > 4_102_444_800 { fail FalhaConsulta { motivo: "não entendi o prazo $s" } }
+    std.time.Timestamp { ns: s * 1_000_000_000 }
+}

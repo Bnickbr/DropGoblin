@@ -1,6 +1,6 @@
 # Plano: radar e resgate de jogos grátis em Blood
 
-Situação: **etapas 0 e 1 concluídas em 30/12/2026**. A próxima é a 2, a memória.
+Situação: **etapas 0 a 4 concluídas em 30/12/2026**. A próxima é a 5, a GOG.
 Pesquisa de 30/12/2026. Sobre a linguagem, veja [BLOOD.md](BLOOD.md).
 
 ## O que você já decidiu
@@ -77,7 +77,7 @@ Testei as consultas em 30/12/2026.
 |---|---|---|
 | [GamerPower](https://www.gamerpower.com/api-read) | Notícia | Funciona, em JSON e sem chave. Limite de 10 consultas por segundo. Exige crédito com link |
 | Epic, `freeGamesPromotions` | Confirmação | Funciona. É usada pelo site, mas **não encontrei documentação pública** |
-| Steam, busca com 100% de desconto | Confirmação | Funciona, em HTML. Também não encontrei documentação |
+| Steam, busca e `IStoreBrowseService/GetItems` | Confirmação | Funciona, sem chave. Informa se é para sempre, o tipo e o prazo |
 | GOG, página inicial | Confirmação | O jogo grátis aparece no HTML, sem login. O catálogo devolveu lista vazia |
 | Luna | Confirmação | Exige Prime. Não pude acessar a página, então os testes dela dependem de você |
 
@@ -86,7 +86,7 @@ Testei as consultas em 30/12/2026.
 | Loja | Regra |
 |---|---|
 | Epic | Oferta vigente agora, com `discountPercentage` igual a `0` (ali, 0 significa pagar zero) |
-| Steam | Desconto de 100% em item que tem preço. "Fim de semana grátis" vira só aviso |
+| Steam | `is_free_to_keep` verdadeiro e preço zero. "Fim de semana grátis" vira só aviso |
 | GOG | Bloco de giveaway na página inicial |
 | Luna | Só itens de resgate. Jogos do catálogo por streaming ficam de fora |
 | Sem confirmação | Aviso marcado como "não confirmado", sem ação automática |
@@ -104,9 +104,9 @@ Cada etapa só começa quando a anterior passar no teste.
 |---|---|---|
 | 0 | Experimento: compilar e acessar HTTPS | **Concluída**, com o resultado abaixo |
 | 1 | Radar da Epic no terminal | **Concluída**, com o resultado abaixo. A lista bate com a página de jogos grátis da Epic |
-| 2 | Memória em `vistos.json` | A segunda execução não repete nada |
-| 3 | Aviso com botões "Sim" e "Não" | "Sim" abre a página certa no seu Chrome |
-| 4 | GamerPower e Steam | Cada item sai como confirmado ou não confirmado, com tipo e prazo |
+| 2 | Memória em `vistos.json` | **Concluída.** A segunda execução não repete nada |
+| 3 | Aviso com botões "Sim" e "Não" | **Concluída.** "Sim" abre a página certa no seu Chrome |
+| 4 | GamerPower e Steam | **Concluída.** Cada item sai como confirmado ou não confirmado, com tipo e prazo |
 | 5 | GOG por HTTP e, para comparar, pelo Blood Browser | Os dois acham o giveaway quando houver e não inventam quando não houver |
 | 6 | Checagem diária | Com o PC desligado no horário, roda depois que ele liga |
 | 7 | Luna em modo assistido | Avisa e abre a página. O código continua com você |
@@ -160,7 +160,33 @@ Decisões tomadas no código:
 - **O link só aceita letras, números, `-` e `_`.** Pacotes e jogos misteriosos abrem a página geral de grátis.
 - **O tipo vem da Epic.** Quando ela não informa, aparece "tipo não informado".
 
-Limite conhecido: os "Extras da Epic", pacotes grátis para jogos gratuitos, não vêm nesta fonte.
+Limite conhecido: os "Extras da Epic", pacotes grátis para jogos gratuitos, não vêm nesta fonte. Desde a etapa 4, aparecem pelo GamerPower, como não confirmados.
+
+## Etapas 2 a 4: resultado
+
+Concluídas em 30/12/2026. São 44 testes sem acesso às lojas, todos passando.
+
+| Etapa | Conferência com dados reais |
+|---|---|
+| 2 | A segunda execução respondeu "Nada de novo". Um `vistos.json` estragado gera um aviso e uma memória nova |
+| 3 | A janela mostrou "Sim" e "Não". "Não" só registrou. "Sim" abriu a página certa no Chrome, na Epic e na Steam |
+| 4 | 3 ofertas confirmadas, 1 futura e 31 não confirmadas. Tipo e prazo das duas da Steam bateram com as páginas da loja |
+
+Decisões tomadas no código:
+
+- **Só oferta confirmada vira janela.** As não confirmadas são muitas e ficam no terminal.
+- **Cada resposta é gravada na hora.** Se a página não abrir, a pergunta volta na próxima vez.
+- **Uma oferta reaparece** quando passa de "em breve" para "grátis agora", quando é confirmada ou quando o prazo muda.
+- **A notícia e a loja são ligadas pelo nome completo**, na mesma loja. Na dúvida, fica como não confirmada.
+- **O link só abre se for `https`**, sem espaços nem aspas.
+
+**Um erro encontrado no uso real:** a gravação falhava porque `std.path.parent` do Blood só entende `/`, mesmo no Windows. A solução foi usar `parent_in` com o estilo do sistema.
+
+Pontos em aberto:
+
+- As ofertas não confirmadas só aparecem no terminal. Na etapa 6, sem terminal à vista, será preciso decidir como mostrá-las.
+- O programa não verifica se você tem o jogo que a DLC exige.
+- O contrato da Steam é amplo ao falar de automação. O programa só lê dados públicos, sem conta, em até duas consultas por execução.
 
 ## Projetos de referência
 

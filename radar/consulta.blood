@@ -1,0 +1,42 @@
+// Junta as fontes. Uma que falhe não impede as outras.
+namespace radar
+
+pub struct Consulta { pub promocoes: Promocoes, pub falhas: Vec<str> }
+
+pub fn consultar_tudo(agora: std.time.Timestamp) -> Consulta needs { http.Client } {
+    let falhas: Vec<str> = []
+    let p = try { consultar_epic(agora)? } catch {
+        FalhaConsulta { motivo } => {
+            falhas.push("Epic: $motivo")
+            Promocoes { agora: [], em_breve: [], nao_confirmadas: [] }
+        },
+    }
+    let steam = try { consultar_steam(agora)? } catch {
+        FalhaConsulta { motivo } => { falhas.push("Steam: $motivo"); [] },
+    }
+    for o in move steam { p.agora.push(move o) }
+    let noticias = try { consultar_gamerpower(agora)? } catch {
+        FalhaConsulta { motivo } => { falhas.push("GamerPower: $motivo"); [] },
+    }
+    p.nao_confirmadas = sem_confirmacao(move noticias, p.agora)
+    Consulta { promocoes: move p, falhas: move falhas }
+}
+
+pub fn baixar(url: str) -> http.ClientResponse needs { http.Client } fails { FalhaConsulta } {
+    let req = http.ClientRequest.get(url).with_timeout(http.ClientTimeout { total_ms: 20_000 })
+    try { http.Client.execute(req)?.filter_status_ok()? } catch {
+        e => fail FalhaConsulta { motivo: "a consulta não funcionou: ${e.describe()}" },
+    }
+}
+
+pub fn texto_de(r: http.ClientResponse) -> str fails { FalhaConsulta } {
+    try { r.text()? } catch {
+        e => fail FalhaConsulta { motivo: "a resposta não é um texto válido: ${e.describe()}" },
+    }
+}
+
+pub fn decodificar<T: std.Json>(texto: str) -> T fails { FalhaConsulta } {
+    try { std.json.decode<T>(texto)? } catch {
+        std.json.Bad { field, .. } => fail FalhaConsulta { motivo: "a resposta veio em um formato inesperado (campo: ${field ?? "nenhum"})" },
+    }
+}

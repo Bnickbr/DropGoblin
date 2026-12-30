@@ -1,20 +1,23 @@
 // Texto mostrado no terminal, com as datas no fuso do computador.
 namespace radar
 
-pub fn relatorio(p: Promocoes) -> str needs { std.sys.Clock } fails { std.sys.IoError } {
-    let s = "Epic Games Store\n\nGrátis agora:\n"
-    if p.agora.is_empty() { s.push("  Nenhuma oferta grátis agora.\n") }
-    for o in p.agora {
-        s.push("  ${o.titulo} (${nome_do_tipo(o.tipo)})\n    até ${data(o.fim)?}\n    ${o.link}\n")
-    }
-    s.push("\nEm breve:\n")
-    if p.em_breve.is_empty() { s.push("  Nenhuma oferta anunciada.\n") }
-    for o in p.em_breve {
-        s.push("  ${o.titulo} (${nome_do_tipo(o.tipo)})\n    de ${data(o.inicio)?} até ${data(o.fim)?}\n    ${o.link}\n")
-    }
+// Com so_novidades, seções vazias somem: dizer "nenhuma" seria falso, porque pode
+// haver ofertas que você já viu.
+pub fn relatorio(p: Promocoes, so_novidades: bool) -> str needs { std.sys.Clock } fails { std.sys.IoError } {
+    let s = ""
+    secao(mut s, "Grátis agora, confirmado na loja:", p.agora, "Nenhuma oferta grátis agora.", so_novidades)?
+    secao(mut s, "Em breve:", p.em_breve, "Nenhuma oferta anunciada.", so_novidades)?
+    secao(mut s, "Não confirmado, segundo o GamerPower (https://www.gamerpower.com):", p.nao_confirmadas, "Nenhuma notícia pendente.", so_novidades)?
     s
 }
 
-pub fn data(t: std.time.Timestamp) -> str needs { std.sys.Clock } fails { std.sys.IoError } {
-    std.time.format_civil(std.time.local(t)?, "%d/%m/%Y às %H:%M")
+priv fn secao(mut s: str, titulo: str, ofertas: Vec<Oferta>, vazia: str, so_novidades: bool) needs { std.sys.Clock } fails { std.sys.IoError } {
+    if ofertas.is_empty() && so_novidades { return }
+    if !s.is_empty() { s.push("\n") }
+    s.push("$titulo\n")
+    if ofertas.is_empty() { s.push("  $vazia\n") }
+    for o in ofertas {
+        let inicio = if o.inicio is .Some(t) { "de ${data(t)?} " } else { "" }
+        s.push("  ${o.titulo}\n    ${o.loja}, ${nome_do_tipo(o.tipo)}, $inicio${texto_do_prazo(o.prazo)?}\n    ${o.link}\n")
+    }
 }
