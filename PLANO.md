@@ -1,6 +1,6 @@
 # Plano: radar e resgate de jogos grátis em Blood
 
-Situação: **etapas 0 a 5 concluídas em 30/12/2026**. A próxima é a 6, a checagem diária.
+Situação: **etapas 0 a 5 concluídas em 30/12/2026**. A 6, a checagem diária, está pronta e em uso, e falta conferir um caso com o PC desligado. A próxima é a 7, a Luna.
 Pesquisa de 30/12/2026. Sobre a linguagem, veja [BLOOD.md](BLOOD.md).
 
 ## O que você já decidiu
@@ -42,7 +42,7 @@ Não encontrei número confiável de contas punidas por resgate automático. O r
 Agendador do Windows (todo dia)
         |
         v
-  radar.exe (Blood)
+  diario.exe (Blood)
    1. Notícias:     GamerPower
    2. Confirmação:  Epic, Steam, GOG
    3. Memória:      vistos.json
@@ -108,17 +108,17 @@ Cada etapa só começa quando a anterior passar no teste.
 | 3 | Aviso com botões "Sim" e "Não" | **Concluída.** "Sim" abre a página certa no seu Chrome |
 | 4 | GamerPower e Steam | **Concluída.** Cada item sai como confirmado ou não confirmado, com tipo e prazo |
 | 5 | GOG por HTTP e, para comparar, pelo Blood Browser | **Concluída**, com uma ressalva abaixo. Os dois acham o giveaway quando houver e não inventam quando não houver |
-| 6 | Checagem diária | Com o PC desligado no horário, roda depois que ele liga |
+| 6 | Checagem diária | **Pronta**, falta conferir no PC. Com o PC desligado no horário, roda depois que ele liga |
 | 7 | Luna em modo assistido | Avisa e abre a página. O código continua com você |
 | 8 | Epic automática, desligada por padrão | Resgata um jogo e para corretamente em CAPTCHA e em login |
 | 9 | GOG e Luna automáticas | Só depois de lermos os termos |
 | 10 | Linux, Telegram e abertura do repositório | Um item por vez |
 
-As etapas 1 a 5 devem ter testes com respostas gravadas, sem internet. Se uma loja mudar o formato, o programa deve avisar que falhou, e não dizer que não há jogos.
+As etapas 1 a 6 devem ter testes com respostas gravadas, sem internet. Se uma loja mudar o formato, o programa deve avisar que falhou, e não dizer que não há jogos.
 
 ### Detalhes que já dá para fixar
 
-- **Horário:** a troca da Epic ocorreu às 16:00 UTC, 13:00 em Brasília. Sugiro checar às 13:30.
+- **Horário:** a troca da Epic ocorreu às 16:00 UTC, 13:00 em Brasília. A checagem ficou às 14:00.
 - **PC desligado, Windows:** ligar [`StartWhenAvailable`](https://learn.microsoft.com/en-us/windows/win32/taskschd/tasksettings-startwhenavailable), que vem desligado. O atraso padrão é de 10 minutos.
 - **PC desligado, Linux:** `systemd timer` com [`Persistent=true`](https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html). O cron comum não recupera execuções perdidas.
 - **Aviso:** começar com uma caixa de mensagem do Windows chamada por FFI. A notificação de canto pode vir depois. Este ponto precisa de teste.
@@ -184,7 +184,6 @@ Decisões tomadas no código:
 
 Pontos em aberto:
 
-- As ofertas não confirmadas só aparecem no terminal. Na etapa 6, sem terminal à vista, será preciso decidir como mostrá-las.
 - O programa não verifica se você tem o jogo que a DLC exige.
 - O contrato da Steam é amplo ao falar de automação. O programa só lê dados públicos, sem conta, em até duas consultas por execução.
 
@@ -213,6 +212,26 @@ O que descobrimos sobre a GOG:
 - **A página do produto cobra o preço normal.** O resgate só existe na página inicial, então o link vai para lá.
 - **Resgatar autoriza e-mails de marketing.** O texto está ao lado do botão, e a janela avisa.
 - **Uma página inicial sem nenhuma seção conta como falha**, não como falta de giveaway.
+
+## Etapa 6: resultado
+
+Pronta em 30/12/2026. São 59 testes sem acesso às lojas, todos passando.
+
+| O que foi testado no Windows | Resultado |
+|---|---|
+| Tarefa temporária marcada para dali a 2 minutos | Rodou no horário e mostrou as quatro janelas |
+| Segunda execução do programa diário | Nenhuma janela |
+| Falha provocada | Uma janela explicou o problema, e o programa saiu com código 1 |
+| Tarefa definitiva | Criada, com a primeira checagem em 31/12/2026 às 14:00 |
+| **PC desligado no horário** | **Ainda não testado.** A opção `StartWhenAvailable` está ligada, mas a prova exige desligar o PC |
+
+Decisões:
+
+- **Dois programas, uma lógica.** O Windows abre um terminal para programas de terminal. O `diario.exe` é compilado sem isso, com `/SUBSYSTEM:WINDOWS`. O Blood exige que a parte comum seja uma biblioteca, daí as pastas `radar`, `terminal` e `diario`.
+- **Itens não confirmados e futuros vão para `ultima-checagem.txt`**, sem janela. Eles continuam como novidade para quem abrir o `radar.exe`.
+- **Falha nunca é silenciosa.** Depois de 3 tentativas, uma janela mostra o que não funcionou.
+- **Uma janela sem resposta fecha em 20 horas** e volta na checagem seguinte.
+- **A tarefa não acorda o PC** e roda sem privilégios de administrador.
 
 ## Projetos de referência
 

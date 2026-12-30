@@ -4,7 +4,7 @@ Um programa para Windows que vai avisar quando um jogo pago ficar grátis na Epi
 
 Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma linguagem nova, pensada para ser escrita por IA.
 
-> **Situação em 30/12/2026:** o programa consulta Epic, Steam, GOG e GamerPower, lembra o que já mostrou e pergunta se deve abrir a página. Ainda faltam a checagem diária e a Luna.
+> **Situação em 30/12/2026:** o programa consulta Epic, Steam, GOG e GamerPower, lembra o que já mostrou, pergunta se deve abrir a página e pode rodar sozinho todo dia. Ainda falta a Luna.
 
 ## O que já funciona
 
@@ -38,7 +38,7 @@ Para cada oferta confirmada, abre uma janela com **Sim** e **Não**:
 | `radar.exe` | Mostra as novidades e pergunta sobre cada oferta confirmada |
 | `radar.exe --tudo` | Lista tudo no terminal, sem perguntar e sem mexer na memória |
 
-**O que é "não confirmado":** o GamerPower divulgou, mas o programa não conseguiu verificar na loja. Aparece só no terminal. Pode ser uma chave distribuída por outro site, um item sempre gratuito ou uma promoção que a loja não lista.
+**O que é "não confirmado":** o GamerPower divulgou, mas o programa não conseguiu verificar na loja. Não abre janela: aparece no terminal e na lista da checagem diária. Pode ser uma chave distribuída por outro site, um item sempre gratuito ou uma promoção que a loja não lista.
 
 **Na GOG, resgatar autoriza e-mails de marketing.** Está escrito no botão da loja, e a janela lembra você disso.
 
@@ -47,6 +47,24 @@ Para cada oferta confirmada, abre uma janela com **Sim** e **Não**:
 O programa não usa suas contas. Se uma fonte falhar, ele avisa qual foi, mostra as outras e sai com código 1.
 
 A memória fica em `%LOCALAPPDATA%\resgate-jogos\vistos.json`. Apagar o arquivo faz tudo aparecer de novo.
+
+### Checagem diária
+
+O script [`agendar.ps1`](agendar.ps1) cria uma tarefa no Agendador do Windows. Todo dia, às 14:00, ela procura ofertas em silêncio e só abre uma janela quando há algo confirmado.
+
+| Comando | O que faz |
+|---|---|
+| `.\agendar.ps1` | Cria ou atualiza a tarefa, às 14:00 |
+| `.\agendar.ps1 -Hora 19:30` | Usa outro horário |
+| `.\agendar.ps1 -Remover` | Apaga a tarefa |
+
+Se o Windows bloquear o script, use `powershell -ExecutionPolicy RemoteSigned -File .\agendar.ps1`.
+
+- **PC desligado às 14:00:** o Windows roda a checagem depois que o PC liga. A espera padrão é de cerca de 10 minutos.
+- **Você precisa estar com a sessão aberta**, porque a janela aparece nela.
+- **Sem internet ou com loja fora do ar:** o programa tenta 3 vezes, com 5 minutos de intervalo. Se a falha continuar, uma janela diz qual loja falhou.
+- **Lista completa:** fica em `%LOCALAPPDATA%\resgate-jogos\ultima-checagem.txt`, com os itens não confirmados.
+- **Não mova a pasta do projeto** sem rodar o script de novo. A tarefa guarda o caminho do programa.
 
 ### Teste de conexão
 
@@ -99,11 +117,7 @@ Invoke-WebRequest https://raw.githubusercontent.com/anomalyco/blood/v0.0.28/tool
 powershell -ExecutionPolicy RemoteSigned -File .\install-blood.ps1 -Version 0.0.28
 ```
 
-**4. Abra um PowerShell novo e entre na pasta do radar:**
-
-```powershell
-cd radar
-```
+**4. Abra um PowerShell novo na pasta do projeto.**
 
 **5. Rode os testes, que não usam a internet depois da primeira compilação:**
 
@@ -114,12 +128,26 @@ blood test
 **6. Veja os jogos grátis:**
 
 ```powershell
-blood run
+blood run terminal.main
 ```
 
-Para gerar um programa que abre sem o Blood, use `blood build --release -o radar.exe`.
+**7. Gere o programa de terminal, que abre sem o Blood:**
 
-O teste de conexão roda do mesmo jeito, na pasta `experimentos\ola_https`.
+```powershell
+blood build --release terminal.main -o radar/radar.exe
+```
+
+**8. Gere o programa da checagem diária e crie a tarefa:**
+
+```powershell
+blood build --release diario.main -o diario/diario.exe
+```
+
+```powershell
+.\agendar.ps1
+```
+
+O teste de conexão roda com `blood run`, na pasta `experimentos\ola_https`.
 
 ### Se der erro
 
@@ -135,7 +163,10 @@ O teste de conexão roda do mesmo jeito, na pasta `experimentos\ola_https`.
 |---|---|
 | [PLANO.md](PLANO.md) | Decisões, riscos, arquitetura e etapas |
 | [BLOOD.md](BLOOD.md) | O que é a linguagem, para que serve e onde ainda falha |
-| [radar](radar) | O programa e os testes |
+| [radar](radar) | A lógica e os testes |
+| [terminal](terminal) | O programa que você abre no terminal |
+| [diario](diario) | O programa da checagem diária, sem terminal |
+| [agendar.ps1](agendar.ps1) | Cria e remove a tarefa no Windows |
 | [experimentos/ola_https](experimentos/ola_https) | O teste de compilação e HTTPS |
 
 ## Aviso

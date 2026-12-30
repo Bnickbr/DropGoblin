@@ -1,0 +1,8 @@
+// Executável da checagem diária. A lógica está em radar/diario.blood.
+namespace diario
+
+pub fn main() -> u8 {
+    provide { http.Client.Host, tls.awslc.Sys, tls.awslc.Live, radar.User32, radar.Shell32, radar.JanelaWindows } {
+        radar.checar_diario()
+    }
+}

@@ -1,0 +1,13 @@
+Package {
+    name: "diario"
+    version: "0.1.0"
+    entry: "diario.main"
+    // Programa sem terminal: o Agendador não abre uma janela preta todo dia.
+    ffi: Ffi { windows: Link { ld_flags: ["-Wl,/SUBSYSTEM:WINDOWS"] } }
+    deps: [
+        Dep { name: "radar", source: .Path { path: "../radar" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler], allow_ffi: true }
+        Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "tls", source: .Blood, caps: [.Fs] }
+        Dep { name: "tls.awslc", source: .Blood, caps: [.Fs, .Random], allow_ffi: true }
+    ]
+}

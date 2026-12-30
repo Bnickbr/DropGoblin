@@ -1,0 +1,24 @@
+// Mostra o que há de novo entre os jogos grátis e pergunta se deve abrir a página.
+//   radar          só o que ainda não foi mostrado, com aviso na tela
+//   radar --tudo   tudo, só no terminal e sem mexer na memória
+// Sai com código 1 quando algo falha.
+namespace terminal
+
+pub fn main() -> u8 {
+    provide { http.Client.Host, tls.awslc.Sys, tls.awslc.Live, radar.User32, radar.Shell32, radar.JanelaWindows } {
+        try { radar.checar_no_terminal()? } catch {
+            radar.FalhaMemoria { motivo } => {
+                std.sys.Stdio.eprintln("FALHA na memória: $motivo")
+                1
+            },
+            radar.FalhaAviso { motivo } => {
+                std.sys.Stdio.eprintln("FALHA no aviso: $motivo")
+                1
+            },
+            std.sys.IoError { path, .. } => {
+                std.sys.Stdio.eprintln("FALHA ao escrever no terminal ou ler o relógio: $path")
+                1
+            },
+        }
+    }
+}

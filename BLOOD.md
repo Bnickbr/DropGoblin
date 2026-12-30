@@ -94,6 +94,7 @@ O que é preciso e o que há neste PC:
 | [12492](https://github.com/anomalyco/blood/issues/12492) | Sem `lld-link`, o erro não diz o que falta | Conferir o `lld-link` antes |
 | [4298](https://github.com/anomalyco/blood/issues/4298) | Não recompila com o programa aberto | Fechar antes |
 | Encontrado por nós | `std.path.parent` só separa por `/`, mesmo no Windows. Está na documentação, mas é fácil de errar | Usar `std.path.parent_in(std.path.host_flavor(), caminho)` |
+| Encontrado por nós | Um pacote usado por outro no mesmo espaço de trabalho não pode ter um `main` com acesso à máquina | Deixar a lógica em uma biblioteca e cada programa em um pacote |
 | Encontrado por nós | No Git Bash, pacotes com arquivo nativo falham, porque o `tar` dele não abre zip | Usar o PowerShell |
 
 No Windows também não há `blood update`: para atualizar, roda-se o instalador de novo.

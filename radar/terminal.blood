@@ -1,29 +1,7 @@
-// Mostra o que há de novo entre os jogos grátis e pergunta se deve abrir a página.
-//   radar          só o que ainda não foi mostrado, com aviso na tela
-//   radar --tudo   tudo, só no terminal e sem mexer na memória
-// Sai com código 1 quando algo falha.
+// O que o radar faz quando você o abre no terminal.
 namespace radar
 
-pub fn main() -> u8 {
-    provide { http.Client.Host, tls.awslc.Sys, tls.awslc.Live, User32, Shell32, JanelaWindows } {
-        try { executar()? } catch {
-            FalhaMemoria { motivo } => {
-                std.sys.Stdio.eprintln("FALHA na memória: $motivo")
-                1
-            },
-            FalhaAviso { motivo } => {
-                std.sys.Stdio.eprintln("FALHA no aviso: $motivo")
-                1
-            },
-            std.sys.IoError { path, .. } => {
-                std.sys.Stdio.eprintln("FALHA ao escrever no terminal ou ler o relógio: $path")
-                1
-            },
-        }
-    }
-}
-
-priv fn executar() -> u8 needs { http.Client, Janela, std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { FalhaAviso, FalhaMemoria, std.sys.IoError } {
+pub fn checar_no_terminal() -> u8 needs { http.Client, Janela, std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { FalhaAviso, FalhaMemoria, std.sys.IoError } {
     let c = consultar_tudo(std.sys.Clock.wall())
     for f in c.falhas { std.sys.Stdio.eprintln("FALHA na consulta. $f") }
     let codigo: u8 = if c.falhas.is_empty() { 0 } else {
