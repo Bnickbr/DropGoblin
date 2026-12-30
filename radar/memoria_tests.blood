@@ -1,0 +1,72 @@
+namespace radar
+
+const ARQUIVO: str = "dados/resgate-jogos/vistos.json"
+
+fn gravada() -> Promocoes fails { FalhaEpic, std.Malformed } {
+    ler_epic(GRAVADA, as_22h()?)?
+}
+
+test "a segunda execucao nao repete nada" {
+    provide { std.sys.MemFs } {
+        let m = carregar(ARQUIVO)?
+        let primeira = so_novas(m, gravada()?)
+        assert primeira.agora.len() == 1
+        assert primeira.em_breve.len() == 1
+        marcar(mut m, primeira)
+        salvar(ARQUIVO, m)?
+
+        let segunda = so_novas(carregar(ARQUIVO)?, gravada()?)
+        assert segunda.agora.len() == 0
+        assert segunda.em_breve.len() == 0
+    }
+}
+
+test "o que era em breve volta a aparecer quando fica gratis" {
+    let m = Memoria { vistos: [] }
+    marcar(mut m, gravada()?)
+    let depois = ler_epic(GRAVADA, std.time.parse_rfc3339("2026-12-31T16:00:00Z")?)?
+    assert so_novas(m, move depois).agora.len() == 1
+}
+
+test "o mesmo jogo em outra promocao aparece de novo" {
+    let m = Memoria { vistos: [] }
+    marcar(mut m, gravada()?)
+    let outra = ler_epic(GRAVADA.replace("2026-12-31T16:00:00.000Z\",\"discount", "2027-01-02T16:00:00.000Z\",\"discount"), as_22h()?)?
+    assert so_novas(m, move outra).agora.len() == 1
+}
+
+test "marcar duas vezes nao duplica" {
+    let m = Memoria { vistos: [] }
+    marcar(mut m, gravada()?)
+    marcar(mut m, gravada()?)
+    assert m.vistos.len() == 2
+}
+
+test "arquivo estragado e falha com o caminho" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("dados/resgate-jogos")?
+        std.sys.write_text(ARQUIVO, "isto não é json")?
+        let motivo = try { let _ = carregar(ARQUIVO)?; "não falhou" } catch { FalhaMemoria { motivo } => motivo }
+        assert motivo.contains(ARQUIVO)
+    }
+}
+
+test "a memoria fica na pasta de dados do usuario" {
+    provide { std.sys.Env.Test } {
+        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\Dados")
+        assert caminho_da_memoria()? == "C:\\Dados\\resgate-jogos\\vistos.json"
+    }
+}
+
+// No disco de verdade: a memória simulada não pegou um erro com as barras do Windows.
+@target(os: "windows")
+test "grava em pasta nova com caminho do Windows" {
+    provide { std.sys.Host } {
+        let t = std.r#test.TempDir.with_prefix("radar é")?
+        let caminho = "${t.path()}\\resgate-jogos\\vistos.json"
+        let m = Memoria { vistos: ["um"] }
+        let deu_certo = try { salvar(caminho, m)?; carregar(caminho)?.vistos.len() == 1 } catch { FalhaMemoria { .. } => false }
+        t.close()?
+        assert deu_certo
+    }
+}

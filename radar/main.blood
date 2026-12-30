@@ -1,19 +1,51 @@
-// Radar da Epic: mostra no terminal o que está grátis agora e o que vem a seguir.
-// Sai com código 1 quando não consegue consultar a loja.
+// Radar da Epic: mostra no terminal o que há de novo entre os jogos grátis.
+//   radar          só o que ainda não foi mostrado
+//   radar --tudo   tudo, sem mexer na memória
+// Sai com código 1 quando algo falha.
 namespace radar
 
-pub fn main() fails { FalhaEpic, std.sys.IoError } {
+pub fn main() -> u8 {
     provide { http.Client.Host, tls.awslc.Sys, tls.awslc.Live } {
-        try {
-            let texto = relatorio(consultar_epic(std.sys.Clock.wall())?)?
-            std.sys.Stdio.write_out(texto)?
-        } catch {
+        try { executar()? } catch {
             FalhaEpic { motivo } => {
                 std.sys.Stdio.eprintln("FALHA ao consultar a Epic: $motivo")
                 std.sys.Stdio.eprintln("Isso não quer dizer que não há jogos grátis. Veja em https://store.epicgames.com/pt-BR/free-games")
-                fail FalhaEpic { motivo }
+                1
             },
-            _ => ?,
+            FalhaMemoria { motivo } => {
+                std.sys.Stdio.eprintln("FALHA na memória: $motivo")
+                1
+            },
+            std.sys.IoError { path, .. } => {
+                std.sys.Stdio.eprintln("FALHA ao escrever no terminal ou ler o relógio: $path")
+                1
+            },
         }
     }
+}
+
+priv fn executar() -> u8 needs { http.Client, std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { FalhaEpic, FalhaMemoria, std.sys.IoError } {
+    let achadas = consultar_epic(std.sys.Clock.wall())?
+    if std.os.args().contains("--tudo") {
+        std.sys.Stdio.write_out(relatorio(achadas)?)?
+        return 0
+    }
+
+    let caminho = caminho_da_memoria()?
+    let memoria = carregar(caminho) catch {
+        // Repetir um aviso é melhor do que parar de avisar.
+        FalhaMemoria { motivo } => {
+            std.sys.Stdio.eprintln("Aviso: $motivo. Vou começar uma memória nova.")
+            Memoria { vistos: [] }
+        },
+    }
+    let novas = so_novas(memoria, move achadas)
+    if novas.agora.is_empty() && novas.em_breve.is_empty() {
+        std.sys.Stdio.write_out("Nada de novo desde a última vez. Para ver tudo, use --tudo.\n")?
+        return 0
+    }
+    std.sys.Stdio.write_out(relatorio(novas)?)?
+    marcar(mut memoria, novas)
+    salvar(caminho, memoria)?
+    0
 }

@@ -8,6 +8,7 @@ const LOJA_EPIC: str = "https://store.epicgames.com/pt-BR"
 pub enum Tipo { Jogo, Dlc, NaoInformado }
 
 pub struct Oferta {
+    pub loja: str,
     pub titulo: str,
     pub tipo: Tipo,
     pub link: str,
@@ -118,7 +119,7 @@ priv fn separar(mut p: Promocoes, item: Item, grupo: Grupo, agora: std.time.Time
         let inicio = ler_data(periodo.start_date)?
         let fim = ler_data(periodo.end_date)?
         if fim <= agora { continue }
-        let oferta = Oferta { titulo: item.title.clone(), tipo: tipo_do_item(item), link: link_do_item(item), inicio, fim }
+        let oferta = Oferta { loja: "Epic", titulo: item.title.clone(), tipo: tipo_do_item(item), link: link_do_item(item), inicio, fim }
         if inicio > agora {
             p.em_breve.push(move oferta)
         } else if item.price.total_price.discount_price == 0 {

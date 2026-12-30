@@ -1,0 +1,56 @@
+// Memória do que já foi mostrado, em vistos.json.
+namespace radar
+
+pub struct FalhaMemoria { pub motivo: str }
+
+@derive(std.Json)
+pub struct Memoria { pub vistos: Vec<str> }
+
+pub fn caminho_da_memoria() -> str needs { std.sys.Env } fails { FalhaMemoria } {
+    let .Some(base) = std.sys.Env.var_non_empty("LOCALAPPDATA") else {
+        fail FalhaMemoria { motivo: "a variável LOCALAPPDATA não existe" }
+    }
+    "$base\\resgate-jogos\\vistos.json"
+}
+
+// Sem arquivo, é a primeira execução: memória vazia.
+pub fn carregar(caminho: str) -> Memoria needs { std.sys.Fs } fails { FalhaMemoria } {
+    try {
+        if !std.sys.Fs.exists(caminho)? { return Memoria { vistos: [] } }
+        std.json.decode<Memoria>(std.sys.Fs.read_text(caminho)?)?
+    } catch {
+        _ => fail FalhaMemoria { motivo: "não consegui ler $caminho" },
+    }
+}
+
+// A troca é atômica: se o programa cair no meio, o arquivo antigo continua inteiro.
+pub fn salvar(caminho: str, m: Memoria) needs { std.sys.Fs } fails { FalhaMemoria } {
+    try {
+        std.sys.Fs.make_dir_all(std.path.parent_in(std.path.host_flavor(), caminho)?)?
+        std.sys.Fs.write_atomic(caminho, std.json.encode(m))?
+    } catch {
+        _ => fail FalhaMemoria { motivo: "não consegui gravar $caminho" },
+    }
+}
+
+pub fn marcar(mut m: Memoria, p: Promocoes) {
+    for o in p.agora { marcar_uma(mut m, o, "agora") }
+    for o in p.em_breve { marcar_uma(mut m, o, "em breve") }
+}
+
+pub fn marcar_uma(mut m: Memoria, o: Oferta, estado: str) {
+    let c = chave(o, estado)
+    if !m.vistos.contains(c) { m.vistos.push(move c) }
+}
+
+pub fn so_novas(m: Memoria, move p: Promocoes) -> Promocoes {
+    p.agora.retain({ o => !m.vistos.contains(chave(o, "agora")) })
+    p.em_breve.retain({ o => !m.vistos.contains(chave(o, "em breve")) })
+    p
+}
+
+// O estado e o prazo entram na chave: assim o jogo volta a aparecer quando fica
+// grátis de fato ou quando ganha uma nova promoção.
+priv fn chave(o: Oferta, estado: str) -> str {
+    "${o.loja}|${o.titulo}|$estado|${std.time.format_rfc3339(o.fim)}"
+}
