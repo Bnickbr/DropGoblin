@@ -26,3 +26,6 @@ experimentos/janela_tematica/saida-*.png
 
 # Fotos do testar.ps1
 testes/fotos/
+
+# Relatórios da crítica de design
+.impeccable/

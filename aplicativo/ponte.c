@@ -25,11 +25,12 @@
 
 enum { RELOGIO = 1, QUADRO };
 enum { ROSTOS = 8 };
-enum { MSG_ICONE = WM_APP + 1, MSG_MOSTRAR, MSG_SAIR };
+// A última é o WM_DPICHANGED dos testes: o Windows não entrega o de verdade vindo de outro programa.
+enum { MSG_ICONE = WM_APP + 1, MSG_MOSTRAR, MSG_SAIR, MSG_ESCALA };
 // Os mesmos números estão em main.blood.
 enum { FAREJAR = 105, FALA = 106, OUTRA_ABA = 116 };
 enum { EV_MOSTRAR = 1, EV_MENU, EV_COMANDO, EV_RELOGIO, EV_CHECOU, EV_SAIR, EV_ESCONDEU, EV_QUADRO,
-       EV_TECLA, EV_RODA, EV_APERTOU, EV_ARRASTOU, EV_APARENCIA, EV_PROCUROU, EV_VOLTOU };
+       EV_TECLA, EV_RODA, EV_APERTOU, EV_ARRASTOU, EV_APARENCIA, EV_PROCUROU, EV_VOLTOU, EV_ESCALA };
 
 // Fila própria: enquanto um menu está aberto, o Windows entrega mensagens direto à
 // janela, e elas se perderiam se dependessem da fila dele.
@@ -49,6 +50,8 @@ static NOTIFYICONDATAW icone;
 static HDC telas[2];
 static HBITMAP folhas[2];
 static int dpi, largura_util, altura_util, tematica;
+// O tamanho em pontos, e se a escala foi pedida na abertura e não muda.
+static int largura_em_pontos, altura_em_pontos, escala_fixa;
 static HWND ultimo_foco;
 
 static void anotar(unsigned evento, unsigned dado) {
@@ -59,6 +62,8 @@ static void anotar(unsigned evento, unsigned dado) {
     fila[i].evento = evento;
     fila[i].dado = dado;
 }
+
+static const DWORD ESTILO = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN;
 
 static int escala(int v) { return MulDiv(v, dpi, 96); }
 
@@ -179,10 +184,44 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
         else anotar(EV_VOLTOU, 0);
         break;
     case WM_SETFOCUS: if (IsChild(h, ultimo_foco) && IsWindowVisible(ultimo_foco)) SetFocus(ultimo_foco); return 0;
+    // A janela foi para outro monitor, ou a escala do Windows mudou. No meio de um arrasto não dá
+    // para redesenhar: o tamanho novo espera você soltar.
+    case MSG_ESCALA:
+    case WM_DPICHANGED: if (!escala_fixa) anotar(EV_ESCALA, HIWORD(w)); return 0;
     case WM_SETTINGCHANGE: if (w == SPI_SETHIGHCONTRAST) anotar(EV_APARENCIA, 0); break;
     }
     if (m == msg_barra_recriada && icone.cbSize) { Shell_NotifyIconW(NIM_ADD, &icone); return 0; }
     return DefWindowProcW(h, m, w, l);
+}
+
+// Acerta tudo que depende da escala. Se a janela não couber na área útil, a escala diminui.
+// Devolve o tamanho da janela com a moldura.
+static SIZE medir(int nova, int dpi_da_moldura, const RECT *util) {
+    RECT r = {0};
+    AdjustWindowRectExForDpi(&r, ESTILO, FALSE, 0, dpi_da_moldura);
+    int cabe = (util->bottom - util->top - (r.bottom - r.top)) * 96 / altura_em_pontos;
+    dpi = nova > cabe ? cabe : nova;
+    largura_util = escala(largura_em_pontos);
+    altura_util = escala(altura_em_pontos);
+    NONCLIENTMETRICSW nc = {sizeof nc};
+    SystemParametersInfoForDpi(SPI_GETNONCLIENTMETRICS, sizeof nc, &nc, 0, dpi);
+    HFONT antiga = fonte;
+    fonte = CreateFontIndirectW(&nc.lfMessageFont);
+    for (HWND h = janela ? GetWindow(janela, GW_CHILD) : NULL; h; h = GetWindow(h, GW_HWNDNEXT)) SendMessageW(h, WM_SETFONT, (WPARAM)fonte, 0);
+    if (antiga) DeleteObject(antiga);
+    return (SIZE){largura_util + r.right - r.left, altura_util + r.bottom - r.top};
+}
+
+// Muda a janela para outra escala, inteira dentro do monitor em que ela está. Devolve a escala usada.
+int resgate_mudar_escala(int nova) {
+    MONITORINFO m = {sizeof m};
+    RECT r;
+    GetMonitorInfoW(MonitorFromWindow(janela, MONITOR_DEFAULTTONEAREST), &m);
+    SIZE t = medir(nova, GetDpiForWindow(janela), &m.rcWork);
+    GetWindowRect(janela, &r);
+    int x = min(r.left, m.rcWork.right - t.cx), y = min(r.top, m.rcWork.bottom - t.cy);
+    SetWindowPos(janela, NULL, max(x, m.rcWork.left), max(y, m.rcWork.top), t.cx, t.cy, SWP_NOZORDER | SWP_NOACTIVATE);
+    return dpi;
 }
 
 // "porcento" é a escala pedida, ou 0 para a do Windows. Se a janela não couber na tela, a
@@ -200,23 +239,14 @@ int resgate_criar_janela(int largura, int altura, int porcento) {
     c.hbrBackground = (HBRUSH)(COLOR_BTNFACE + 1);
     if (!RegisterClassW(&c)) return 0;
     msg_barra_recriada = RegisterWindowMessageW(L"TaskbarCreated");
-    DWORD estilo = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN;
-    RECT r = {0}, util;
-    AdjustWindowRect(&r, estilo, FALSE);
+    RECT util;
     SystemParametersInfoW(SPI_GETWORKAREA, 0, &util, 0);
-    int moldura_l = r.right - r.left, moldura_a = r.bottom - r.top;
-    dpi = porcento ? MulDiv(96, porcento, 100) : (int)GetDpiForSystem();
-    int cabe = (util.bottom - util.top - moldura_a) * 96 / altura;
-    if (dpi > cabe) dpi = cabe;
-    NONCLIENTMETRICSW nc = {sizeof nc};
-    SystemParametersInfoW(SPI_GETNONCLIENTMETRICS, sizeof nc, &nc, 0);
-    nc.lfMessageFont.lfHeight = MulDiv(nc.lfMessageFont.lfHeight, dpi, GetDpiForSystem());
-    fonte = CreateFontIndirectW(&nc.lfMessageFont);
-    largura_util = escala(largura);
-    altura_util = escala(altura);
-    int l = largura_util + moldura_l, a = altura_util + moldura_a;
-    janela = CreateWindowExW(WS_EX_CONTROLPARENT, CLASSE, NOME, estilo, (util.left + util.right - l) / 2,
-                             (util.top + util.bottom - a) / 2, l, a, NULL, NULL, eu, NULL);
+    largura_em_pontos = largura;
+    altura_em_pontos = altura;
+    escala_fixa = porcento != 0;
+    SIZE s = medir(porcento ? MulDiv(96, porcento, 100) : (int)GetDpiForSystem(), GetDpiForSystem(), &util);
+    janela = CreateWindowExW(WS_EX_CONTROLPARENT, CLASSE, NOME, ESTILO, (util.left + util.right - s.cx) / 2,
+                             (util.top + util.bottom - s.cy) / 2, s.cx, s.cy, NULL, NULL, eu, NULL);
     return janela ? dpi : 0;
 }
 
@@ -279,7 +309,9 @@ void resgate_marcar(int id, int sim) { CheckDlgButton(janela, id, sim ? BST_CHEC
 // Leva o foco do teclado a um botão e deixa claro onde ele está.
 void resgate_focar(int id) {
     SendMessageW(janela, WM_CHANGEUISTATE, MAKEWPARAM(UIS_CLEAR, UISF_HIDEFOCUS), 0);
-    SetFocus(GetDlgItem(janela, id));
+    HWND h = GetDlgItem(janela, id);
+    SetFocus(h);
+    if (h == campo) SendMessageW(h, EM_SETSEL, 0, -1);
 }
 
 int resgate_alto_contraste(void) {

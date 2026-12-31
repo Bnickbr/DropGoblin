@@ -82,6 +82,8 @@ public static class J {
         R r, m; GetWindowRect(H, out r); if (GetWindowRect(Menu, out m)) { r.t = Math.Min(r.t, m.t); r.r = Math.Max(r.r, m.r); r.b = Math.Max(r.b, m.b); }
         using (var b = new Bitmap(r.r - r.l, r.b - r.t)) { using (var g = Graphics.FromImage(b)) g.CopyFromScreen(r.l, r.t, 0, 0, b.Size); b.Save(arquivo); }
     }
+    public static int Largura { get { R r; GetWindowRect(H, out r); return r.r - r.l; } }
+    public static void MudarEscala(int dpi) { PostMessageW(H, 0x8004, (IntPtr)(dpi << 16 | dpi), IntPtr.Zero); }
     public static void Trazer() { SetForegroundWindow(H); }
     public static void Sair() { PostMessageW(H, 0x8003, IntPtr.Zero, IntPtr.Zero); }
     public static void Foto(string arquivo) {
@@ -307,6 +309,13 @@ try {
     ConferirMenu 'muda o desconto' ($menu -and (Esperar { (& $vigiado)[0].alvo -eq 25 } 3)) "- $([J]::Situacao)"
     [J]::Apertar(500); Teclas 0x26, 0x0D
     ConferirMenu 'para de vigiar' (Esperar { [J]::Linhas(500, 4) -eq 0 -and (& $vigiado).Count -eq 0 -and [J]::Escrito(114) } 3) "- $([J]::Situacao)"
+    # Como se a janela fosse levada a um monitor em 150%.
+    $antes = [J]::Largura
+    [J]::MudarEscala(144)
+    Conferir 'outra escala no meio do uso' (Esperar { [J]::Largura -gt $antes * 1.4 } 3) "- $antes para $([J]::Largura)"
+    if ($Fotos) { Start-Sleep -Milliseconds 300; [J]::Foto("$album\escala.png") }
+    [J]::Tecla(0x1B)
+    Conferir 'Esc fecha, e o goblin diz onde fica' ((Esperar { -not [J]::Visivel } 3) -and (Esperar { (& $textos) -match 'perto do relógio' } 3) -and -not $p.HasExited)
     Fechar $p; $p = $null
 
     if ($Completo) {

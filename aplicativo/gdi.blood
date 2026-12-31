@@ -192,7 +192,9 @@ fn escrever(p: Papel, s: str, l: radar.Lugar, letra: Letra, tamanho: i32, cor: u
     let formato: u64 = 0
     let pincel: u64 = 0
     if Gdi.familia(radar.utf16z(nome), 0, mut familia) != 0 { let _ = Gdi.familia_comum(mut familia) }
-    let _ = Gdi.fonte(familia, decimos(p, tamanho), estilo, PONTO, mut fonte)
+    // Num tamanho quebrado, os espaços somem: a letra comum desce para o pixel inteiro.
+    let altura = if letra is .Titulo { decimos(p, tamanho) } else { (tamanho * p.dpi / 960).to_f32() }
+    let _ = Gdi.fonte(familia, altura, estilo, PONTO, mut fonte)
     // O formato comum do Windows alarga o espaço entre as letras. Este usa a medida da própria fonte.
     let modelo: u64 = 0
     let _ = Gdi.formato_exato(mut modelo)

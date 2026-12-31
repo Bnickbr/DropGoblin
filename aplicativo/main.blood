@@ -12,6 +12,7 @@ namespace aplicativo
 extern service Ponte {
     fn criar_janela(largura: i32, altura: i32, porcento: i32) -> i32 = "resgate_criar_janela"
     fn controle(tipo: i32, id: i32) -> i32 = "resgate_controle"
+    fn mudar_escala(nova: i32) -> i32 = "resgate_mudar_escala"
     fn lugar(id: i32, x: i32, y: i32, largura: i32, altura: i32) = "resgate_lugar"
     fn texto(id: i32, @ptr texto: [u16]) = "resgate_texto"
     fn dica(@ptr texto: [u16]) = "resgate_dica"
@@ -93,6 +94,7 @@ const EV_ARRASTOU: u64 = 12
 const EV_APARENCIA: u64 = 13
 const EV_PROCUROU: u64 = 14
 const EV_VOLTOU: u64 = 15
+const EV_ESCALA: u64 = 16
 
 // Os trabalhos em segundo plano. Os dois últimos dividem a mesma vaga.
 const CHECAR: i32 = 0
@@ -108,7 +110,8 @@ const TITULO: i32 = 999
 
 const LETRAS_DO_CAMPO: u64 = 301
 const LETRAS_NO_MENU: u64 = 60
-const LETRAS_NO_RECADO: u64 = 30
+// Com mais que isto, a frase mais comprida, em francês, passaria de duas linhas no balão.
+const LETRAS_NO_RECADO: u64 = 26
 
 @derive(Copy)
 enum Tarefa { Nada, Busca, Precos }
@@ -242,6 +245,13 @@ fn ficar_aberto(escondido: bool, aba: radar.Aba, escala: i32, minuto: i32) -> u8
         }
         if evento == EV_QUADRO { proximo_quadro(mut t) }
         if evento == EV_APARENCIA { pintar(mut t) }
+        if evento == EV_ESCALA {
+            // O desenho e as figuras guardados são do tamanho antigo.
+            Ponte.soltar_telas()
+            guardar_tudo(mut t.desenho)
+            t.desenho.dpi = Ponte.mudar_escala(baixo)
+            pintar(mut t)
+        }
         if evento == EV_MENU {
             Ponte.menu_item(1, radar.utf16z(radar.dizer(.Abrir)), 0)
             Ponte.menu_item(2, radar.utf16z(radar.dizer(.FarejarAgora)), 0)
@@ -578,7 +588,7 @@ fn arrumar(c: Cena, tematica: bool) needs { Ponte, radar.Lingua } {
         if i < c.etiquetas.len() {
             let e = c.etiquetas[i]
             // No alto contraste não há desenho: a etiqueta precisa dizer quanto é.
-            colocar(marca, if tematica { radar.lugar_da_etiqueta(i, rola) } else { em(14, l.y, 120, 54) }, if tematica { "${e.nome}. ${radar.dizer(.AvisarCom(e.alvo))}" } else { radar.dizer(.Esperando(e.alvo)) })
+            colocar(marca, if tematica { radar.lugar_da_etiqueta(i, rola) } else { em(14, l.y, 120, 54) }, if tematica { "${e.nome}. ${radar.dizer(.AvisarCom(e.alvo))}" } else { radar.dizer(.AvisarCom(e.alvo)) })
             colocar(id, if tematica { radar.lugar_do_pegar(i, rola) } else { em(138, l.y, 356, 54) }, radar.descricao_da_etiqueta(e))
             continue
         }
