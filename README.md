@@ -16,13 +16,11 @@
   <img src="https://img.shields.io/badge/Languages-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Languages: EN | ES | FR | IT | PT">
 </p>
 
-<!-- Turn on when the repository is public and has a release
 <p align="center">
   <img src="https://img.shields.io/github/stars/Bnickbr/DropGoblin?color=6FDB4C&labelColor=3A2A1E" alt="Stars">
   <img src="https://img.shields.io/github/downloads/Bnickbr/DropGoblin/total?color=6FDB4C&labelColor=3A2A1E" alt="Downloads">
   <img src="https://img.shields.io/github/v/release/Bnickbr/DropGoblin?color=6FDB4C&labelColor=3A2A1E" alt="Latest">
 </p>
--->
 
 <p align="center"><b>English</b> · <a href="README.pt-BR.md">Português</a></p>
 
@@ -32,7 +30,7 @@
 
 It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new language designed to be written by AI.
 
-> **Status on December 31, 2026:** the app and the installer work in tests on one Windows PC. The Linux version was tested on GitHub's test machines, not yet on a person's computer. Both still need everyday use.
+> **First public version, December 31, 2026.** The app and the installer work in tests on one Windows PC. The Linux version was tested on GitHub's test machines, not yet on a person's computer. If something goes wrong, please [open an issue](https://github.com/Bnickbr/DropGoblin/issues).
 
 <p align="center"><img src="aplicativo/window.png" width="576" alt="App window: the goblin peeks over a treasure map that lists the games free right now, with the history below"></p>
 
@@ -341,4 +339,4 @@ This is a personal, experimental project, not affiliated with the stores, sites 
 
 ## License
 
-[MIT](LICENSE). The two fonts in the Linux installers have their own free licenses, which are included there.
+[MIT](LICENSE). The two fonts in the Linux installers have their own free licenses, which are included there. The code from other projects that ships inside the app is listed in [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt).

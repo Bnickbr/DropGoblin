@@ -72,6 +72,7 @@ Source: "..\aplicativo\vcruntime140.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\aplicativo\vcruntime140_1.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\aplicativo\icone.png"; DestDir: "{app}"; DestName: "DropGoblin.png"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\THIRD-PARTY-LICENSES.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{userprograms}\DropGoblin"; Filename: "{app}\DropGoblin.exe"

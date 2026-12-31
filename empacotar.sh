@@ -47,7 +47,7 @@ install -m644 aplicativo/icone.png $raiz/usr/share/icons/hicolor/256x256/apps/dr
 install -m644 instalador/linux/io.github.bnickbr.DropGoblin.desktop $raiz/usr/share/applications/
 install -m644 instalador/linux/io.github.bnickbr.DropGoblin.metainfo.xml $raiz/usr/share/metainfo/
 install -m644 instalador/linux/inicio.desktop $raiz/etc/xdg/autostart/io.github.bnickbr.DropGoblin.desktop
-{ echo "DropGoblin"; echo; cat LICENSE; printf '\n\n---- Selawik ----\n\n'; cat $pronto/selawik-licenca.txt
+{ echo "DropGoblin"; echo; cat LICENSE; printf '\n\n---- Selawik ----\n\n'; cat $pronto/selawik-licenca.txt; printf '\n\n'; cat THIRD-PARTY-LICENSES.txt
   printf '\n\n---- TeX Gyre Pagella ----\n\nCopyright B. Jackowski and J. M. Nowacki (GUST). GUST Font License: https://www.gust.org.pl/fonts/licenses/GUST-FONT-LICENSE.txt\n'; } > $raiz/usr/share/doc/dropgoblin/copyright
 
 resumo="Warns you when paid games become free"

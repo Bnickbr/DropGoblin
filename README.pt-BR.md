@@ -16,13 +16,11 @@
   <img src="https://img.shields.io/badge/Idiomas-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Idiomas: EN | ES | FR | IT | PT">
 </p>
 
-<!-- Ligar quando o repositório for público e tiver uma versão publicada
 <p align="center">
   <img src="https://img.shields.io/github/stars/Bnickbr/DropGoblin?color=6FDB4C&labelColor=3A2A1E" alt="Stars">
   <img src="https://img.shields.io/github/downloads/Bnickbr/DropGoblin/total?color=6FDB4C&labelColor=3A2A1E" alt="Downloads">
   <img src="https://img.shields.io/github/v/release/Bnickbr/DropGoblin?color=6FDB4C&labelColor=3A2A1E" alt="Latest">
 </p>
--->
 
 <p align="center"><a href="README.md">English</a> · <b>Português</b></p>
 
@@ -32,7 +30,7 @@
 
 Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma linguagem nova, pensada para ser escrita por IA.
 
-> **Situação em 31/12/2026:** o programa e o instalador funcionam nos testes em um PC com Windows. A versão do Linux foi testada nas máquinas de teste do GitHub, e ainda não no computador de uma pessoa. Falta às duas o uso no dia a dia.
+> **Primeira versão pública, de 31/12/2026.** O programa e o instalador funcionam nos testes em um PC com Windows. A versão do Linux foi testada nas máquinas de teste do GitHub, e ainda não no computador de uma pessoa. Se algo der errado, [conte aqui](https://github.com/Bnickbr/DropGoblin/issues).
 
 <p align="center"><img src="aplicativo/janela.png" width="576" alt="Janela do programa: o goblin espia por cima de um mapa do tesouro com os jogos grátis agora, e o histórico fica embaixo"></p>
 
@@ -339,4 +337,4 @@ Projeto pessoal e experimental, sem ligação com as lojas, os sites e as empres
 
 ## Licença
 
-[MIT](LICENSE). As duas letras que vão nos instaladores do Linux têm licenças livres próprias, incluídas neles.
+[MIT](LICENSE). As duas letras que vão nos instaladores do Linux têm licenças livres próprias, incluídas neles. O código de outros projetos que vai dentro do programa está em [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt).

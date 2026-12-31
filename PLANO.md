@@ -15,7 +15,7 @@ Pesquisa de 30/12/2026. Sobre a linguagem, veja [BLOOD.md](BLOOD.md).
 - **Semiautomático agora.** O automático fica para um teste posterior.
 - Avisar sobre jogos completos e também sobre DLC, com o tipo sempre visível.
 - Há assinatura Prime ativa, com conta do Brasil.
-- Código aberto com licença MIT. O repositório no GitHub começa privado.
+- Código aberto com licença MIT. O repositório no GitHub começou privado e ficou público em 31/12/2026.
 
 ## Resumo
 
@@ -902,3 +902,10 @@ Feito em 31/12/2026, na versão 0.29.4.
 - **Menu do ícone:** no KDE, o do goblin. Nos outros, os mesmos itens com a aparência do sistema, porque eles não deixam o programa desenhar.
 - **Como foi testado:** no GitHub, com Ubuntu 22.04 e a área de trabalho Xfce, por painel, teclado, mouse e leitor de telas. Em Fedora, Ubuntu 24.04 e 26.04 e Debian 12: instalar, abrir, fazer uma ronda e desinstalar.
 - **Não provado:** uso por uma pessoa, clique duplo no instalador, GNOME e KDE de verdade, Wayland, sons.
+
+## Publicação (31/12/2026)
+
+- O repositório ficou público, com a versão 0.30.0 para baixar: Windows, `.deb` e `.rpm`. O aviso de versão nova passa a valer a partir daqui.
+- Antes de abrir, os 62 commits, as imagens e os instaladores foram conferidos: nenhum e-mail, nome real, senha ou pasta pessoal.
+- Os instaladores levam as licenças do Blood, dos dados do Unicode e do AWS-LC, que vão dentro do programa (`THIRD-PARTY-LICENSES.txt`).
+- **Para publicar a próxima:** mudar o número nos três arquivos e nos dois README, rodar `empacotar.ps1`, enviar ao ramo `linux`, baixar de lá o `.deb` e o `.rpm` e criar a versão com os três arquivos e a etiqueta `v` mais o número.
