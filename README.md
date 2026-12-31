@@ -163,7 +163,7 @@ winget install --id JRSoftware.InnoSetup --exact
 powershell -ExecutionPolicy Bypass -File .\empacotar.ps1
 ```
 
-**To check everything at once,** close DropGoblin and run the command below. It tests the logic, builds the app, opens the real thing and checks when the window appears. It takes about 40 seconds. Leave the PC alone meanwhile: the menus cannot be checked while another window is in use. It opens windows on your screen and queries the stores. With `-Fotos`, it also takes pictures of the window in all five languages, in `testes\fotos`.
+**To check the app,** close DropGoblin and run the command below. It tests the logic, builds the app, opens the real thing and checks when the window appears. It takes about 25 seconds. Leave the PC alone meanwhile: the menus cannot be checked while another window is in use. It opens windows on your screen and queries the stores. With `-Fotos`, it also takes pictures of the window in Portuguese, in `testes\fotos`. With `-Completo`, it checks everything in all five languages, including the wait while another program is full screen, which turns the screen black for a few seconds. Use it before publishing a version.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\testar.ps1
@@ -202,7 +202,7 @@ The code comments and the two documents below are in Portuguese.
 | [aplicativo](aplicativo) | The window, the icon and the notifications. The window is drawn in `desenho.blood`. `ponte.c` is the only part of the app not written in Blood. The chest sound is computed by `som/bau.py` |
 | [instalador](instalador) | The installer script |
 | [empacotar.ps1](empacotar.ps1) | Builds the app and the installer |
-| [testar.ps1](testar.ps1) | Checks everything at once, including the running app |
+| [testar.ps1](testar.ps1) | Checks the logic and the running app |
 | [experimentos/ola_https](experimentos/ola_https) | The build and HTTPS test |
 | [experimentos/janela_tematica](experimentos/janela_tematica) | The first drawing of the window, made before building it |
 
