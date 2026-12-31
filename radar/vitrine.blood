@@ -2,7 +2,8 @@
 namespace radar
 
 // "marca" é o que vai escrito na etiqueta. "cheio" fica vazio sem desconto, e "preco", sem
-// preço nenhum. "bom" é se chegou ao que você pediu.
+// preço nenhum. "bom" é se chegou ao que você pediu. Tudo isso é da loja mais barata, a que
+// o botão "botao" abre.
 pub struct Etiqueta {
     pub id: u32,
     pub nome: str,
@@ -14,9 +15,15 @@ pub struct Etiqueta {
     pub cheio: str,
     pub resto: str,
     pub recorde: str,
+    pub botao: str,
     pub link: str,
     pub pelo_cheapshark: bool,
+    pub lojas: Vec<BotaoDaLoja>,
 }
+
+// Steam, Epic e GOG, sempre nesta ordem. "valor" é o preço ou por que ele não veio. Sem valor,
+// o botão só abre a loja. "melhor" é o verde, e "lida", o que o leitor de telas fala.
+pub struct BotaoDaLoja { pub loja: Loja, pub valor: str, pub tem_preco: bool, pub melhor: bool, pub achou: bool, pub lida: str, pub link: str, pub pelo_cheapshark: bool }
 
 // Primeiro os bons negócios. Em cada grupo, do maior desconto ao menor.
 pub fn vitrine(lista: Vec<Vigiado>, c: Caderno) -> Vec<Etiqueta> needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
@@ -28,33 +35,69 @@ pub fn vitrine(lista: Vec<Vigiado>, c: Caderno) -> Vec<Etiqueta> needs { Lingua,
 }
 
 priv fn etiqueta(j: Vigiado, a: Option<Anotado>, agora: std.time.Timestamp) -> Etiqueta needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
-    let e = Etiqueta { id: j.id, nome: j.nome.clone(), alvo: j.alvo, desconto: 0, bom: false, marca: "…", preco: "", cheio: "", resto: dizer(.OlhandoOPreco), recorde: "", link: "$STEAM/app/${j.id}", pelo_cheapshark: false }
+    let e = Etiqueta { id: j.id, nome: j.nome.clone(), alvo: j.alvo, desconto: 0, bom: false, marca: "…", preco: "", cheio: "", resto: dizer(.OlhandoOPreco), recorde: "", botao: "", link: "", pelo_cheapshark: false, lojas: [] }
+    let ofertas: Vec<NaLoja> = if a is .Some(x) { ofertas_de(x, agora.ns) } else { [] }
+    let m = escolher(ofertas)
+    e.lojas = botoes_das_lojas(j, a, ofertas, m)
+    let da_vez: u64 = if m.melhor is .Some(o) && o.loja is .Epic { 1 } else { 0 }
+    e.botao = dizer(.VerNa(nome_curto(e.lojas[da_vez].loja)))
+    e.link = e.lojas[da_vez].link.clone()
+    e.pelo_cheapshark = e.lojas[da_vez].pelo_cheapshark
     let .Some(x) = a else { return e }
-    let p = x.preco
-    // Com o PC desligado, a promoção pode ter acabado depois da última rodada.
-    let vale = p.fim == 0 || p.fim > agora.ns
-    e.desconto = if vale { desconto_de(p) } else { 0 }
-    e.bom = e.desconto >= j.alvo
-    e.marca = if e.desconto > 0 { "-${e.desconto}%" } else { "—" }
-    e.resto = match p.situacao {
-        .AVenda => if !e.bom { dizer(.Esperando(j.alvo)) } else if p.fim > 0 { dizer(.Ate(dia_de(p.fim)?)) } else { "" },
-        .SemPreco => dizer(.SemPreco),
-        .Gratis => dizer(.AgoraDeGraca),
-        .Sumiu => dizer(.ForaDaVenda),
+    e.marca = "—"
+    let .Some(o) = m.melhor else {
+        e.resto = if x.preco.situacao is .SemPreco { dizer(.SemPreco) } else { dizer(.ForaDaVenda) }
+        return e
     }
-    if !(p.situacao is .AVenda) { return e }
-    e.preco = if e.desconto > 0 { p.atual.clone() } else { p.cheio.clone() }
-    if e.desconto > 0 { e.cheio = p.cheio.clone() }
-    if x.recorde is .Some(r) {
+    e.desconto = o.desconto
+    e.bom = e.desconto >= j.alvo
+    if e.desconto > 0 { e.marca = "-${e.desconto}%" }
+    e.resto = if o.gratis { dizer(.AgoraDeGraca) } else if !e.bom { dizer(.Esperando(j.alvo)) } else if o.fim > 0 { dizer(.Ate(dia_de(o.fim)?)) } else { "" }
+    e.preco = o.preco.clone()
+    e.cheio = o.cheio.clone()
+    if x.recorde is .Some(r) && x.preco.situacao is .AVenda {
         let menos = quanto_menos(r)
-        e.recorde = if menos > 0 { dizer(.JaCustouMenos(menos)) } else if e.desconto > 0 && r.hoje <= r.menor { dizer(.MenorJaVisto) } else { "" }
-        // Em troca dos dados, o CheapShark pede que a oferta seja aberta por ele.
-        if e.desconto > 0 && !r.negocio.is_empty() {
-            e.link = "$SHARK/redirect?dealID=${r.negocio}"
-            e.pelo_cheapshark = true
-        }
+        let na_steam = e.lojas[0].pelo_cheapshark || tem_desconto(ofertas[0])
+        let recorde = if menos > 0 { dizer(.JaCustouMenos(menos)) } else if na_steam && r.hoje <= r.menor { dizer(.MenorJaVisto) } else { "" }
+        // A comparação é com o preço de hoje na Steam, que pode não ser a mais barata.
+        e.recorde = if recorde.is_empty() || o.loja is .Steam { recorde } else { dizer(.ComRotulo { nome: "Steam", texto: recorde }) }
     }
     e
+}
+
+priv fn tem_desconto(o: NaLoja) -> bool { o.loja is .Steam && o.desconto > 0 }
+
+priv fn botoes_das_lojas(j: Vigiado, a: Option<Anotado>, ofertas: Vec<NaLoja>, m: Escolha) -> Vec<BotaoDaLoja> needs { Lingua } {
+    let steam = BotaoDaLoja { loja: .Steam, valor: "…", tem_preco: false, melhor: false, achou: true, lida: "", link: "$STEAM/app/${j.id}", pelo_cheapshark: false }
+    let epic = BotaoDaLoja { loja: .Epic, valor: "…", tem_preco: false, melhor: false, achou: true, lida: "", link: link_na_epic(j.epic, j.nome), pelo_cheapshark: false }
+    if a is .Some(x) {
+        steam.valor = "—"
+        if x.epic is .Some(e) {
+            epic.achou = !(e.situacao is .NaoAchei)
+            epic.valor = if epic.achou { dizer(.SemResposta) } else { dizer(.NaoAchei) }
+            if !e.slug.is_empty() { epic.link = link_na_epic(e.slug, j.nome) }
+        }
+        // Em troca dos dados, o CheapShark pede que a oferta seja aberta por ele.
+        if x.recorde is .Some(r) && !r.negocio.is_empty() && !ofertas.is_empty() && tem_desconto(ofertas[0]) && x.preco.situacao is .AVenda {
+            steam.link = "$SHARK/redirect?dealID=${r.negocio}"
+            steam.pelo_cheapshark = true
+        }
+    }
+    let v: Vec<BotaoDaLoja> = [steam, epic]
+    for o in ofertas {
+        let i: u64 = if o.loja is .Epic { 1 } else { 0 }
+        v[i].tem_preco = true
+        v[i].valor = if o.gratis { dizer(.CustaNada) } else { o.preco.clone() }
+        v[i].melhor = m.comparou && (m.empate || (m.melhor is .Some(x) && (x.loja is .Epic) == (i == 1)))
+    }
+    v.push(BotaoDaLoja { loja: .Gog, valor: "", tem_preco: false, melhor: false, achou: true, lida: "", link: link_na_gog(j.nome), pelo_cheapshark: false })
+    for b in mut v {
+        let partes: Vec<str> = [j.nome.clone()]
+        if !b.valor.is_empty() && b.valor != "—" && b.valor != "…" { partes.push(b.valor.clone()) }
+        if b.melhor { partes.push(dizer(.MelhorPreco)) }
+        b.lida = dizer(.ComRotulo { nome: dizer(.VerNa(nome_curto(b.loja))), texto: std.text.join(partes, ". ") })
+    }
+    v
 }
 
 priv fn dia_de(ns: i64) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
@@ -65,12 +108,12 @@ priv fn dia_de(ns: i64) -> str needs { Lingua, std.sys.Clock } fails { std.sys.I
 // dólar e não mistura os dois na tela.
 priv fn quanto_menos(r: Recorde) -> i64 { if r.hoje <= r.menor { 0 } else { (r.hoje - r.menor) * 100 / r.hoje } }
 
-// O que o leitor de telas fala no botão, que na tela só mostra "Ver".
+// O que o leitor de telas fala no botão, que na tela só diz a loja.
 pub fn descricao_da_etiqueta(e: Etiqueta) -> str needs { Lingua } {
-    let partes: Vec<str> = ["Steam"]
+    let partes: Vec<str> = []
     for x in [e.preco.clone(), if e.desconto > 0 { e.marca.clone() } else { "" }, e.resto.clone()] { if !x.is_empty() { partes.push(x.clone()) } }
     let recorde = if e.recorde.is_empty() { "" } else { ". ${e.recorde}" }
-    dizer(.ComRotulo { nome: dizer(.Ver), texto: "${e.nome}. ${std.text.join(partes, " · ")}$recorde" })
+    dizer(.ComRotulo { nome: e.botao.clone(), texto: "${e.nome}. ${std.text.join(partes, " · ")}$recorde" })
 }
 
 pub fn fala_das_promocoes(v: Vec<Etiqueta>, c: Caderno, verificando: bool) -> Fala needs { Lingua } {
@@ -81,7 +124,7 @@ pub fn fala_das_promocoes(v: Vec<Etiqueta>, c: Caderno, verificando: bool) -> Fa
         let nome = encurtar(v[0].nome, LETRAS_NO_BALAO)
         return Fala {
             titulo: if bons == 1 { dizer(.AcheiUmNegocio) } else { dizer(.AcheiNegocios(bons)) },
-            texto: if v[0].preco.is_empty() { dizer(.FicouDeGraca(nome)) } else { dizer(.EstaCom { nome, desconto: v[0].desconto }) },
+            texto: if v[0].preco.is_empty() { dizer(.EDeGraca(nome)) } else { dizer(.EstaCom { nome, desconto: v[0].desconto }) },
         }
     }
     if c.falhou { return Fala { titulo: dizer(.PrecosPorVir), texto: dizer(.TentoDeNovo(PAUSA)) } }
@@ -103,7 +146,7 @@ pub fn jogo_achado(p: PrecoDoJogo) -> JogoAchado needs { Lingua } {
     let preco = match p.situacao {
         .AVenda => p.atual.clone(),
         .SemPreco => dizer(.SemPreco),
-        .Gratis => dizer(.AbaGratis),
+        .Gratis => dizer(.CustaNada),
         .Sumiu => dizer(.ForaDaVenda),
     }
     // No fim de um nome comprido, o tipo seria cortado.

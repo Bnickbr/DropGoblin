@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-6FDB4C?labelColor=3A2A1E" alt="Windows: 10 | 11">
-  <img src="https://img.shields.io/badge/Version-0.17.0-6FDB4C?labelColor=3A2A1E" alt="Version: 0.17.0">
+  <img src="https://img.shields.io/badge/Version-0.18.0-6FDB4C?labelColor=3A2A1E" alt="Version: 0.18.0">
   <img src="https://img.shields.io/badge/License-MIT-6FDB4C?labelColor=3A2A1E" alt="License: MIT">
   <img src="https://img.shields.io/badge/Languages-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Languages: EN | ES | FR | IT | PT">
 </p>
@@ -27,7 +27,7 @@
 
 <p align="center">Written by <a href="#credits"><b>Claude</b></a>, Anthropic's AI, from an idea by <a href="https://github.com/Bnickbr"><b>Bnickbr</b></a>, who directed the project</p>
 
-**The goblin that sniffs out free games.** A small Windows app that sits next to the clock, tells you when a paid game becomes free on Epic, GOG, Steam, Ubisoft or itch.io, and opens the right page so you can claim it. It also watches the price of any Steam games you pick and reminds you about the Prime games on Luna. Available in English, Spanish, French, Italian and Brazilian Portuguese.
+**The goblin that sniffs out free games.** A small Windows app that sits next to the clock, tells you when a paid game becomes free on Epic, GOG, Steam, Ubisoft or itch.io, and opens the right page so you can claim it. It also compares the price of the games you pick on Steam and Epic and reminds you about the Prime games on Luna. Available in English, Spanish, French, Italian and Brazilian Portuguese.
 
 It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new language designed to be written by AI.
 
@@ -74,7 +74,7 @@ The chest adds up the regular price of the games you marked with **Got it**. The
 
 ![Deals tab: the goblin looks through a magnifying glass, and each game has a tag with its discount](aplicativo/deals.png)
 
-In the **Deals** tab, the goblin grabs a magnifying glass and watches the price of the Steam games you pick.
+In the **Deals** tab, the goblin grabs a magnifying glass and compares the price of the games you pick. Each game has a button for Steam, one for Epic and one for GOG, and **green is the best price**.
 
 1. Type the name of the game, or paste its Steam link, and click **Watch**.
 2. If more than one game matches, choose from the list that opens.
@@ -84,10 +84,14 @@ In the **Deals** tab, the goblin grabs a magnifying glass and watches the price 
 
 - **The tag turns red** when the discount reaches what you asked for. Good deals move to the top of the list.
 - **You get one alert per sale,** with a notification and the window open on this tab. If the discount grows, it alerts you again.
-- **The price** is Steam's, for the country set in Windows. The app looks at it during the daily hunt. A sale that starts and ends between two hunts goes unnoticed.
-- **The lowest price ever seen** comes from [CheapShark](https://www.cheapshark.com) and covers several PC stores in the United States. The app shows how much lower it was than today's price there. The difference in your country may not be the same.
-- **The View button** opens the offer through CheapShark's address when there is a discount. That is their condition for providing the data.
-- **There is room for 50 games.** For now, only from Steam.
+- **The lowest final price wins,** not the biggest discount. The big button opens the cheapest store, and the alert names it. If they tie, Steam comes first.
+- **Game names are always in English,** whatever language the app is in, because that name is the same in every store. Only the price depends on your country.
+- **When Epic says "not found",** the game may not be there or may have another name. Click its button to search, copy the link to the game's page, click the game here and choose **Paste the game's Epic link**. The app reads what you copied only at that moment.
+- **On GOG, the button just opens the store,** with no price. Its rules forbid programs from looking it up.
+- **The price** is for the country set in Windows. The app looks at it during the daily hunt. A sale that starts and ends between two hunts goes unnoticed.
+- **The lowest price ever seen** comes from [CheapShark](https://www.cheapshark.com) and covers several PC stores in the United States. You see it when you click a game. The app shows how much lower it was than today's price there. The difference in your country may not be the same.
+- **The Steam button** opens the offer through CheapShark's address when there is a discount. That is their condition for providing the data.
+- **There is room for 50 games.** You pick them from Steam, so a game sold only on Epic cannot be on the list yet.
 
 ## The goblin
 

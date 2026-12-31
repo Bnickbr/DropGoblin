@@ -3,7 +3,7 @@
 namespace radar
 
 // Tem de ser a mesma de aplicativo/package.blood e do instalador. O empacotar.ps1 confere.
-pub const VERSAO: str = "0.17.0"
+pub const VERSAO: str = "0.18.0"
 
 // Fixa de propósito: nenhum endereço vindo da resposta é aberto.
 pub const PAGINA_DA_VERSAO: str = "https://github.com/Bnickbr/DropGoblin/releases/latest"
@@ -48,7 +48,7 @@ priv fn carregar_vista(pasta: str) -> VersaoVista needs { std.sys.Fs } {
     }
 }
 
-// "v0.17.0" vira "0.17.0". O texto é refeito com os números, e nada mais passa.
+// "v0.18.0" vira "0.18.0". O texto é refeito com os números, e nada mais passa.
 fn limpar_versao(tag: str) -> Option<str> {
     let .Some(n) = numeros(if tag.starts_with("v") { tag[1..tag.len()].clone() } else { tag.clone() }) else { return .None }
     .Some("${n[0]}.${n[1]}.${n[2]}")

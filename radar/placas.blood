@@ -23,8 +23,13 @@ pub fn lugar_do_pronto() -> Lugar { Lugar { x: 210, y: 396, l: 140, a: 42 } }
 // Quatro etiquetas em cima e três embaixo.
 pub fn lugar_do_alvo(i: u64) -> Lugar {
     let n = i.to_i32()
-    if n < 4 { Lugar { x: 95 + 94 * n, y: 208, l: 88, a: 52 } } else { Lugar { x: 142 + 94 * (n - 4), y: 282, l: 88, a: 52 } }
+    if n < 4 { Lugar { x: 95 + 94 * n, y: 180, l: 88, a: 52 } } else { Lugar { x: 142 + 94 * (n - 4), y: 238, l: 88, a: 52 } }
 }
+
+// O menor preço que o jogo já teve.
+pub fn lugar_do_recorde() -> Lugar { Lugar { x: 88, y: 300, l: 384, a: 22 } }
+
+pub fn lugar_do_colar() -> Lugar { Lugar { x: 104, y: 338, l: 352, a: 42 } }
 
 pub fn lugar_do_parar() -> Lugar { Lugar { x: 104, y: 396, l: 180, a: 42 } }
 

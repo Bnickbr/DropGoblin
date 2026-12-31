@@ -7,16 +7,18 @@ pub const ALVOS: [i64; 7] = [25, 33, 50, 60, 75, 80, 90]
 pub const MAIOR_VIGIA: u64 = 50
 const MAIOR_PROCURA: u64 = 5
 
-// "alvo" é o desconto que você espera, em porcentagem.
+// "alvo" é o desconto que você espera, em porcentagem. "epic" é a página do jogo na Epic que
+// você indicou, ou "".
 @derive(std.Json)
-pub struct Vigiado { pub id: u32, pub nome: str, pub alvo: i64 = ALVO_COMUM }
+pub struct Vigiado { pub id: u32, pub nome: str, pub alvo: i64 = ALVO_COMUM, pub epic: str = "" }
 
 @derive(std.Json)
 priv struct Vigia { jogos: Vec<Vigiado> }
 
-// "avisado" é o desconto do último aviso, ou 0 se a promoção acabou.
+// "avisado" é o desconto do último aviso, ou 0 se a promoção acabou. Sem "epic", a pergunta
+// a ela ainda não foi feita.
 @derive(std.Json)
-pub struct Anotado { pub preco: PrecoDoJogo, pub recorde: Option<Recorde>, pub avisado: i64 }
+pub struct Anotado { pub preco: PrecoDoJogo, pub recorde: Option<Recorde>, pub avisado: i64, pub epic: Option<PrecoNaEpic> = .None }
 
 // "ultima" é a última rodada em que a Steam respondeu.
 @derive(std.Json)
@@ -48,6 +50,13 @@ pub fn vigiar(pasta: str, id: u32, nome: str) needs { std.sys.Fs } fails { std.s
 pub fn mudar_alvo(pasta: str, id: u32, alvo: i64) needs { std.sys.Fs } fails { std.sys.IoError } {
     let jogos = carregar_vigia(pasta)
     for j in mut jogos { if j.id == id { j.alvo = alvo } }
+    salvar_vigia(pasta, move jogos)?
+}
+
+// O que vale é a página que a pessoa indicou, mesmo que o nome seja outro.
+pub fn usar_link_da_epic(pasta: str, id: u32, slug: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let jogos = carregar_vigia(pasta)
+    for j in mut jogos { if j.id == id { j.epic = slug.clone() } }
     salvar_vigia(pasta, move jogos)?
 }
 
@@ -84,7 +93,6 @@ pub fn olhar_precos(pasta: str) -> Option<Aviso> needs { http.Client, Lingua, st
     lista = carregar_vigia(pasta)
     let antes = carregar_caderno(pasta)
     let c = Caderno { ultima: std.sys.Clock.wall().ns, falhou: false, jogos: [] }
-    let baratos: Vec<PrecoDoJogo> = []
     for j in lista {
         let anotado = anotacao(antes, j.id)
         let .Some(p) = preco_de(precos, j.id) else {
@@ -93,10 +101,22 @@ pub fn olhar_precos(pasta: str) -> Option<Aviso> needs { http.Client, Lingua, st
             }
             continue
         }
-        let (recorde, avisado): (Option<Recorde>, i64) = if anotado is .Some(a) { (a.recorde.clone(), a.avisado) } else { (.None, 0) }
-        let bom = desconto_de(p) >= j.alvo
-        if bom && desconto_de(p) > avisado { baratos.push(p.clone()) }
-        c.jogos.push(Anotado { preco: p.clone(), recorde, avisado: if !bom { 0 } else if desconto_de(p) > avisado { desconto_de(p) } else { avisado } })
+        let novo = if anotado is .Some(a) { a.clone() } else { Anotado { preco: p.clone(), recorde: .None, avisado: 0 } }
+        novo.preco = p.clone()
+        c.jogos.push(novo)
+    }
+    // Se a Epic falhar, o botão dela diz isso, e a Steam continua valendo.
+    olhar_epic(mut c, lista)
+    let baratos: Vec<Barato> = []
+    for a in mut c.jogos {
+        let alvo = ALVO_COMUM
+        for j in lista { if j.id == a.preco.id { alvo = j.alvo } }
+        // O que conta é o desconto da loja mais barata.
+        let .Some(o) = escolher(ofertas_de(a, c.ultima)).melhor else { a.avisado = 0; continue }
+        if o.desconto < alvo { a.avisado = 0 } else if o.desconto > a.avisado {
+            a.avisado = o.desconto
+            baratos.push(Barato { nome: a.preco.nome.clone(), oferta: o.clone() })
+        }
     }
     salvar_caderno(pasta, c)?
     // O recorde é um enfeite: sem ele, o aviso de preço funciona do mesmo jeito.
@@ -105,12 +125,13 @@ pub fn olhar_precos(pasta: str) -> Option<Aviso> needs { http.Client, Lingua, st
     aviso_dos_baratos(move baratos)
 }
 
-pub fn desconto_de(p: PrecoDoJogo) -> i64 { if p.situacao is .Gratis { 100 } else { p.desconto } }
-
 priv fn anotacao(c: Caderno, id: u32) -> Option<Anotado> {
     for a in c.jogos { if a.preco.id == id { return .Some(a.clone()) } }
     .None
 }
+
+// Também é o caso de um caderno da versão que só olhava a Steam.
+priv fn sem_a_epic(c: Caderno, id: u32) -> bool { if anotacao(c, id) is .Some(a) { a.epic.is_none() } else { true } }
 
 priv fn preco_de(precos: Vec<PrecoDoJogo>, id: u32) -> Option<PrecoDoJogo> {
     for p in precos { if p.id == id { return .Some(p.clone()) } }
@@ -137,15 +158,18 @@ priv fn anotar_recordes(mut c: Caderno) needs { http.Client } fails { FalhaConsu
     }
 }
 
-priv fn aviso_dos_baratos(move baratos: Vec<PrecoDoJogo>) -> Option<Aviso> needs { Lingua } {
+struct Barato { nome: str, oferta: NaLoja }
+
+priv fn aviso_dos_baratos(move baratos: Vec<Barato>) -> Option<Aviso> needs { Lingua } {
     if baratos.is_empty() { return .None }
-    baratos.sort_by_key({ p => -desconto_de(p) })
+    baratos.sort_by_key({ b => -b.oferta.desconto })
     if baratos.len() == 1 {
-        let p = baratos[0]
-        let texto = if p.situacao is .Gratis { dizer(.FicouDeGraca(p.nome.clone())) } else { dizer(.BaratoNaSteam { nome: p.nome.clone(), desconto: p.desconto, preco: p.atual.clone() }) }
+        let b = baratos[0]
+        let (nome, loja) = (b.nome.clone(), nome_curto(b.oferta.loja))
+        let texto = if b.oferta.gratis { dizer(.FicouDeGraca { nome, loja }) } else { dizer(.BaratoNaLoja { nome, loja, desconto: b.oferta.desconto, preco: b.oferta.preco.clone() }) }
         return .Some(Aviso { titulo: dizer(.BomNegocio), texto, tesouro: false, promocao: true })
     }
-    let partes = os_primeiros(["${p.nome} (-${desconto_de(p)}%)" for p in baratos])
+    let partes = os_primeiros(["${b.nome} (-${b.oferta.desconto}%)" for b in baratos])
     let ultimo = partes.pop() ?? ""
     .Some(Aviso { titulo: dizer(.BonsNegocios), texto: "${std.text.join(partes, ", ")} ${dizer(.E(ultimo))}", tesouro: false, promocao: true })
 }
@@ -154,7 +178,7 @@ priv fn aviso_dos_baratos(move baratos: Vec<PrecoDoJogo>) -> Option<Aviso> needs
 // se um jogo entrou na lista depois dela e ainda não tem preço. "inicio" é o de horario.blood.
 pub fn precos_atrasados(pasta: str, agora: std.time.Timestamp, inicio: i64) -> bool needs { std.sys.Fs } {
     let c = carregar_caderno(pasta)
-    for j in carregar_vigia(pasta) { if c.falhou || hora_de_checar(c.ultima, agora, inicio) || anotacao(c, j.id).is_none() { return true } }
+    for j in carregar_vigia(pasta) { if c.falhou || hora_de_checar(c.ultima, agora, inicio) || sem_a_epic(c, j.id) { return true } }
     false
 }
 

@@ -317,6 +317,23 @@ void resgate_dica(const wchar_t *texto) { lstrcpynW(dica, texto, ARRAYSIZE(dica)
 
 void resgate_ler_campo(wchar_t *texto, int tamanho) { GetWindowTextW(campo, texto, tamanho); }
 
+// O que está na área de transferência, só quando a pessoa pede. Sem texto, fica vazio.
+void resgate_ler_copiado(wchar_t *texto, int tamanho) {
+    texto[0] = 0;
+    if (!OpenClipboard(janela)) return;
+    HANDLE h = GetClipboardData(CF_UNICODETEXT);
+    const wchar_t *s = h ? GlobalLock(h) : NULL;
+    if (s) {
+        // Outro programa pode ter posto ali um texto sem o zero do fim.
+        size_t cabem = GlobalSize(h) / sizeof(wchar_t);
+        int i = 0;
+        while (i < tamanho - 1 && (size_t)i < cabem && s[i]) { texto[i] = s[i]; i++; }
+        texto[i] = 0;
+        GlobalUnlock(h);
+    }
+    CloseClipboard();
+}
+
 int resgate_x_da_roda(void) { return x_da_roda; }
 int resgate_com_foco(int id) { return GetFocus() == GetDlgItem(janela, id); }
 int resgate_marcada(int id) { return IsDlgButtonChecked(janela, id) == BST_CHECKED; }

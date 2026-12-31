@@ -32,7 +32,8 @@ struct PlacaDaHora { r: radar.Relogio, com_teclado: Option<radar.Rolo>, automati
 // As lojas ou os descontos. "lida" é o nome para o leitor de telas.
 struct Opcao { nome: str, lida: str, marcada: bool }
 
-struct PlacaDeOpcoes { lojas: bool, opcoes: Vec<Opcao>, extra: str, fechar: str }
+// "recorde" e "colar" só existem na dos descontos.
+struct PlacaDeOpcoes { lojas: bool, opcoes: Vec<Opcao>, recorde: str, colar: str, extra: str, fechar: str }
 
 // Os jogos achados, ou os do baú. "no_bau" diz, de cada um, se está marcado.
 struct PlacaDaBusca { jogos: Vec<radar.JogoAchado>, no_bau: Option<Vec<bool>>, rolagem: Rolagem, fechar: str }
@@ -169,7 +170,8 @@ fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro
         let l = radar.lugar_da_etiqueta(i, rola)
         placa(q, em(l.x + 1, l.y + 1, l.l - 2, l.a - 2), 8, 0x12FFF3C9, 0x12FFF3C9, COBRE, 14)
         etiqueta(q, e, i, true)
-        botao_pegar(q, radar.dizer(.Ver), radar.lugar_do_pegar(i, rola), .Aceso)
+        botao_pegar(q, e.botao, radar.lugar_do_pegar(i, rola), .Aceso)
+        for n in 0..e.lojas.len() { preco_na_loja(q, e.lojas[n], radar.lugar_do_preco(i, n, rola), true) }
         i = i + 1
     }
     if c.aba is .Promocoes && !c.procurando { botao_pegar(q, radar.dizer(.Vigiar), radar.lugar_do_vigiar(), .Aceso) }
@@ -245,7 +247,10 @@ fn opcoes_comuns(p: Papel, o: PlacaDeOpcoes) needs { Gdi } {
         let l = radar.lugar_da_loja(i)
         loja(p, o.opcoes[i], l, false)
     }
-    if o.lojas { tracejado(p, [104, 320, 456, 320], COBRE, 14) }
+    if o.lojas { tracejado(p, [104, 320, 456, 320], COBRE, 14) } else {
+        let _ = texto(p, o.recorde, radar.lugar_do_recorde(), .Comum, 135, TINTA, CENTRO, false)
+        botao_pegar(p, o.colar, radar.lugar_do_colar(), .Discreto)
+    }
     botao_pegar(p, o.extra, lugar_do_extra(o), .Discreto)
     botao_pegar(p, o.fechar, lugar_do_fechar(o), if o.lojas { .Ouro } else { .Discreto })
 }
@@ -257,6 +262,7 @@ fn opcoes_acesas(p: Papel, o: PlacaDeOpcoes) needs { Gdi } {
         placa(p, em(l.x + 1, l.y + 2, l.l - 2, l.a - 4), 7, 0xFFFFF8E6, 0xFFF7E9C6, COBRE, 12)
         loja(p, o.opcoes[i], l, true)
     }
+    if !o.lojas { botao_pegar(p, o.colar, radar.lugar_do_colar(), .Aceso) }
     botao_pegar(p, o.extra, lugar_do_extra(o), .Aceso)
     botao_pegar(p, o.fechar, lugar_do_fechar(o), .Aceso)
 }
@@ -380,11 +386,9 @@ fn promocoes(p: Papel, c: Cena) needs { Gdi, radar.Lingua } {
         let l = radar.lugar_do_tesouro(i)
         let b = radar.lugar_do_pegar(i, rola)
         let largura = b.x - 104
-        // Com o recorde, são três linhas.
-        let y = if e.recorde.is_empty() { l.y + 7 } else { l.y + 1 }
         etiqueta(p, e, i, false)
-        let _ = texto(p, e.nome, em(100, y, largura, 22), .Forte, 160, TINTA, ESQUERDA, false)
-        let inicio = em(100, y + if e.recorde.is_empty() { 21 } else { 17 }, largura, 20)
+        let _ = texto(p, e.nome, em(100, l.y - 2, largura, 21), .Forte, 160, TINTA, ESQUERDA, false)
+        let inicio = em(100, l.y + 14, largura, 19)
         let resto = trecho(p, e.preco, inicio, .Forte, 150, if e.bom { PRESSA } else { TINTA })
         for (s, letra) in [(e.cheio.clone(), Letra.Riscada), (e.resto.clone(), Letra.Comum)] {
             if s.is_empty() { continue }
@@ -393,12 +397,23 @@ fn promocoes(p: Papel, c: Cena) needs { Gdi, radar.Lingua } {
         }
         // O desconto esperado é o que o clique na linha muda.
         if !e.bom && !e.preco.is_empty() && resto.l > 14 { risco(p, [resto.x + 6, resto.y + 9, resto.x + 9, resto.y + 12, resto.x + 12, resto.y + 9], TINTA_CLARA, 16) }
-        let _ = texto(p, e.recorde, em(100, y + 33, largura, 18), .Comum, 120, TINTA_CLARA, ESQUERDA, false)
-        botao_pegar(p, radar.dizer(.Ver), b, if e.bom { .Ouro } else { .Discreto })
+        for n in 0..e.lojas.len() { preco_na_loja(p, e.lojas[n], radar.lugar_do_preco(i, n, rola), false) }
+        botao_pegar(p, e.botao, b, if e.bom { .Ouro } else { .Discreto })
         i = i + 1
     }
     setas(p, .Mapa, c.mapa, false)
     let _ = texto(p, radar.dizer(.DicaDaEtiqueta), LUGAR_DA_DICA, .Comum, 130, TINTA, ESQUERDA, false)
+}
+
+// O botão de uma loja: verde na mais barata, e apagado em quem não tem o jogo.
+fn preco_na_loja(p: Papel, b: radar.BotaoDaLoja, l: radar.Lugar, aceso: bool) needs { Gdi } {
+    let (fundo, tinta): (u32, u32) = if b.melhor { (if aceso { 0xFF3C8F38 } else { 0xFF2F7A2C }, 0xFFFFFFFF) } else { (if aceso { 0xFFFFF8E6 } else { 0x60FFF8E6 }, if b.tem_preco || b.valor.is_empty() { TINTA } else { TINTA_CLARA }) }
+    placa(p, em(l.x, l.y, l.l, l.a - 2), 6, fundo, fundo, if aceso { TINTA } else if b.melhor { 0xFF1D4F1B } else { 0x907A4A12 }, if aceso { 18 } else { 11 })
+    let nome = radar.nome_curto(b.loja)
+    let lugar = em(l.x + 5, l.y, l.l - 8, l.a - 2)
+    if b.valor.is_empty() { let _ = texto(p, nome, lugar, .Forte, 120, tinta, CENTRO, false); return }
+    let resto = trecho(p, nome, lugar, .Comum, 120, tinta)
+    let _ = trecho(p, b.valor, depois(resto, 4), if b.tem_preco { .Forte } else { .Comum }, 120, tinta)
 }
 
 fn depois(l: radar.Lugar, n: i32) -> radar.Lugar { radar.Lugar { x: l.x + n, y: l.y, l: l.l - n, a: l.a } }

@@ -702,3 +702,16 @@ A Nuuvem pode entrar depois do mesmo jeito: um botão sem preço agora e com pre
 Para support@gog.com:
 
 > Hi! I'm the maker of DropGoblin, a free, open-source Windows app (MIT) that tells people about free games and deals. I'd like to show GOG prices next to Steam and Epic ones, with a link to each game's page on GOG, and to check your current giveaway. Each user's app would ask about once a day, only for the games that person chose. Rule 11.1(e) of your User Agreement restricts automated software, so I'd like to ask first: would you allow this, or is there an API or price feed I should use?
+
+## Melhor preço em três lojas: resultado
+
+Feito em 31/12/2026, na versão 0.18.0: as etapas 1 a 3 e a 5. A etapa 4, o preço da GOG, espera a autorização dela.
+
+- **O que funciona:** o preço da Steam e o da Epic lado a lado, o verde no melhor, o botão grande e o aviso com o nome da loja, e o botão da GOG sem preço.
+- **Nome em inglês:** pedido do dono do projeto. A Steam e a Epic são consultadas sempre em inglês, também para os jogos grátis. A janela continua nos cinco idiomas.
+- **Consulta da Epic:** até 5 jogos por pergunta, que é o limite dela. O mesmo jogo não é perguntado de novo em menos de 4 horas, a não ser que a promoção acabe ou o link mude. Se ela não responder ou bloquear, o programa para e mostra "falhou" no botão.
+- **Mudou em relação ao plano:** o link certo da loja não é digitado na plaquinha. Um botão lê o link que a pessoa copiou, e só na Epic, porque a Steam já vem da lista e a GOG não tem preço.
+- **Moeda:** a Steam não diz o código da moeda, só o preço escrito. O programa reconhece 18 moedas pelo sinal. Nas outras, mostra os dois preços sem dizer qual é melhor.
+- **Jogo sem preço cheio na Epic** conta como não achado: ela mostra zero tanto para o que ainda não saiu quanto para o que sempre foi de graça.
+- **Busca da GOG:** o endereço em espanhol e em italiano perde o nome procurado. Fora do português, o botão abre a página em inglês.
+- **Não testado:** alto contraste, leitor de telas, outro PC, e preços fora do Brasil dentro do programa.

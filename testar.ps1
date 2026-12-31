@@ -366,11 +366,24 @@ try {
     $entrou = Esperar { [J]::Linhas(500, 4) -eq 1 -and -not [J]::Escrito(114) } 3
     ConferirNaFrente 'procura e vigia um jogo' ($achou -and $entrou -and (& $vigiado)[0].alvo -eq 50) "- $([J]::Situacao)"
     ConferirNaFrente 'preço do jogo vigiado' (Esperar $olhou 20) "- $([J]::Escrito(200))"
+    $naEpic = { try { ([IO.File]::ReadAllText($precos) | ConvertFrom-Json).jogos[0].epic } catch { } }
+    ConferirNaFrente 'um botão para cada loja' ((Esperar { [J]::Linhas(660, 12) -eq 3 } 3) -and (& $naEpic).situacao -in 'AVenda', 'NaoAchei') "- $([J]::Escrito(660)) | $([J]::Escrito(661)) | $([J]::Escrito(662))"
     $abrirDesconto = { [J]::Apertar(500); Esperar { [J]::Linhas(620, 7) -eq 7 } 3 }
     $abriu = & $abrirDesconto
     if ($Fotos) { Start-Sleep -Milliseconds 300; [J]::Foto("$album\desconto.png") }
     [J]::Apertar(620)
     ConferirNaFrente 'muda o desconto' ($abriu -and (Esperar { (& $vigiado)[0].alvo -eq 25 -and [J]::Linhas(620, 7) -eq 0 } 3)) "- $([J]::Situacao)"
+    # Um link copiado da Epic. A área de transferência volta a ser o que era; se nela não há só texto, o teste não mexe.
+    $antes = [Windows.Forms.Clipboard]::GetDataObject()
+    if (-not $antes -or -not $antes.GetFormats().Count -or [Windows.Forms.Clipboard]::ContainsText()) {
+        $texto = [Windows.Forms.Clipboard]::GetText()
+        try {
+            [Windows.Forms.Clipboard]::SetText('https://store.epicgames.com/pt-BR/p/hades-ii')
+            [void](& $abrirDesconto); [J]::Apertar(607)
+            $colou = (Esperar { (& $vigiado)[0].epic -eq 'hades-ii' } 3) -and (Esperar { (& $naEpic).slug -eq 'hades-ii' -and (& $naEpic).atual -gt 0 } 20)
+        } finally { if ($texto) { [Windows.Forms.Clipboard]::SetText($texto) } else { [Windows.Forms.Clipboard]::Clear() } }
+        ConferirNaFrente 'cola o link da Epic' $colou "- $((& $naEpic).atual)"
+    }
     [void](& $abrirDesconto); [J]::Apertar(606)
     ConferirNaFrente 'para de vigiar' (Esperar { [J]::Linhas(500, 4) -eq 0 -and (& $vigiado).Count -eq 0 -and [J]::Escrito(114) } 3) "- $([J]::Situacao)"
     # Como se a janela fosse levada a um monitor em 150%.
@@ -462,20 +475,27 @@ try {
         }
         Remove-Item $guardado -ErrorAction SilentlyContinue
         # As mesmas fotos na aba das promoções, aberta pelo link da notificação.
-        function Preco($Id, $Nome, $Alvo, $Desconto, $Atual, $Cheio, $Horas, $Menor, $Hoje, $Situacao = 'AVenda') {
+        function Preco($Id, $Nome, $Alvo, $Desconto, $Atual, $Cheio, $Horas, $Menor, $Hoje, $Situacao = 'AVenda', $Epic, $EpicCheio) {
             $recorde = $null
             if ($Hoje) { $recorde = @{ jogo = '1'; menor = $Menor; hoje = $Hoje; negocio = 'x' } }
+            $cent = { param($s) [long]($s -replace '\D') }
+            $e = @{ situacao = 'NaoAchei'; slug = ''; atual = 0; cheio = 0; moeda = 'BRL'; desconto = 0; fim = 0; quando = $agora }
+            if ($Epic -eq 'x') { $e.situacao = 'SemResposta' } elseif ($Epic) {
+                $e.situacao = 'AVenda'; $e.slug = 'jogo'; $e.atual = [long]$Epic; $e.cheio = [long]$EpicCheio
+                $e.desconto = [long][Math]::Round(100 - 100 * $Epic / $EpicCheio)
+                if ($e.desconto) { $e.fim = [long]($agora + 170 * $hora) }
+            }
             @{ vigia = @{ id = $Id; nome = $Nome; alvo = $Alvo }
-               nota = @{ avisado = 0; recorde = $recorde
-                   preco = @{ id = $Id; nome = $Nome; situacao = $Situacao; atual = $Atual; cheio = $Cheio; desconto = $Desconto; fim = $(if ($Horas) { [long]($agora + $Horas * $hora) } else { 0 }); dlc = $false } } }
+               nota = @{ avisado = 0; recorde = $recorde; epic = $e
+                   preco = @{ id = $Id; nome = $Nome; situacao = $Situacao; atual = $Atual; cheio = $Cheio; desconto = $Desconto; fim = $(if ($Horas) { [long]($agora + $Horas * $hora) } else { 0 }); dlc = $false; centavos = (& $cent $Atual); centavos_cheio = (& $cent $Cheio) } } }
         }
-        $bom = Preco 10 'Hades' 50 75 'R$ 18,49' 'R$ 73,99' 90 624 624
+        $bom = Preco 10 'Hades' 50 75 'R$ 18,49' 'R$ 73,99' 90 624 624 'AVenda' 1339 7399
         $promocoes = [ordered]@{
-            'deals'       = @($bom, (Preco 11 'The Witcher 3: Wild Hunt - Complete Edition' 80 80 'R$ 25,99' 'R$ 129,99' 90 999 1999), (Preco 12 'Hollow Knight' 75 50 'R$ 23,49' 'R$ 46,99' 90 299 749), (Preco 13 'Hades II' 50 0 'R$ 88,99' 'R$ 88,99' 0 1799 2999))
-            'deals-rola'  = @($bom, (Preco 14 'Agora gratis' 50 0 '' '' 0 0 0 'Gratis'), (Preco 15 'Fora' 50 0 '' '' 0 0 0 'Sumiu'), (Preco 16 'Sem preco' 50 0 '' '' 0 0 0 'SemPreco'), (Preco 17 'Outro' 50 0 'R$ 1.088,99' 'R$ 1.088,99' 0 0 0))
-            'deals-espera' = @((Preco 12 'Hollow Knight' 75 50 'R$ 23,49' 'R$ 46,99' 90 299 749), (Preco 13 'Hades II' 50 0 'R$ 88,99' 'R$ 88,99' 0 1799 2999))
+            'deals'       = @($bom, (Preco 11 'The Witcher 3: Wild Hunt - Complete Edition' 80 80 'R$ 25,99' 'R$ 129,99' 90 999 1999 'AVenda' 2599 12999), (Preco 12 'Hollow Knight' 75 50 'R$ 23,49' 'R$ 46,99' 90 299 749 'AVenda' 2820 4699), (Preco 13 'Hades II' 50 0 'R$ 88,99' 'R$ 88,99' 0 1799 2999))
+            'deals-rola'  = @($bom, (Preco 14 'Agora gratis' 50 0 '' '' 0 0 0 'Gratis'), (Preco 15 'Fora' 50 0 '' '' 0 0 0 'Sumiu' 'x'), (Preco 16 'Sem preco' 50 0 '' '' 0 0 0 'SemPreco'), (Preco 17 'Outro' 50 0 'R$ 1.088,99' 'R$ 1.088,99' 0 0 0 'AVenda' 108899 108899))
+            'deals-espera' = @((Preco 12 'Hollow Knight' 75 50 'R$ 23,49' 'R$ 46,99' 90 299 749 'AVenda' 2820 4699), (Preco 13 'Hades II' 50 0 'R$ 88,99' 'R$ 88,99' 0 1799 2999))
             'deals-vazia' = @()
-            'deals-falha' = @((Preco 13 'Hades II' 50 0 'R$ 88,99' 'R$ 88,99' 0 1799 2999))
+            'deals-falha' = @((Preco 13 'Hades II' 50 0 'R$ 88,99' 'R$ 88,99' 0 1799 2999 'AVenda' 'x'))
         }
         foreach ($lingua in $linguas) {
             Set-ItemProperty HKCU:\Software\DropGoblin Language $lingua

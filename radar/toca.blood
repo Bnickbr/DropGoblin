@@ -300,9 +300,15 @@ pub fn lugar_da_aba(a: Aba) -> Lugar {
     match a { .Gratis => Lugar { x: 250, y: 158, l: 104, a: 34 }, .Promocoes => Lugar { x: 354, y: 158, l: 140, a: 34 } }
 }
 
-// A linha inteira do jogo vigiado abre a escolha do desconto, até onde começa o "Ver".
+// O nome e o preço do jogo vigiado abrem a escolha do desconto, até onde começa o "Ver".
 pub fn lugar_da_etiqueta(i: u64, rola: bool) -> Lugar {
-    Lugar { x: 34, y: lugar_do_tesouro(i).y + 2, l: lugar_do_pegar(i, rola).x - 38, a: 54 }
+    Lugar { x: 34, y: lugar_do_tesouro(i).y + 2, l: lugar_do_pegar(i, rola).x - 38, a: 32 }
+}
+
+// Embaixo, o botão de cada loja: Steam, Epic e GOG.
+pub fn lugar_do_preco(i: u64, loja: u64, rola: bool) -> Lugar {
+    let largura = (lugar_do_pegar(i, rola).x - 98) / 3
+    Lugar { x: 96 + largura * loja.to_i32(), y: lugar_do_tesouro(i).y + 34, l: largura - 3, a: 23 }
 }
 
 pub fn lugar_do_campo() -> Lugar { Lugar { x: 44, y: 507, l: 352, a: 34 } }

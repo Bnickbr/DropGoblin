@@ -1,0 +1,259 @@
+// O preço do mesmo jogo na Epic, e a escolha da loja que cobra menos. O endereço da Epic é o
+// que a loja dela usa. Ela não o documenta, e ele pode mudar sem aviso.
+namespace radar
+
+const EPIC: str = "https://store.epicgames.com"
+const CABEM_NA_CONSULTA_EPIC: u64 = 5
+// Quatro horas. A ronda é diária, e "Farejar agora" não precisa repetir a pergunta.
+const DESCANSO_DA_EPIC: i64 = 14_400_000_000_000
+
+@derive(Copy, std.Json)
+pub enum NaEpic { AVenda, NaoAchei, SemResposta }
+
+// Os preços são em centavos. "slug" é a página do jogo na loja, ou "". "fim" é quando a
+// promoção acaba, e "quando", a hora da pergunta, os dois em nanossegundos.
+@derive(std.Json)
+pub struct PrecoNaEpic { pub situacao: NaEpic, pub slug: str, pub atual: i64, pub cheio: i64, pub moeda: str, pub desconto: i64, pub fim: i64, pub quando: i64 }
+
+// "colado" é a página que a pessoa indicou, e "antigo", a que se achou da outra vez.
+struct PerguntaEpic { nome: str, colado: str, antigo: str }
+
+@derive(std.Json)
+priv struct RespostaDePrecos { data: std.Map<str, CatalogoDePrecos> }
+
+@derive(std.Json)
+@std.Json(rename_all: "camelCase")
+priv struct CatalogoDePrecos { search_store: Option<BuscaDePrecos> }
+
+@derive(std.Json)
+priv struct BuscaDePrecos { elements: Vec<ItemDePreco> }
+
+@derive(std.Json)
+@std.Json(rename_all: "camelCase")
+priv struct ItemDePreco { title: str, offer_type: str, price: Option<PrecoDoItem>, catalog_ns: Option<Mapeamentos> }
+
+@derive(std.Json)
+@std.Json(rename_all: "camelCase")
+priv struct PrecoDoItem { total_price: Total, line_offers: Option<Vec<LinhaDeOferta>> }
+
+@derive(std.Json)
+@std.Json(rename_all: "camelCase")
+priv struct LinhaDeOferta { applied_rules: Option<Vec<RegraAplicada>> }
+
+@derive(std.Json)
+@std.Json(rename_all: "camelCase")
+priv struct RegraAplicada { end_date: Option<str> }
+
+// Põe em cada jogo o preço da Epic. Se ela não responder, ou mandar parar, não insiste.
+priv fn olhar_epic(mut c: Caderno, lista: Vec<Vigiado>) needs { http.Client, Lingua, std.sys.Clock } {
+    let agora = std.sys.Clock.wall().ns
+    let faltam: Vec<u64> = []
+    let perguntas: Vec<PerguntaEpic> = []
+    for i in 0..c.jogos.len() {
+        let a = c.jogos[i].clone()
+        let colado = ""
+        for j in lista { if j.id == a.preco.id { colado = j.epic.clone() } }
+        let antigo = if a.epic is .Some(e) { e.slug.clone() } else { "" }
+        if a.preco.dlc { c.jogos[i].epic = .Some(sem_preco_na_epic(.NaoAchei, "", agora)); continue }
+        if a.epic is .Some(e) {
+            let mudou = !colado.is_empty() && colado != e.slug
+            let acabou = e.fim > 0 && e.fim <= agora && e.quando < e.fim
+            if !mudou && !acabou && agora >= e.quando && agora - e.quando < DESCANSO_DA_EPIC { continue }
+        }
+        faltam.push(i)
+        perguntas.push(PerguntaEpic { nome: a.preco.nome.clone(), colado, antigo })
+    }
+    let respondeu = true
+    let i: u64 = 0
+    while i < perguntas.len() {
+        let fim = if i + CABEM_NA_CONSULTA_EPIC < perguntas.len() { i + CABEM_NA_CONSULTA_EPIC } else { perguntas.len() }
+        let parte = perguntas[i..fim].to_vec()
+        let precos: Vec<PrecoNaEpic> = if !respondeu { [] } else {
+            try { ler_precos_da_epic(texto_de(baixar(url_dos_precos(parte, Lingua.pais()))?)?, parte, agora)? } catch {
+                FalhaConsulta { .. } => { respondeu = false; [] },
+            }
+        }
+        for n in i..fim {
+            c.jogos[faltam[n]].epic = .Some(if respondeu { precos[n - i].clone() } else { sem_preco_na_epic(.SemResposta, pagina_conhecida(perguntas[n]), agora) })
+        }
+        i = fim
+    }
+}
+
+priv fn sem_preco_na_epic(situacao: NaEpic, slug: str, quando: i64) -> PrecoNaEpic {
+    PrecoNaEpic { situacao, slug: slug.clone(), atual: 0, cheio: 0, moeda: "", desconto: 0, fim: 0, quando }
+}
+
+priv fn pagina_conhecida(p: PerguntaEpic) -> str { if p.colado.is_empty() { p.antigo.clone() } else { p.colado.clone() } }
+
+// Uma busca por jogo, todas na mesma pergunta.
+priv fn url_dos_precos(jogos: Vec<PerguntaEpic>, pais: str) -> str {
+    let consulta = "{"
+    let i: u64 = 0
+    for j in jogos {
+        // Na página "alan-wake-2-3f2a1b", as palavras servem de busca.
+        let palavras = if j.colado.is_empty() { j.nome.replace("™", "").replace("®", "").replace("©", "") } else { j.colado.replace("-", " ").replace("_", " ") }
+        consulta.push("j$i:Catalog{searchStore(keywords:${std.json.encode(palavras)},country:\"$pais\",locale:\"en-US\",count:10,category:\"games/edition\"){elements{title offerType price(country:\"$pais\"){totalPrice{discountPrice originalPrice currencyCode currencyInfo{decimals}}lineOffers{appliedRules{endDate}}}catalogNs{mappings(pageType:\"productHome\"){pageSlug}}}}}")
+        i = i + 1
+    }
+    consulta.push("}")
+    let url = "$EPIC/graphql?query="
+    std.url.encode_component(mut url, consulta)
+    url
+}
+
+// Um preço para cada pergunta, na mesma ordem.
+fn ler_precos_da_epic(texto: str, jogos: Vec<PerguntaEpic>, quando: i64) -> Vec<PrecoNaEpic> fails { FalhaConsulta } {
+    let dados = decodificar<RespostaDePrecos>(texto)?.data
+    let r: Vec<PrecoNaEpic> = []
+    for i in 0..jogos.len() {
+        let j = jogos[i]
+        let itens: Option<Vec<ItemDePreco>> = .None
+        for (nome, c) in dados.entries() { if nome == "j$i" && c.search_store is .Some(b) { itens = .Some(b.elements.clone()) } }
+        let .Some(v) = itens else { r.push(sem_preco_na_epic(.SemResposta, pagina_conhecida(j), quando)); continue }
+        r.push(preco_do_jogo_na_epic(v, j, quando) ?? sem_preco_na_epic(.NaoAchei, j.colado, quando))
+    }
+    r
+}
+
+// Na dúvida, não achou: o preço de outro jogo é pior que preço nenhum.
+priv fn preco_do_jogo_na_epic(itens: Vec<ItemDePreco>, j: PerguntaEpic, quando: i64) -> Option<PrecoNaEpic> {
+    let nome = so_letras(j.nome)
+    // As edições do mesmo jogo dividem a página, então a do jogo comum vem primeiro.
+    for so_o_jogo in [true, false] {
+        for item in itens {
+            if so_o_jogo != (item.offer_type == "BASE_GAME") { continue }
+            let slug = pagina_do_item(item)
+            let certo = if j.colado.is_empty() { !nome.is_empty() && so_letras(item.title) == nome } else { slug == j.colado }
+            if certo && preco_do_item(item, slug, quando) is .Some(p) { return .Some(p.clone()) }
+        }
+    }
+    if !j.colado.is_empty() || j.antigo.is_empty() { return .None }
+    for item in itens {
+        if item.offer_type == "BASE_GAME" && pagina_do_item(item) == j.antigo { return preco_do_item(item, j.antigo, quando) }
+    }
+    .None
+}
+
+priv fn pagina_do_item(item: ItemDePreco) -> str {
+    if item.catalog_ns is .Some(ns) && ns.mappings is .Some(paginas) {
+        for pg in paginas { if slug_valido(pg.page_slug) { return pg.page_slug.clone() } }
+    }
+    ""
+}
+
+priv fn preco_do_item(item: ItemDePreco, slug: str, quando: i64) -> Option<PrecoNaEpic> {
+    let .Some(p) = item.price else { return .None }
+    // Sem preço cheio, o jogo ainda não saiu ou sempre foi de graça. Ela não diz qual dos dois.
+    let .Some(cheio) = valor_do_item(p.total_price) else { return .None }
+    let t = p.total_price
+    let inteiro = t.original_price ?? 0
+    if slug.is_empty() || t.discount_price < 0 || t.discount_price > inteiro { return .None }
+    let fim: i64 = 0
+    if t.discount_price < inteiro && p.line_offers is .Some(linhas) {
+        for l in linhas {
+            let .Some(regras) = l.applied_rules else { continue }
+            for g in regras { if fim == 0 && g.end_date is .Some(d) { fim = try { ler_data(d)?.ns } catch { FalhaConsulta { .. } => 0 } } }
+        }
+    }
+    let atual = if t.discount_price == 0 { 0 } else { cheio.centavos / inteiro * t.discount_price }
+    .Some(PrecoNaEpic { situacao: .AVenda, slug: slug.clone(), atual, cheio: cheio.centavos, moeda: cheio.moeda.clone(), desconto: ((inteiro - t.discount_price) * 200 / inteiro + 1) / 2, fim, quando })
+}
+
+// Quanto o jogo custa agora em uma loja. "moeda" fica vazia na Steam, que não diz qual é.
+pub struct NaLoja { pub loja: Loja, pub centavos: i64, pub moeda: str, pub preco: str, pub cheio: str, pub desconto: i64, pub fim: i64, pub gratis: bool }
+
+pub fn ofertas_de(a: Anotado, agora: i64) -> Vec<NaLoja> needs { Lingua } {
+    let r: Vec<NaLoja> = []
+    let p = a.preco
+    // Com o PC desligado, a promoção pode ter acabado depois da última rodada.
+    let vale = p.fim == 0 || p.fim > agora
+    if p.situacao is .Gratis { r.push(NaLoja { loja: .Steam, centavos: 0, moeda: "", preco: "", cheio: "", desconto: 100, fim: 0, gratis: true }) }
+    if p.situacao is .AVenda {
+        let d = if vale { p.desconto } else { 0 }
+        r.push(NaLoja { loja: .Steam, centavos: if d > 0 { p.centavos } else { p.centavos_cheio }, moeda: "", preco: if d > 0 { p.atual.clone() } else { p.cheio.clone() }, cheio: if d > 0 { p.cheio.clone() } else { "" }, desconto: d, fim: if vale { p.fim } else { 0 }, gratis: false })
+    }
+    if a.epic is .Some(e) && e.situacao is .AVenda {
+        let d = if e.fim == 0 || e.fim > agora { e.desconto } else { 0 }
+        let cheio = dinheiro(Valor { centavos: e.cheio, moeda: e.moeda.clone() })
+        let gratis = d > 0 && e.atual == 0
+        let atual = dinheiro(Valor { centavos: e.atual, moeda: e.moeda.clone() })
+        r.push(NaLoja { loja: .Epic, centavos: if d > 0 { e.atual } else { e.cheio }, moeda: e.moeda.clone(), preco: if gratis { "" } else if d > 0 { atual } else { cheio.clone() }, cheio: if d > 0 { cheio } else { "" }, desconto: d, fim: if d > 0 { e.fim } else { 0 }, gratis })
+    }
+    r
+}
+
+// "comparou" é se deu para comparar as duas lojas.
+pub struct Escolha { pub melhor: Option<NaLoja>, pub comparou: bool, pub empate: bool }
+
+// A Steam vem antes na lista, então fica com o empate e com o que não se compara.
+pub fn escolher(v: Vec<NaLoja>) -> Escolha {
+    if v.is_empty() { return Escolha { melhor: .None, comparou: false, empate: false } }
+    if v.len() == 1 || !se_comparam(v[0], v[1]) { return Escolha { melhor: .Some(v[0].clone()), comparou: false, empate: false } }
+    Escolha { melhor: .Some(if v[1].centavos < v[0].centavos { v[1].clone() } else { v[0].clone() }), comparou: true, empate: v[0].centavos == v[1].centavos }
+}
+
+priv fn se_comparam(steam: NaLoja, epic: NaLoja) -> bool {
+    steam.gratis || epic.gratis || (steam.centavos > 0 && na_mesma_moeda(steam.preco, epic.moeda))
+}
+
+// A Steam só escreve o preço, como em "CDN$ 6.49". O que não estiver aqui não se compara.
+fn na_mesma_moeda(preco: str, moeda: str) -> bool {
+    let sinal = ""
+    let i: u64 = 0
+    while i < preco.len() {
+        let d = std.text.decode_char(preco, i)
+        let c: u32 = d.c
+        if !(c >= 0x30 && c <= 0x39) && c != ' ' && c != '.' && c != ',' && c != 0xA0 && c != 0x202F { sinal.push(preco[i..i + d.len]) }
+        i = i + d.len
+    }
+    match moeda {
+        "BRL" => sinal == "R$",
+        "USD" => sinal == "$" || sinal == "$$USD",
+        "EUR" => sinal == "€",
+        "GBP" => sinal == "£",
+        "JPY" | "CNY" => sinal == "¥",
+        "CAD" => sinal == "CDN$",
+        "AUD" => sinal == "A$",
+        "MXN" => sinal == "Mex$",
+        "CLP" => sinal == "CLP$",
+        "COP" => sinal == "COL$",
+        "PLN" => sinal == "zł",
+        "KRW" => sinal == "₩",
+        "INR" => sinal == "₹",
+        "UAH" => sinal == "₴",
+        "CHF" => sinal == "CHF",
+        "NOK" => sinal == "kr",
+        "NZD" => sinal == "NZ$",
+        "SGD" => sinal == "S$",
+        _ => false,
+    }
+}
+
+pub fn nome_curto(l: Loja) -> str { if l is .Epic { "Epic" } else { nome_da_loja(l) } }
+
+// A página do jogo na Epic ou, sem ela, a busca da loja com o nome dele.
+priv fn link_na_epic(slug: str, nome: str) -> str needs { Lingua } {
+    let url = "$EPIC/${idioma_na_epic(Lingua.idioma())}"
+    if !slug.is_empty() && slug_valido(slug) { return "$url/p/$slug" }
+    url.push("/browse?q=")
+    std.url.encode_component(mut url, nome)
+    url
+}
+
+// O programa não lê a GOG: só abre a busca dela no navegador. Fora do inglês e do português,
+// a página perde o nome procurado.
+priv fn link_na_gog(nome: str) -> str needs { Lingua } {
+    let url = "https://www.gog.com/${if Lingua.idioma() is .Pt { "pt" } else { "en" }}/games?query="
+    std.url.encode_component(mut url, nome)
+    url
+}
+
+// "hades", de "https://store.epicgames.com/pt-BR/p/hades?lang=x". Sem página de jogo, "".
+pub fn slug_do_link(link: str) -> str {
+    let s = link.trim().clone()
+    if !s.starts_with("$EPIC/") { return "" }
+    let partes = s.split("?")[0].split("#")[0].replace(EPIC, "").split("/")
+    for i in 1..partes.len() - 1 { if partes[i] == "p" && i <= 2 && slug_valido(partes[i + 1]) { return partes[i + 1].clone() } }
+    ""
+}

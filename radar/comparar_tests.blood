@@ -1,0 +1,192 @@
+// O mesmo jogo em duas lojas: quem é quem, quanto custa e qual sai mais barato.
+namespace radar
+
+fn na_busca(titulo: str, tipo: str, atual: i64, cheio: i64, slug: str) -> str {
+    "{\"title\":\"$titulo\",\"offerType\":\"$tipo\",\"price\":{\"totalPrice\":{\"discountPrice\":$atual,\"originalPrice\":$cheio,\"currencyCode\":\"BRL\",\"currencyInfo\":{\"decimals\":2}},\"lineOffers\":[{\"appliedRules\":[{\"endDate\":\"2027-01-07T16:00:00.000Z\"}]}]},\"catalogNs\":{\"mappings\":[{\"pageSlug\":\"$slug\"}]}}"
+}
+
+// Uma resposta da Epic: a primeira lista é do primeiro jogo perguntado, e assim por diante.
+fn da_epic(jogos: Vec<str>) -> str {
+    let r: Vec<str> = []
+    let i: u64 = 0
+    for j in jogos { r.push("\"j$i\":{\"searchStore\":{\"elements\":[$j]}}"); i = i + 1 }
+    "{\"data\":{${std.text.join(r, ",")}}}"
+}
+
+fn achado_na_epic(elementos: str, nome: str, colado: str, antigo: str) -> PrecoNaEpic fails { FalhaConsulta } {
+    ler_precos_da_epic(da_epic([elementos.clone()]), [PerguntaEpic { nome: nome.clone(), colado: colado.clone(), antigo: antigo.clone() }], 7)?[0].clone()
+}
+
+fn com_epic(p: PrecoDoJogo, epic: Option<PrecoNaEpic>) -> Anotado { Anotado { preco: p.clone(), recorde: .None, avisado: 0, epic: epic.clone() } }
+
+fn epic_a(atual: i64, cheio: i64) -> PrecoNaEpic {
+    PrecoNaEpic { situacao: .AVenda, slug: "hades", atual, cheio, moeda: "BRL", desconto: if cheio == 0 { 0 } else { (cheio - atual) * 100 / cheio }, fim: 0, quando: 1 }
+}
+
+fn steam_a(centavos: i64) -> PrecoDoJogo {
+    let p = preco(10, "Hades", 75)
+    p.centavos = centavos
+    p.centavos_cheio = 7399
+    p
+}
+
+test "comparar: acha o jogo de mesmo nome e deixa de fora o parecido" {
+    let tudo = "${na_busca("Hades II", "BASE_GAME", 6229, 8899, "hades-ii")},${na_busca("Hades + Trilha Sonora", "EDITION", 5999, 5999, "hades")},${na_busca("HADES™", "BASE_GAME", 1339, 7399, "hades")}"
+    let e = achado_na_epic(tudo, "Hades", "", "")?
+    assert e.situacao is .AVenda
+    assert e.atual == 1339 && e.cheio == 7399 && e.desconto == 82 && e.moeda == "BRL" && e.slug == "hades"
+    assert e.fim == em("2027-01-07T16:00:00Z").ns
+    assert e.quando == 7
+    assert achado_na_epic(tudo, "Hades III", "", "")?.situacao is .NaoAchei
+    assert achado_na_epic("", "Hades", "", "")?.situacao is .NaoAchei
+}
+
+test "comparar: o link colado vale mais que o nome, e a pagina conhecida serve de reserva" {
+    let tudo = "${na_busca("Control", "BASE_GAME", 100, 200, "control-1")},${na_busca("Control — Remastered", "BASE_GAME", 300, 400, "control-2")}"
+    assert achado_na_epic(tudo, "Control", "control-2", "")?.atual == 300
+    assert achado_na_epic(tudo, "Controle", "", "control-2")?.atual == 300
+    // O link colado fica guardado mesmo se a loja não falar dele.
+    let e = achado_na_epic(tudo, "Control", "outro", "")?
+    assert e.situacao is .NaoAchei && e.slug == "outro"
+}
+
+test "comparar: jogo sem preco na epic nao vira jogo de graca" {
+    // É assim que ela mostra o que ainda não saiu.
+    assert achado_na_epic(na_busca("Hades", "BASE_GAME", 0, 0, "hades"), "Hades", "", "")?.situacao is .NaoAchei
+    let e = achado_na_epic(na_busca("Hades", "BASE_GAME", 0, 7399, "hades"), "Hades", "", "")?
+    assert e.situacao is .AVenda && e.desconto == 100
+    // Um endereço estranho não vai para o navegador.
+    assert achado_na_epic(na_busca("Hades", "BASE_GAME", 100, 200, "../x"), "Hades", "", "")?.situacao is .NaoAchei
+}
+
+test "comparar: o menor preco final ganha, e nao o maior desconto" {
+    provide { LinguaPortuguesa } {
+        let m = escolher(ofertas_de(com_epic(steam_a(1849), .Some(epic_a(1339, 1500))), 1))
+        assert m.comparou && !m.empate
+        assert m.melhor is .Some(x) && x.loja is .Epic && x.preco == "R$ 13,39"
+        let s = escolher(ofertas_de(com_epic(steam_a(999), .Some(epic_a(1339, 7399))), 1))
+        assert s.melhor is .Some(x) && x.loja is .Steam
+        // No empate, a Steam vem primeiro.
+        let e = escolher(ofertas_de(com_epic(steam_a(1849), .Some(epic_a(1849, 7399))), 1))
+        assert e.empate && e.melhor is .Some(x) && x.loja is .Steam
+    }
+}
+
+test "comparar: moedas diferentes nao se comparam" {
+    provide { LinguaPortuguesa } {
+        let dolar = epic_a(100, 7399)
+        dolar.moeda = "USD"
+        let m = escolher(ofertas_de(com_epic(steam_a(1849), .Some(dolar)), 1))
+        assert !m.comparou
+        assert m.melhor is .Some(x) && x.loja is .Steam
+        // Um caderno antigo não tem os centavos da Steam.
+        assert !escolher(ofertas_de(com_epic(steam_a(0), .Some(epic_a(100, 200))), 1)).comparou
+    }
+    for (preco, moeda, igual) in [("R$ 18,49", "BRL", true), ("$$4.99", "USD", true), ("$$4.99 USD", "USD", true), ("CDN$ 6.49", "CAD", true), ("$$4.99", "CAD", false), ("9,99€", "EUR", true), ("£7.99", "GBP", true), ("¥ 1,200", "JPY", true), ("R$ 18,49", "EUR", false), ("??? 5", "XXX", false)] {
+        assert na_mesma_moeda(preco, moeda) == igual
+    }
+}
+
+test "comparar: so uma loja com preco, e promocao que ja acabou" {
+    provide { LinguaPortuguesa } {
+        let fora = steam_a(1849)
+        fora.situacao = .Sumiu
+        let m = escolher(ofertas_de(com_epic(fora, .Some(epic_a(1339, 7399))), 1))
+        assert !m.comparou && m.melhor is .Some(x) && x.loja is .Epic
+        let e = epic_a(1339, 7399)
+        e.fim = 50
+        let v = ofertas_de(com_epic(steam_a(1849), .Some(e.clone())), 60)
+        assert v[1].centavos == 7399 && v[1].desconto == 0
+        e.situacao = .SemResposta
+        assert ofertas_de(com_epic(steam_a(1849), .Some(e)), 1).len() == 1
+    }
+}
+
+test "comparar: o link da epic que a pessoa copiou" {
+    assert slug_do_link(" https://store.epicgames.com/pt-BR/p/hades-ii?lang=x#y ") == "hades-ii"
+    assert slug_do_link("https://store.epicgames.com/p/hades") == "hades"
+    for ruim in ["hades", "https://store.epicgames.com/pt-BR/", "https://epicgames.com.golpe.com/p/hades", "https://store.epicgames.com/pt-BR/p/", "https://store.epicgames.com/pt-BR/p/a%20b", "http://store.steampowered.com/app/10"] { assert slug_do_link(ruim) == "" }
+}
+
+fn olhou_com(steam: str, epic: str, codigo: u32) -> Option<Aviso> needs { http.Client, http.ClientStubCtrl, std.sys.Fs } fails { std.sys.IoError } {
+    http.ClientStubCtrl.clear_routes()
+    steam_diz([steam.clone()])
+    sem_shark()
+    http.ClientStubCtrl.on_get("/graphql", codigo.to_u16(), epic)
+    provide { LinguaPortuguesa, RelogioEm(DIA_30, -3) } { olhar_precos(PASTA)? }
+}
+
+test "comparar: o aviso diz a loja mais barata, uma vez so" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()) } {
+        vigiar(PASTA, 1145360, "Hades")?
+        let epic = da_epic([na_busca("Hades", "BASE_GAME", 1339, 7399, "hades")])
+        let .Some(a) = olhou_com(HADES, epic, 200)? else { assert false; return }
+        assert a.texto == "Hades está com 82% de desconto na Epic: R$ 13,39."
+        assert olhou_com(HADES, epic, 200)?.is_none()
+        assert carregar_caderno(PASTA).jogos[0].epic is .Some(x) && x.slug == "hades"
+    }
+}
+
+test "comparar: na epic mais barata, o desconto que conta e o dela" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()) } {
+        vigiar(PASTA, 1145360, "Hades")?
+        assert olhou_com(HADES, da_epic([na_busca("Hades", "BASE_GAME", 1700, 2000, "hades")]), 200)?.is_none()
+    }
+}
+
+test "comparar: epic fora do ar nao atrapalha a steam" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()) } {
+        vigiar(PASTA, 1145360, "Hades")?
+        let .Some(a) = olhou_com(HADES, "", 403)? else { assert false; return }
+        assert a.texto == "Hades está com 75% de desconto na Steam: R$ 18,49."
+        let c = carregar_caderno(PASTA)
+        assert !c.falhou
+        assert c.jogos[0].epic is .Some(x) && x.situacao is .SemResposta
+        assert !precos_atrasados(PASTA, em(DIA_30), 0)
+    }
+}
+
+test "comparar: a epic nao e perguntada a cada clique, so se o link mudar" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()) } {
+        vigiar(PASTA, 1145360, "Hades")?
+        let epic = da_epic(["${na_busca("Hades", "BASE_GAME", 1339, 7399, "hades")},${na_busca("Hades II", "BASE_GAME", 6229, 8899, "hades-ii")}"])
+        let _ = olhou_com(HADES, epic, 200)?
+        let _ = olhou_com(HADES, "", 503)?
+        assert carregar_caderno(PASTA).jogos[0].epic is .Some(x) && x.situacao is .AVenda
+        usar_link_da_epic(PASTA, 1145360, "hades-ii")?
+        let _ = olhou_com(HADES, epic, 200)?
+        assert carregar_caderno(PASTA).jogos[0].epic is .Some(x) && x.atual == 6229
+    }
+}
+
+fn busca_em_frances(nome: str) -> str { provide { LinguaFrancesa } { url_da_busca(nome) } }
+
+test "comparar: o nome e sempre o ingles, em qualquer idioma" {
+    for u in [busca_em_frances("Hades"), url_dos_precos([PerguntaEpic { nome: "Hades", colado: "", antigo: "" }], "BR")] { assert u.contains("english") || u.contains("en-US") }
+}
+
+test "comparar: seis jogos viram duas perguntas" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()) } {
+        let steam: Vec<str> = []
+        for i in 1u32..7 { vigiar(PASTA, i, "J$i")?; steam.push(a_venda(i, "J$i", 0)) }
+        http.ClientStubCtrl.clear_routes()
+        steam_diz(steam)
+        sem_shark()
+        http.ClientStubCtrl.on_get("/graphql", 200, da_epic([""]))
+        let antes = http.ClientStubCtrl.request_count()
+        provide { LinguaPortuguesa, RelogioEm(DIA_30, -3) } { let _ = olhar_precos(PASTA)? }
+        // A Steam, o CheapShark, que falha na primeira, e a Epic duas vezes.
+        assert http.ClientStubCtrl.request_count() - antes == 4
+        // De quem a resposta não fala, não se sabe.
+        assert carregar_caderno(PASTA).jogos[1].epic is .Some(x) && x.situacao is .SemResposta
+    }
+}
+
+test "comparar: um caderno da versao anterior abre e pede os precos da epic" {
+    provide { std.sys.MemFs } {
+        vigiar(PASTA, 10, "A")?
+        std.sys.write_text("$PASTA\\prices.json", "{\"ultima\":${em(DIA_30).ns},\"falhou\":false,\"jogos\":[{\"preco\":{\"id\":10,\"nome\":\"A\",\"situacao\":\"AVenda\",\"atual\":\"R$$ 5,00\",\"cheio\":\"R$$ 5,00\",\"desconto\":0,\"fim\":0,\"dlc\":false},\"recorde\":null,\"avisado\":0}]}")?
+        assert carregar_caderno(PASTA).jogos.len() == 1
+        assert precos_atrasados(PASTA, em(DIA_30), 0)
+    }
+}

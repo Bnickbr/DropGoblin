@@ -32,7 +32,47 @@ test "vitrine: bom negocio mostra os dois precos e ate quando vai" {
         assert e.resto == "até 04/01"
         assert e.recorde == ""
         assert e.link == "https://store.steampowered.com/app/10"
-        assert descricao_da_etiqueta(e) == "Ver: Hades. Steam · R$ 18,49 · -75% · até 04/01"
+        assert descricao_da_etiqueta(e) == "Ver na Steam: Hades. R$ 18,49 · -75% · até 04/01"
+    }
+}
+
+test "vitrine: um botao por loja, e o verde na mais barata" {
+    provide { LinguaPortuguesa, RelogioEm(NOITE_30, -3) } {
+        let c = anotados([])
+        c.jogos = [com_epic(steam_a(1849), .Some(epic_a(1339, 7399)))]
+        c.jogos[0].recorde = recorde(299, 749)
+        let e = vitrine([vigiado(10, "Hades", 50)], c)?[0].clone()
+        assert e.botao == "Ver na Epic" && e.preco == "R$ 13,39" && e.marca == "-81%"
+        assert e.link == "https://store.epicgames.com/pt-BR/p/hades" && !e.pelo_cheapshark
+        assert e.recorde == "Steam: Nos EUA, já custou 60% menos que hoje."
+        assert [b.valor.clone() for b in e.lojas] == ["R$ 18,49", "R$ 13,39", ""]
+        assert [b.melhor for b in e.lojas] == [false, true, false]
+        // A Steam continua sendo aberta pelo CheapShark.
+        assert e.lojas[0].pelo_cheapshark
+        assert e.lojas[1].lida == "Ver na Epic: Hades. R$ 13,39. melhor preço"
+        assert e.lojas[2].lida == "Ver na GOG: Hades"
+        assert e.lojas[2].link == "https://www.gog.com/pt/games?query=Hades"
+        for b in e.lojas { assert link_seguro(b.link) }
+    }
+}
+
+test "vitrine: o botao da epic diz por que o preco nao veio" {
+    provide { LinguaPortuguesa, RelogioEm(NOITE_30, -3) } {
+        let c = anotados([])
+        let x = epic_a(0, 0)
+        for (s, valor) in [(NaEpic.NaoAchei, "não achei"), (NaEpic.SemResposta, "falhou")] {
+            x.situacao = s
+            x.slug = ""
+            c.jogos = [com_epic(steam_a(1849), .Some(x.clone()))]
+            let e = vitrine([vigiado(10, "Baldur's Gate 3", 50)], c)?[0].clone()
+            assert e.botao == "Ver na Steam" && e.lojas[1].valor == valor && !e.lojas[0].melhor
+            assert e.lojas[1].link.starts_with("https://store.epicgames.com/pt-BR/browse?q=Baldur")
+            assert link_seguro(e.lojas[1].link)
+        }
+        // De graça na Epic, com aviso no botão.
+        c.jogos = [com_epic(steam_a(1849), .Some(epic_a(0, 7399)))]
+        let g = vitrine([vigiado(10, "Hades", 50)], c)?[0].clone()
+        assert g.resto == "agora é de graça" && g.lojas[1].valor == "Grátis" && g.lojas[1].melhor
     }
 }
 
@@ -147,6 +187,21 @@ test "vitrine: a aba cabe no pergaminho e na prancha" {
             assert dentro(e, lugar_do_tesouro(i))
             assert e.x + e.l <= lugar_do_pegar(i, rola).x
         }
+    }
+    for i in 0..CABEM_NO_MAPA {
+        for rola in [false, true] {
+            for n in 0u64..3 {
+                let b = lugar_do_preco(i, n, rola)
+                assert dentro(b, lugar_do_tesouro(i)) && b.l >= 92 && b.a >= 22
+                assert !se_tocam(b, lugar_do_pegar(i, rola)) && !se_tocam(b, lugar_da_etiqueta(i, rola))
+                if n > 0 { assert !se_tocam(b, lugar_do_preco(i, n - 1, rola)) }
+            }
+        }
+    }
+    let placa: Vec<Lugar> = [lugar_do_alvo(0), lugar_do_alvo(4), lugar_do_recorde(), lugar_do_colar(), lugar_do_parar(), lugar_do_desistir()]
+    for i in 0..placa.len() {
+        assert dentro(placa[i], PLACA)
+        for n in 0..i { assert !se_tocam(placa[i], placa[n]) }
     }
     for a in [Aba.Gratis, Aba.Promocoes] { assert dentro(lugar_da_aba(a), MAPA) }
     assert !se_tocam(lugar_da_aba(.Gratis), lugar_da_aba(.Promocoes))

@@ -35,7 +35,7 @@ pub fn consultar_steam(agora: std.time.Timestamp) -> Vec<Oferta> needs { http.Cl
     if ids.is_empty() { return [] }
     let lista = std.text.join(["{\"appid\":$id}" for id in ids], ",")
     let url = URL_ITENS_STEAM.clone()
-    std.url.encode_component(mut url, "{\"ids\":[$lista],\"context\":{\"language\":\"${idioma_na_steam(Lingua.idioma())}\",\"country_code\":\"$pais\"},\"data_request\":{\"include_all_purchase_options\":true}}")
+    std.url.encode_component(mut url, "{\"ids\":[$lista],\"context\":{\"language\":\"english\",\"country_code\":\"$pais\"},\"data_request\":{\"include_all_purchase_options\":true}}")
     ler_itens_steam(texto_de(baixar(url)?)?, agora)?
 }
 

@@ -21,7 +21,7 @@ pub fn dizer(f: Frase) -> str needs { Lingua } {
     }
 }
 
-// Como a Epic e a Steam chamam cada idioma.
+// O idioma da página que se abre na Epic. As consultas são sempre em inglês.
 pub fn idioma_na_epic(i: Idioma) -> str {
     match i {
         .Pt => "pt-BR",
@@ -29,16 +29,6 @@ pub fn idioma_na_epic(i: Idioma) -> str {
         .Es => "es-ES",
         .It => "it",
         .Fr => "fr",
-    }
-}
-
-pub fn idioma_na_steam(i: Idioma) -> str {
-    match i {
-        .Pt => "brazilian",
-        .En => "english",
-        .Es => "spanish",
-        .It => "italian",
-        .Fr => "french",
     }
 }
 

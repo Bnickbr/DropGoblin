@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-6FDB4C?labelColor=3A2A1E" alt="Windows: 10 | 11">
-  <img src="https://img.shields.io/badge/Versão-0.17.0-6FDB4C?labelColor=3A2A1E" alt="Versão: 0.17.0">
+  <img src="https://img.shields.io/badge/Versão-0.18.0-6FDB4C?labelColor=3A2A1E" alt="Versão: 0.18.0">
   <img src="https://img.shields.io/badge/Licença-MIT-6FDB4C?labelColor=3A2A1E" alt="Licença: MIT">
   <img src="https://img.shields.io/badge/Idiomas-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Idiomas: EN | ES | FR | IT | PT">
 </p>
@@ -27,7 +27,7 @@
 
 <p align="center">Escrito por <a href="#créditos"><b>Claude</b></a>, a IA da Anthropic, com ideia e direção de <a href="https://github.com/Bnickbr"><b>Bnickbr</b></a></p>
 
-**O goblin que fareja jogo grátis.** Um programa pequeno para Windows que fica perto do relógio, avisa quando um jogo pago fica grátis na Epic, na GOG, na Steam, na Ubisoft ou na itch.io e abre a página certa para você resgatar. Também vigia o preço dos jogos da Steam que você escolher e lembra você dos jogos do Prime na Luna. Em português, inglês, espanhol, francês e italiano.
+**O goblin que fareja jogo grátis.** Um programa pequeno para Windows que fica perto do relógio, avisa quando um jogo pago fica grátis na Epic, na GOG, na Steam, na Ubisoft ou na itch.io e abre a página certa para você resgatar. Também compara o preço dos jogos que você escolher na Steam e na Epic e lembra você dos jogos do Prime na Luna. Em português, inglês, espanhol, francês e italiano.
 
 Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma linguagem nova, pensada para ser escrita por IA.
 
@@ -74,7 +74,7 @@ O baú soma o preço normal dos jogos que você marcou com **Já peguei**. O pro
 
 ![Aba Promoções: o goblin olha por uma lupa, e cada jogo tem uma etiqueta com o desconto](aplicativo/promocoes.png)
 
-Na aba **Promoções**, o goblin pega uma lupa e vigia o preço dos jogos que você escolher na Steam.
+Na aba **Promoções**, o goblin pega uma lupa e compara o preço dos jogos que você escolher. Cada jogo tem um botão para a Steam, um para a Epic e um para a GOG, e **o verde é o melhor preço**.
 
 1. Escreva o nome do jogo, ou cole o link da Steam, e clique em **Vigiar**.
 2. Se houver mais de um jogo com esse nome, escolha na lista que se abre.
@@ -84,10 +84,14 @@ Na aba **Promoções**, o goblin pega uma lupa e vigia o preço dos jogos que vo
 
 - **A etiqueta fica vermelha** quando o desconto chega ao que você pediu. Os bons negócios sobem para o começo da lista.
 - **O aviso vem uma vez por promoção,** com notificação e a janela aberta nessa aba. Se o desconto aumentar, ele avisa de novo.
-- **O preço** é o da Steam no país configurado no Windows. O programa olha junto com a ronda diária. Uma promoção que comece e acabe entre duas rondas passa sem aviso.
-- **O menor preço já visto** vem do [CheapShark](https://www.cheapshark.com) e considera várias lojas de PC nos Estados Unidos. O programa mostra quanto ele foi menor que o preço de hoje lá. No Brasil, a diferença pode ser outra.
-- **O botão Ver** abre a oferta pelo endereço do CheapShark quando há desconto. É a condição deles para fornecer os dados.
-- **Cabem 50 jogos.** Por enquanto, só da Steam.
+- **O menor preço final ganha,** e não o maior desconto. O botão grande abre a loja mais barata, e o aviso diz qual é. No empate, a Steam vem primeiro.
+- **O nome do jogo é sempre o inglês,** em qualquer idioma do programa, porque é o mesmo em todas as lojas. Só o preço muda com o país.
+- **Quando a Epic diz "não achei",** o jogo pode não estar lá ou ter outro nome. Clique no botão dela para procurar, copie o link da página do jogo, clique no jogo aqui e escolha **Colar o link do jogo na Epic**. O programa só lê o que você copiou nesse momento.
+- **Na GOG, o botão só abre a loja,** sem preço. As regras dela proíbem a consulta por programas.
+- **O preço** é o do país configurado no Windows. O programa olha junto com a ronda diária. Uma promoção que comece e acabe entre duas rondas passa sem aviso.
+- **O menor preço já visto** vem do [CheapShark](https://www.cheapshark.com) e considera várias lojas de PC nos Estados Unidos. Aparece quando você clica no jogo. O programa mostra quanto ele foi menor que o preço de hoje lá. No Brasil, a diferença pode ser outra.
+- **O botão da Steam** abre a oferta pelo endereço do CheapShark quando há desconto. É a condição deles para fornecer os dados.
+- **Cabem 50 jogos.** Eles são escolhidos na Steam, então um jogo que só a Epic vende ainda não entra na lista.
 
 ## O goblin
 

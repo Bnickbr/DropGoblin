@@ -29,10 +29,10 @@ test "idioma: espanhol, italiano e frances, pela instalacao ou pelo Windows de q
     assert idioma_de("", 0x0407) is .En
 }
 
-test "lojas: codigo de cada idioma na Epic e na Steam" {
-    assert idioma_na_epic(.Es) == "es-ES" && idioma_na_steam(.Es) == "spanish"
-    assert idioma_na_epic(.It) == "it" && idioma_na_steam(.It) == "italian"
-    assert idioma_na_epic(.Fr) == "fr" && idioma_na_steam(.Fr) == "french"
+test "lojas: codigo de cada idioma na Epic" {
+    assert idioma_na_epic(.Es) == "es-ES"
+    assert idioma_na_epic(.It) == "it"
+    assert idioma_na_epic(.Fr) == "fr"
 }
 
 test "cada prazo da janela em espanhol, italiano e frances" {

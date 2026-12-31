@@ -71,8 +71,8 @@ test "ingles: relatorio inteiro, sem sobra de portugues" {
     }
 }
 
-test "ingles: lojas consultadas no pais e no idioma da pessoa" {
-    assert url_epic("DE", "en-US").contains("locale=en-US&country=DE&allowCountries=DE")
+test "lojas: consultadas no pais da pessoa" {
+    assert url_epic("DE").contains("locale=en-US&country=DE&allowCountries=DE")
     assert url_busca_steam("DE").contains("&cc=DE&")
     assert opcoes_gog("DE") == "?countryCode=DE&locale=en-US&currencyCode=EUR"
     assert opcoes_gog("MX").ends_with("=USD") && opcoes_gog("BR").ends_with("=BRL")

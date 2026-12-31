@@ -11,9 +11,9 @@ const STEAM_NO_SHARK: str = "1"
 pub enum Situacao { AVenda, SemPreco, Gratis, Sumiu }
 
 // "atual" e "cheio" vêm escritos pela Steam, na moeda do país. "fim" é quando a promoção
-// acaba, em nanossegundos, ou 0.
+// acaba, em nanossegundos, ou 0. Os centavos ficam em 0 se a Steam não os disser.
 @derive(std.Json)
-pub struct PrecoDoJogo { pub id: u32, pub nome: str, pub situacao: Situacao, pub atual: str, pub cheio: str, pub desconto: i64, pub fim: i64, pub dlc: bool }
+pub struct PrecoDoJogo { pub id: u32, pub nome: str, pub situacao: Situacao, pub atual: str, pub cheio: str, pub desconto: i64, pub fim: i64, pub dlc: bool, pub centavos: i64 = 0, pub centavos_cheio: i64 = 0 }
 
 // Em centavos de dólar. "jogo" é o número no CheapShark, e "negocio", o da oferta da Steam.
 @derive(std.Json)
@@ -49,6 +49,8 @@ priv struct JogoSteam {
 
 @derive(std.Json)
 priv struct OpcaoSteam {
+    final_price_in_cents: Option<str>,
+    original_price_in_cents: Option<str>,
     formatted_final_price: Option<str>,
     formatted_original_price: Option<str>,
     discount_pct: Option<i64>,
@@ -107,8 +109,9 @@ pub fn procurar(escrito: str) -> Procura needs { http.Client, Lingua } {
     } catch { FalhaConsulta { .. } => .Falhou }
 }
 
+// Em inglês, o nome do jogo é o mesmo em todas as lojas. O país só muda o preço.
 priv fn url_da_busca(nome: str) -> str needs { Lingua } {
-    let url = "$STEAM/api/storesearch/?l=${idioma_na_steam(Lingua.idioma())}&cc=${Lingua.pais()}&term="
+    let url = "$STEAM/api/storesearch/?l=english&cc=${Lingua.pais()}&term="
     std.url.encode_component(mut url, nome)
     url
 }
@@ -120,7 +123,7 @@ priv fn ler_busca_da_loja(texto: str) -> Vec<u32> fails { FalhaConsulta } {
 pub fn consultar_precos(ids: Vec<u32>) -> Vec<PrecoDoJogo> needs { http.Client, Lingua } fails { FalhaConsulta } {
     let lista = std.text.join(["{\"appid\":$id}" for id in ids], ",")
     let url = URL_ITENS_STEAM.clone()
-    std.url.encode_component(mut url, "{\"ids\":[$lista],\"context\":{\"language\":\"${idioma_na_steam(Lingua.idioma())}\",\"country_code\":\"${Lingua.pais()}\"},\"data_request\":{}}")
+    std.url.encode_component(mut url, "{\"ids\":[$lista],\"context\":{\"language\":\"english\",\"country_code\":\"${Lingua.pais()}\"},\"data_request\":{}}")
     ler_precos(texto_de(baixar(url)?)?)?
 }
 
@@ -140,6 +143,8 @@ pub fn ler_precos(texto: str) -> Vec<PrecoDoJogo> fails { FalhaConsulta } {
                 p.situacao = .AVenda
                 p.atual = com_espaco(atual)
                 p.cheio = com_espaco(o.formatted_original_price ?? atual)
+                p.centavos = em_centavos(o.final_price_in_cents)
+                p.centavos_cheio = if o.original_price_in_cents.is_none() { p.centavos } else { em_centavos(o.original_price_in_cents) }
                 let d = o.discount_pct ?? 0
                 p.desconto = if d < 0 { 0 } else if d > 100 { 100 } else { d }
                 if p.desconto > 0 && o.active_discounts is .Some(d) && !d.is_empty() && d[0].discount_end_date is .Some(fim) { p.fim = de_segundos(fim)?.ns }
@@ -148,6 +153,12 @@ pub fn ler_precos(texto: str) -> Vec<PrecoDoJogo> fails { FalhaConsulta } {
         r.push(move p)
     }
     r
+}
+
+// "1849", ou 0 se não for um preço.
+priv fn em_centavos(s: Option<str>) -> i64 {
+    let n = std.num.parse_u64(s ?? "") ?? 0
+    if n > MAIOR_VALOR.to_u64() { 0 } else { n.to_i64() }
 }
 
 priv fn com_espaco(preco: str) -> str {

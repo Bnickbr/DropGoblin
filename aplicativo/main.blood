@@ -17,6 +17,7 @@ extern service Ponte {
     fn texto(id: i32, @ptr texto: [u16]) = "resgate_texto"
     fn dica(@ptr texto: [u16]) = "resgate_dica"
     fn ler_campo(@ptr mut texto: [u16], tamanho: i32) = "resgate_ler_campo"
+    fn ler_copiado(@ptr mut texto: [u16], tamanho: i32) = "resgate_ler_copiado"
     fn marcada(id: i32) -> i32 = "resgate_marcada"
     fn marcar(id: i32, sim: i32) = "resgate_marcar"
     fn focar(id: i32) = "resgate_focar"
@@ -88,11 +89,14 @@ const AUTOMATICO: i32 = 603
 const COMBINAR: i32 = 604
 const CANCELAR: i32 = 605
 const EXTRA: i32 = 606
+const COLAR: i32 = 607
 const LOJA: i32 = 610
 const ALVO: i32 = 620
 // Estes também servem para os jogos do baú.
 const JOGO_ACHADO: i32 = 630
 const JA_PEGUEI: i32 = 640
+// Três por jogo vigiado: Steam, Epic e GOG.
+const PRECO: i32 = 660
 
 // Eventos que a ponte devolve, com os mesmos números de ponte.c.
 const EV_MOSTRAR: u64 = 1
@@ -360,7 +364,10 @@ fn comando(mut t: Tela, id: i32) needs { Ponte, Gdi, Dentro, radar.Janela, radar
     if id == OUTRA_ABA { trocar_aba(mut t, if t.aba is .Gratis { .Promocoes } else { .Gratis }) }
     if id == CAMPO || id == VIGIAR { vigiar(mut t) }
     if id == BAU && !t.bau.is_empty() { let b = t.bau.clone(); t.achados = 0; abrir_placa(mut t, .Bau(b), JOGO_ACHADO) }
-    if id >= JA_PEGUEI {
+    if id >= PRECO {
+        let n = t.vigias + ((id - PRECO) / 3).to_u64()
+        if n < t.etiquetas.len() { let (nome, b) = (t.etiquetas[n].nome.clone(), t.etiquetas[n].lojas[((id - PRECO) % 3).to_u64()].clone()); abrir_na_loja(mut t, nome, b) }
+    } else if id >= JA_PEGUEI {
         let n = t.mapa + (id - JA_PEGUEI).to_u64()
         if t.aba is .Gratis && n < t.agora.len() { let l = t.agora[n].clone(); guardar_no_bau(mut t, l) }
     } else if id >= ETIQUETA {
@@ -416,7 +423,7 @@ fn arrastar(mut t: Tela, y: i32) needs { Ponte, Gdi, Dentro, radar.Lingua, std.s
 // "botao" é o que está com o foco do teclado, ou 0. Fora das listas, as setas entram no mapa.
 fn tecla(mut t: Tela, botao: i32, codigo: u32) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
     // "Já peguei" está na mesma linha que "Pegar".
-    let id = if botao >= JA_PEGUEI { botao - JA_PEGUEI + PEGAR } else { botao }
+    let id = if botao >= PRECO { (botao - PRECO) / 3 + PEGAR } else if botao >= JA_PEGUEI { botao - JA_PEGUEI + PEGAR } else { botao }
     if t.relogio is .Some(r) { tecla_do_relogio(mut t, r, id, codigo); return }
     // Uma tecla solta entra na plaquinha.
     if escolhe_achado(t) && id >= JOGO_ACHADO {
@@ -521,6 +528,7 @@ fn montar() needs { Ponte, radar.Lingua } {
     por(TEXTO, TITULO_MAPA)
     for i in 0..radar.CABEM_NO_MAPA {
         por(BOTAO, ETIQUETA + i.to_i32())
+        for n in 0i32..3 { por(BOTAO, PRECO + 3 * i.to_i32() + n) }
         por(BOTAO, PEGAR + i.to_i32())
         por(BOTAO, JA_PEGUEI + i.to_i32())
     }
@@ -544,6 +552,7 @@ fn montar() needs { Ponte, radar.Lingua } {
     por(CAIXA, AUTOMATICO)
     for i in 0..radar.TODAS_AS_LOJAS.len().to_i32() { por(CAIXA, LOJA + i) }
     for i in 0..radar.ALVOS.len().to_i32() { por(BOTAO, ALVO + i) }
+    por(BOTAO, COLAR)
     por(BOTAO, EXTRA)
     for i in 0..radar.CABEM_NA_BUSCA.to_i32() { por(BOTAO, JOGO_ACHADO + i) }
     por(BOTAO, CANCELAR)
@@ -679,6 +688,8 @@ fn placa_de_opcoes(t: Tela, o: Opcoes) -> Option<PlacaDeOpcoes> needs { radar.Li
         .Lojas(_) => .Some(PlacaDeOpcoes {
             lojas: true,
             opcoes: [Opcao { nome: radar.nome_da_loja(l), lida: radar.nome_da_loja(l), marcada: radar.usa(t.lojas, l) } for l in radar.TODAS_AS_LOJAS],
+            recorde: "",
+            colar: "",
             extra: radar.dizer(.RondaDiaria(radar.hora_da_ronda(t.hora)?)),
             fechar: radar.dizer(.Pronto),
         }),
@@ -686,16 +697,21 @@ fn placa_de_opcoes(t: Tela, o: Opcoes) -> Option<PlacaDeOpcoes> needs { radar.Li
         .Desconto(e) => .Some(PlacaDeOpcoes {
             lojas: false,
             opcoes: [Opcao { nome: radar.dizer(.SoDesconto(a)), lida: radar.nome_do_alvo(a, e.alvo), marcada: a == e.alvo } for a in radar.ALVOS],
+            recorde: e.recorde.clone(),
+            colar: radar.dizer(.ColarLinkDaEpic),
             extra: radar.dizer(.PararDeVigiar),
             fechar: radar.dizer(.Cancelar),
         }),
     }
 }
 
+fn esconder_precos(linha: i32) needs { Ponte } { for n in 0i32..3 { esconder(PRECO + 3 * linha + n) } }
+
 // Com uma plaquinha aberta, o resto da janela espera.
 fn arrumar_placa(c: Cena) needs { Ponte, radar.Lingua } {
     if c.relogio.is_none() { for id in ROLO_HORA..CANCELAR { esconder(id) } }
     if c.opcoes.is_none() { esconder(EXTRA) }
+    if c.opcoes is .Some(o) && !o.lojas { colocar(COLAR, radar.lugar_do_colar(), o.colar) } else { esconder(COLAR) }
     for i in 0..radar.TODAS_AS_LOJAS.len() {
         let id = LOJA + i.to_i32()
         let .Some(o) = c.opcoes else { esconder(id); continue }
@@ -714,7 +730,7 @@ fn arrumar_placa(c: Cena) needs { Ponte, radar.Lingua } {
     if c.busca.is_none() { esconder(SETAS + 4); esconder(SETAS + 5) }
     if !com_placa(c) { esconder(CANCELAR); return }
     for id in [ABA_GRATIS, ABA_PROMOCOES, TITULO_MAPA, TITULO_HISTORICO, TITULO_CAMPO, CAMPO, VIGIAR, INICIAR, RONDA, BAIXAR, AJUSTES, VERIFICAR, BAU] { esconder(id) }
-    for i in 0..radar.CABEM_NO_MAPA.to_i32() { esconder(PEGAR + i); esconder(ETIQUETA + i); esconder(JA_PEGUEI + i) }
+    for i in 0..radar.CABEM_NO_MAPA.to_i32() { esconder(PEGAR + i); esconder(ETIQUETA + i); esconder(JA_PEGUEI + i); esconder_precos(i) }
     for i in 0..radar.CABEM_NO_HISTORICO.to_i32() { esconder(ACHADO + i) }
     for i in 0i32..4 { esconder(SETAS + i) }
     if c.opcoes is .Some(o) {
@@ -774,10 +790,15 @@ fn arrumar(c: Cena, tematica: bool) needs { Ponte, radar.Lingua } {
             let e = c.etiquetas[i]
             // No alto contraste não há desenho: a etiqueta precisa dizer quanto é.
             colocar(marca, if tematica { radar.lugar_da_etiqueta(i, rola) } else { em(14, l.y, 120, 54) }, if tematica { "${e.nome}. ${radar.dizer(.AvisarCom(e.alvo))}" } else { radar.dizer(.AvisarCom(e.alvo)) })
-            colocar(id, if tematica { radar.lugar_do_pegar(i, rola) } else { em(138, l.y, 356, 54) }, radar.descricao_da_etiqueta(e))
+            colocar(id, if tematica { radar.lugar_do_pegar(i, rola) } else { em(138, l.y, 356, 28) }, radar.descricao_da_etiqueta(e))
+            for n in 0..e.lojas.len() {
+                let b = e.lojas[n]
+                colocar(PRECO + 3 * i.to_i32() + n.to_i32(), if tematica { radar.lugar_do_preco(i, n, rola) } else { em(138 + 119 * n.to_i32(), l.y + 29, 118, 25) }, if tematica { b.lida.clone() } else { "${radar.nome_curto(b.loja)} ${b.valor}${if b.melhor { " ✓" } else { "" }}" })
+            }
             continue
         }
         esconder(marca)
+        esconder_precos(i.to_i32())
         if i >= c.tesouros.len() { esconder(id); continue }
         let x = c.tesouros[i]
         if !x.guarda { colocar(id, if tematica { radar.lugar_do_pegar(i, rola) } else { em(14, l.y, 480, 54) }, radar.descricao(x)); continue }
@@ -982,6 +1003,17 @@ fn mudar_desconto(mut t: Tela, e: radar.Etiqueta, alvo: i64) needs { Ponte, Gdi,
     olhar_precos(mut t)
 }
 
+// Para quando a busca não acha o jogo na Epic, ou acha o errado.
+fn colar_link(mut t: Tela, e: radar.Etiqueta) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    let letras: Vec<u16> = [0u16 for _ in 0..LETRAS_DO_CAMPO]
+    Ponte.ler_copiado(mut letras, LETRAS_DO_CAMPO.to_i32())
+    let slug = radar.slug_do_link(radar.de_utf16z(letras))
+    if slug.is_empty() { dizer_recado(mut t, radar.dizer(.NaoDeuCerto), radar.dizer(.CopieOLink)); return }
+    try { radar.usar_link_da_epic(t.pasta, e.id, slug)? } catch { std.sys.IoError { .. } => { nao_salvei(mut t); return } }
+    dizer_recado(mut t, radar.dizer(.Combinado), radar.dizer(.VouOlharNaEpic))
+    olhar_precos(mut t)
+}
+
 fn parar(mut t: Tela, e: radar.Etiqueta) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
     try { radar.parar_de_vigiar(t.pasta, e.id)? } catch { std.sys.IoError { .. } => { nao_salvei(mut t); return } }
     ler(mut t)
@@ -996,12 +1028,17 @@ fn baixar_versao_nova(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Janela, rad
     dizer_recado(mut t, radar.dizer(.AbriAPagina), radar.dizer(.BaixeEAbra))
 }
 
+// O botão grande é o da loja mais barata.
 fn abrir_negocio(mut t: Tela, e: radar.Etiqueta) needs { Ponte, Gdi, Dentro, radar.Janela, radar.Lingua, std.sys.Clock, std.sys.Fs } {
-    if !radar.link_seguro(e.link) { dizer_recado(mut t, radar.dizer(.EsseEuNaoAbro), radar.dizer(.LinkInseguro(e.nome.clone()))); return }
-    try { radar.Janela.abrir(e.link)? } catch {
-        radar.FalhaAviso { .. } => { dizer_recado(mut t, radar.dizer(.NaoDeuCerto), radar.dizer(.NaoAbriAPagina(e.nome.clone()))); return },
+    for b in e.lojas { if b.link == e.link { abrir_na_loja(mut t, e.nome, b); return } }
+}
+
+fn abrir_na_loja(mut t: Tela, nome: str, b: radar.BotaoDaLoja) needs { Ponte, Gdi, Dentro, radar.Janela, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    if !radar.link_seguro(b.link) { dizer_recado(mut t, radar.dizer(.EsseEuNaoAbro), radar.dizer(.LinkInseguro(nome.clone()))); return }
+    try { radar.Janela.abrir(b.link)? } catch {
+        radar.FalhaAviso { .. } => { dizer_recado(mut t, radar.dizer(.NaoDeuCerto), radar.dizer(.NaoAbriAPagina(nome.clone()))); return },
     }
-    dizer_recado(mut t, radar.dizer(.AbriAPagina), if e.pelo_cheapshark { radar.dizer(.PassoPeloCheapShark) } else { radar.dizer(.AgoraEComVoce) })
+    dizer_recado(mut t, radar.dizer(.AbriAPagina), radar.dizer(if b.pelo_cheapshark { .PassoPeloCheapShark } else if b.achou { .AgoraEComVoce } else { .AchouNaEpic }))
 }
 
 fn checar_se_for_hora(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
@@ -1072,9 +1109,10 @@ fn comando_das_opcoes(mut t: Tela, o: Opcoes, id: i32) needs { Ponte, Gdi, Dentr
         .Desconto(e) => {
             let n = (id - ALVO).to_u64()
             let escolheu = id >= ALVO && n < radar.ALVOS.len()
-            if id != CANCELAR && id != EXTRA && !escolheu { return }
+            if id != CANCELAR && id != EXTRA && id != COLAR && !escolheu { return }
             fechar_placa(mut t, ETIQUETA + mostrar_na_lista(mut t, e.id))
             if id == EXTRA { parar(mut t, e) }
+            if id == COLAR { colar_link(mut t, e) }
             if escolheu { mudar_desconto(mut t, e, radar.ALVOS[n]) }
         },
         .Achados(v) => {
