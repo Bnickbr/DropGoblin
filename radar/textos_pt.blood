@@ -19,7 +19,7 @@ pub fn em_portugues(f: Frase) -> str {
         .AteODiaEHora { dia, hora } => "até $dia às $hora",
         .AteSemHora(dia) => "até $dia, hora não informada",
         .APartirDe(dia) => "a partir de $dia",
-        .De => "de",
+        .De(quando) => "de $quando",
         .JaDisponivel => "já disponível",
         .SomeHoje => "some hoje",
         .SomeAmanha => "some amanhã",

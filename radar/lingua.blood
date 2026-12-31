@@ -3,7 +3,7 @@
 namespace radar
 
 @derive(Copy)
-pub enum Idioma { Pt, En }
+pub enum Idioma { Pt, En, Es, It, Fr }
 
 pub service Lingua {
     fn idioma() -> Idioma;
@@ -15,6 +15,9 @@ pub fn dizer(f: Frase) -> str needs { Lingua } {
     match Lingua.idioma() {
         .Pt => em_portugues(f),
         .En => em_ingles(f),
+        .Es => em_espanhol(f),
+        .It => em_italiano(f),
+        .Fr => em_frances(f),
     }
 }
 
@@ -23,6 +26,9 @@ pub fn idioma_na_epic(i: Idioma) -> str {
     match i {
         .Pt => "pt-BR",
         .En => "en-US",
+        .Es => "es-ES",
+        .It => "it",
+        .Fr => "fr",
     }
 }
 
@@ -30,15 +36,19 @@ pub fn idioma_na_steam(i: Idioma) -> str {
     match i {
         .Pt => "brazilian",
         .En => "english",
+        .Es => "spanish",
+        .It => "italian",
+        .Fr => "french",
     }
 }
 
-// O instalador grava "pt" ou "en". Sem isso, vale o idioma do Windows, em que os dez
-// primeiros bits dizem a língua, e 0x16 é português.
+// O instalador grava "pt", "es" e assim por diante. Sem isso, vale o idioma do Windows, em
+// que os dez primeiros bits dizem a língua, e o resto, o país. Os outros ficam em inglês.
 pub fn idioma_de(gravado: str, windows: u16) -> Idioma {
-    if gravado == "pt" { return .Pt }
-    if gravado == "en" { return .En }
-    if windows & 0x3FF == 0x16 { .Pt } else { .En }
+    let conhecidos: Vec<(str, u16, Idioma)> = [("pt", 0x16, .Pt), ("en", 0x09, .En), ("es", 0x0A, .Es), ("it", 0x10, .It), ("fr", 0x0C, .Fr)]
+    for c in conhecidos { if gravado == c.0 { return c.2 } }
+    for c in conhecidos { if windows & 0x3FF == c.1 { return c.2 } }
+    .En
 }
 
 // O país vai no endereço da consulta, então só passam duas letras. O Windows também usa
@@ -50,7 +60,7 @@ pub fn pais_de(regiao: str) -> str {
     p
 }
 
-// "2026-12-30" vira "30/12/2026" ou "Dec 30, 2026". Sem ano, "30/12" ou "Dec 30".
+// "2026-12-30" vira "30/12/2026" ou, em inglês, "Dec 30, 2026". Sem ano, "30/12" ou "Dec 30".
 pub fn data_curta(iso: str, com_ano: bool) -> str needs { Lingua } {
     let p = iso.split("-")
     if p.len() != 3 { return iso.clone() }

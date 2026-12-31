@@ -1,0 +1,117 @@
+namespace radar
+
+layer LinguaEspanhola: Lingua {
+    fn idioma() -> Idioma { .Es }
+    fn pais() -> str { "MX" }
+}
+
+layer LinguaItaliana: Lingua {
+    fn idioma() -> Idioma { .It }
+    fn pais() -> str { "IT" }
+}
+
+layer LinguaFrancesa: Lingua {
+    fn idioma() -> Idioma { .Fr }
+    fn pais() -> str { "FR" }
+}
+
+test "idioma: espanhol, italiano e frances, pela instalacao ou pelo Windows de qualquer pais" {
+    assert idioma_de("es", 0x0409) is .Es
+    assert idioma_de("it", 0x0409) is .It
+    assert idioma_de("fr", 0x0409) is .Fr
+    // Espanha, México e Argentina.
+    for w in [0x0C0Au16, 0x080Au16, 0x2C0Au16] { assert idioma_de("", w) is .Es }
+    // Itália e Suíça.
+    for w in [0x0410u16, 0x0810u16] { assert idioma_de("", w) is .It }
+    // França, Canadá e Bélgica.
+    for w in [0x040Cu16, 0x0C0Cu16, 0x080Cu16] { assert idioma_de("", w) is .Fr }
+    // Alemão continua em inglês.
+    assert idioma_de("", 0x0407) is .En
+}
+
+test "lojas: codigo de cada idioma na Epic e na Steam" {
+    assert idioma_na_epic(.Es) == "es-ES" && idioma_na_steam(.Es) == "spanish"
+    assert idioma_na_epic(.It) == "it" && idioma_na_steam(.It) == "italian"
+    assert idioma_na_epic(.Fr) == "fr" && idioma_na_steam(.Fr) == "french"
+}
+
+test "cada prazo da janela em espanhol, italiano e frances" {
+    let fim = em("2027-01-02T14:00:00Z").ns
+    let casos: Vec<(Linha, str, str, str)> = [
+        (linha(.Ate, fim), "hasta el 02/01 a las 11:00", "fino al 02/01 alle 11:00", "jusqu'au 02/01 à 11h00"),
+        (linha(.NoDia("2027-01-02"), 0), "hasta el 02/01", "fino al 02/01", "jusqu'au 02/01"),
+        (linha(.SemPrazo, 0), "fecha de fin no indicada", "scadenza non indicata", "date de fin non précisée"),
+        (linha(.Disponivel, 0), "ya disponible", "già disponibile", "déjà disponible"),
+        (linha(.Desde(29, 12), 0), "desde el 29/12", "dal 29/12", "à partir du 29/12"),
+        (linha(.Lembrete, 0), "recordatorio semanal", "promemoria settimanale", "rappel hebdomadaire"),
+        (linha(.Avisado("2026-12-30"), 0), "30/12/2026", "30/12/2026", "30/12/2026"),
+    ]
+    provide { RelogioEm("2026-12-30T17:00:00Z", -3) } {
+        for c in casos {
+            provide { LinguaEspanhola } { assert texto_do_quando(c.0)? == c.1 }
+            provide { LinguaItaliana } { assert texto_do_quando(c.0)? == c.2 }
+            provide { LinguaFrancesa } { assert texto_do_quando(c.0)? == c.3 }
+        }
+    }
+}
+
+test "espanhol: a uma da manha" {
+    assert em_espanhol(.DiaEHora { dia: "mañana", hora: "01:30" }) == "mañana a la 01:30"
+    assert em_espanhol(.DiaEHora { dia: "mañana", hora: "13:00" }) == "mañana a las 13:00"
+}
+
+test "italiano: o artigo muda nos dias 8 e 11 e a uma da manha" {
+    assert em_italiano(.Ate("08/01")) == "fino all'08/01"
+    assert em_italiano(.Ate("11/01/2027 alle 16:00")) == "fino all'11/01/2027 alle 16:00"
+    assert em_italiano(.Ate("18/01")) == "fino al 18/01"
+    assert em_italiano(.APartirDe("08/01")) == "dall'08/01"
+    assert em_italiano(.De("11/01/2027")) == "dall'11/01/2027"
+    assert em_italiano(.De("01/01/2027")) == "dal 01/01/2027"
+    assert em_italiano(.DiaEHora { dia: "domani", hora: "01:30" }) == "domani all'01:30"
+    assert em_italiano(.DiaEHora { dia: "domani", hora: "11:30" }) == "domani alle 11:30"
+}
+
+test "frances: espaco que nao quebra antes dos dois pontos e da exclamacao" {
+    assert em_frances(.UltimaRonda("hier")) == "Dernière ronde\u{A0}: hier"
+    assert em_frances(.FarejeiUm).ends_with("\u{A0}!")
+}
+
+test "relatorio inteiro em cada idioma novo, sem sobra de outro" {
+    provide { std.sys.Clock.Fixed } {
+        let p = ler_epic(GRAVADA, as_22h()?)?
+        provide { LinguaEspanhola } {
+            let t = relatorio(p, false)?
+            assert t.contains("Epic, juego, hasta el 31/12/2026 a las 16:00")
+            assert t.contains("desde el 31/12/2026 a las 16:00 hasta el 07/01/2027 a las 16:00")
+            for sobra in ["até", "until", "jogo", "game,", "Nenhum", "às"] { assert !t.contains(sobra) }
+        }
+        provide { LinguaItaliana } {
+            let t = relatorio(p, false)?
+            assert t.contains("Epic, gioco, fino al 31/12/2026 alle 16:00")
+            assert t.contains("dal 31/12/2026 alle 16:00 fino al 07/01/2027 alle 16:00")
+            for sobra in ["até", "until", "jogo", "game,", "Nenhum", "às"] { assert !t.contains(sobra) }
+        }
+        provide { LinguaFrancesa } {
+            let t = relatorio(p, false)?
+            assert t.contains("Epic, jeu, jusqu'au 31/12/2026 à 16h00")
+            assert t.contains("du 31/12/2026 à 16h00 jusqu'au 07/01/2027 à 16h00")
+            for sobra in ["até", "until", "jogo", "game,", "Nenhum", "às"] { assert !t.contains(sobra) }
+        }
+    }
+}
+
+test "links da Epic vao no idioma da pessoa" {
+    provide { LinguaItaliana, http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_get("/freeGamesPromotions", 200, GRAVADA)
+        assert consultar_epic(as_22h()?)?.agora[0].link == "https://store.epicgames.com/it/p/another-crabs-treasure-643c46"
+    }
+}
+
+// O texto que manda clicar tem que dizer o nome do botão, letra por letra.
+test "cada idioma cita o botao de farejar com o nome certo" {
+    assert em_portugues(.CliqueEmFarejar).contains(em_portugues(.FarejarAgora))
+    assert em_ingles(.CliqueEmFarejar).contains(em_ingles(.FarejarAgora))
+    assert em_espanhol(.CliqueEmFarejar).contains(em_espanhol(.FarejarAgora))
+    assert em_italiano(.CliqueEmFarejar).contains(em_italiano(.FarejarAgora))
+    assert em_frances(.CliqueEmFarejar).contains(em_frances(.FarejarAgora))
+}

@@ -67,7 +67,7 @@ priv struct Desconto { discount_percentage: i64 }
 pub fn consultar_epic(agora: std.time.Timestamp) -> Promocoes needs { http.Client, Lingua } fails { FalhaConsulta } {
     let local = idioma_na_epic(Lingua.idioma())
     let p = ler_epic(texto_de(baixar(url_epic(Lingua.pais(), local))?)?, agora)?
-    // ler_epic monta os links em português. A página é a mesma nos dois idiomas.
+    // ler_epic monta os links em português. A página é a mesma em todos os idiomas.
     for i in 0..p.agora.len() { p.agora[i].link = p.agora[i].link.replace("/pt-BR/", "/$local/") }
     for i in 0..p.em_breve.len() { p.em_breve[i].link = p.em_breve[i].link.replace("/pt-BR/", "/$local/") }
     p

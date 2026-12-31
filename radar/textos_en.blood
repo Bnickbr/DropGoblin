@@ -19,7 +19,7 @@ pub fn em_ingles(f: Frase) -> str {
         .AteODiaEHora { dia, hora } => "until $dia, $hora",
         .AteSemHora(dia) => "until $dia, time not given",
         .APartirDe(dia) => "from $dia",
-        .De => "from",
+        .De(quando) => "from $quando",
         .JaDisponivel => "available now",
         .SomeHoje => "gone today",
         .SomeAmanha => "gone tomorrow",

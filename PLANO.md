@@ -2,7 +2,7 @@
 
 > Até 30/12/2026 o projeto se chamava `resgate-jogos`. Os resultados das etapas 1 a 7 usam os nomes daquela época: `vistos.json` hoje é `seen.json`, e `ultima-checagem.txt` é `last-check.txt`.
 
-Situação: **etapas 0 a 5 concluídas em 30/12/2026**. A 6 e a 7 foram refeitas dentro do [aplicativo](#aplicativo-resultado), que tem janela, ícone e instalador. Falta o uso no dia a dia. A 8, a Epic automática, espera esse uso. A [janela temática](#etapa-11-janela-temática-resultado) está pronta. O próximo passo planejado é [mais idiomas](#etapa-12-mais-idiomas-plano).
+Situação: **etapas 0 a 5 concluídas em 30/12/2026**. A 6 e a 7 foram refeitas dentro do [aplicativo](#aplicativo-resultado), que tem janela, ícone e instalador. Falta o uso no dia a dia. A 8, a Epic automática, espera esse uso. A [janela temática](#etapa-11-janela-temática-resultado) está pronta. O programa fala cinco idiomas. Faltam [três](#etapa-12-mais-idiomas-plano).
 Pesquisa de 30/12/2026. Sobre a linguagem, veja [BLOOD.md](BLOOD.md).
 
 ## O que você já decidiu
@@ -117,7 +117,7 @@ Cada etapa só começa quando a anterior passar no teste.
 | 9 | GOG e Luna automáticas | Só depois de lermos os termos |
 | 10 | Linux, Telegram e abertura do repositório | Um item por vez |
 | 11 | Janela temática, a toca do goblin | **Concluída**, com uma ressalva abaixo. Funciona em 100%, 125% e 150%, e só com o teclado |
-| 12 | Italiano, francês, espanhol, japonês, chinês e coreano | **Em andamento.** A preparação está pronta. Faltam as traduções |
+| 12 | Italiano, francês, espanhol, japonês, chinês e coreano | **Em andamento.** Espanhol, italiano e francês prontos. Faltam japonês, chinês e coreano |
 
 As etapas 1 a 7 devem ter testes com respostas gravadas, sem internet. Se uma loja mudar o formato, o programa deve avisar que falhou, e não dizer que não há jogos.
 
@@ -372,7 +372,7 @@ Decisões:
 Ordem sugerida:
 
 1. ~~Trocar os pares por uma tabela, sem mudar nada na tela.~~ Pronto em 30/12/2026, veja abaixo.
-2. Espanhol, italiano e francês.
+2. ~~Espanhol, italiano e francês.~~ Pronto em 30/12/2026, veja abaixo.
 3. Japonês, chinês simplificado e coreano.
 
 ### Passo 1, a tabela de textos: resultado
@@ -380,8 +380,31 @@ Ordem sugerida:
 - **Onde ficam os textos.** `radar/textos.blood` lista as 112 frases. `radar/textos_pt.blood` e `radar/textos_en.blood` têm uma linha para cada uma.
 - **Não dá para esquecer uma tradução.** Tirei uma linha do inglês de propósito, e o programa não compilou, dizendo qual frase faltava.
 - **O arquivo de dados guarda menos.** Antes, cada falha ficava gravada em português e em inglês. Agora fica só o nome da loja. Um arquivo da versão 0.5.0 continua sendo lido, sem perder o histórico.
-- **Nada mudou na tela.** Comparei o programa antigo e o novo em 12 situações e nos dois idiomas: 36 imagens ponto a ponto e 24 listas de textos, sem nenhuma diferença. A saída do terminal, com consulta real às lojas, também saiu igual.
+- **Nada mudou na tela.** Comparei o programa antigo e o novo em 12 situações e nos dois idiomas: 36 imagens ponto a ponto e 24 listas de textos, sem nenhuma diferença. A saída do terminal, com consulta real às lojas, também saiu igual. Duas situações, as de jogo que acaba logo, tinham dados de teste errados e só foram comparadas de verdade no passo 2. Também saíram iguais.
 - São 110 testes, todos passando.
+
+### Passo 2, espanhol, italiano e francês: resultado
+
+Pronto em 30/12/2026, na versão 0.6.0. São 119 testes sem acesso às lojas, todos passando.
+
+![A janela em espanhol, italiano e francês, com os jogos grátis de 30/12/2026](aplicativo/idiomas.png)
+
+| O que foi testado neste PC | Resultado |
+|---|---|
+| Tamanho dos textos, medido com as mesmas letras da janela | Todos cabem nos cinco idiomas |
+| 13 situações da janela em cada idioma novo, mais a aparência comum e 150% | Nenhum texto cortado, fora nomes de jogos compridos |
+| Consulta real nos três idiomas | As mesmas 4 ofertas nos três, com a notificação na língua certa |
+| Links da Epic | A página do jogo abriu em espanhol, em italiano e em francês |
+| Instalar em cada idioma, trocar de idioma, atualizar e desinstalar | Passaram |
+
+Decisões:
+
+- **Sem escolha gravada, vale a língua do Windows, em qualquer país.** Espanhol do México e francês do Canadá também contam. Outras línguas caem no inglês.
+- **O goblin trata a pessoa por "tu"** nos três idiomas.
+- **O espanhol serve para a Espanha e para a América Latina.** Por isso o botão diz "Obtener", e não "Coger". O link da Epic usa o espanhol da Espanha.
+- **Cada língua cuida do que é dela.** O espanhol diz "a la 01:30", o italiano diz "all'08/01", e o francês escreve "13h00" e põe espaço antes de "!".
+
+**O que não foi conferido:** nenhum falante nativo leu os textos. Outra IA revisou os três, e corrigi cerca de 30 trechos.
 
 Limites:
 

@@ -4,7 +4,7 @@
 
 **English** | [Português](README.pt-BR.md)
 
-**The goblin that sniffs out free games.** A small Windows app that sits next to the clock, tells you when a paid game becomes free on Epic, GOG or Steam, and opens the right page so you can claim it. It also reminds you about the Prime games on Luna. Available in English and Portuguese.
+**The goblin that sniffs out free games.** A small Windows app that sits next to the clock, tells you when a paid game becomes free on Epic, GOG or Steam, and opens the right page so you can claim it. It also reminds you about the Prime games on Luna. Available in English, Spanish, French, Italian and Brazilian Portuguese.
 
 It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new language designed to be written by AI.
 
@@ -16,7 +16,7 @@ It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new
 
 1. Open `DropGoblin-Setup.exe`. You do not need to be an administrator.
 2. Windows may say "Windows protected your PC", because the installer has no paid signature. Click **More info**, then **Run anyway**.
-3. Choose the language, English or Portuguese. It applies to both the installer and the app.
+3. Choose the language: English, Spanish, French, Italian or Portuguese. It applies to both the installer and the app.
 4. Done. The app checks the stores once a day and sends a notification when there is something new.
 
 | You want to | Do this |
@@ -28,11 +28,13 @@ It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new
 | Put the window away | Close it with the X. The app stays next to the clock |
 | Quit | Right-click the icon, then **Exit** |
 | Turn automatic start on or off | Use **Start with Windows** in the window |
-| Change the language | Run the installer again and pick the other one. Your list and history stay |
+| Change the language | Run the installer again and pick another one. Your list and history stay |
 
 ![The goblin looks around, then grins when a game shows up](aplicativo/goblin.gif)
 
 **The goblin reacts.** It looks around once a minute. When a new game shows up it grins, and it keeps grinning until you open the window. It stays still if animation effects are off in Windows.
+
+**Is a translation off?** The Spanish, French and Italian texts were written by AI and have not been checked by native speakers yet. Corrections are welcome.
 
 **Can't find the icon?** Windows 11 hides new icons behind the `^` arrow. Drag the goblin next to the clock.
 
@@ -149,7 +151,7 @@ The code comments and the two documents below are in Portuguese.
 |---|---|
 | [PLANO.md](PLANO.md) | Decisions, risks, architecture and stages |
 | [BLOOD.md](BLOOD.md) | What the language is, what it is for and where it still fails |
-| [radar](radar) | The logic and the tests. Every sentence the program says is listed in `textos.blood`, with one file per language: `textos_pt.blood` and `textos_en.blood` |
+| [radar](radar) | The logic and the tests. Every sentence the program says is listed in `textos.blood`, with one file per language, such as `textos_es.blood` |
 | [terminal](terminal) | The program you open in the terminal |
 | [aplicativo](aplicativo) | The window, the icon and the notifications. The window is drawn in `desenho.blood`. `ponte.c` is the only part not written in Blood |
 | [instalador](instalador) | The installer recipe |

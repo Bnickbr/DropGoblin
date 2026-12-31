@@ -4,7 +4,7 @@
 
 [English](README.md) | **Português**
 
-**O goblin que fareja jogo grátis.** Um programa pequeno para Windows que fica perto do relógio, avisa quando um jogo pago fica grátis na Epic, GOG ou Steam, e abre a página certa para você resgatar. Também lembra você dos jogos do Prime na Luna. Em português e em inglês.
+**O goblin que fareja jogo grátis.** Um programa pequeno para Windows que fica perto do relógio, avisa quando um jogo pago fica grátis na Epic, GOG ou Steam, e abre a página certa para você resgatar. Também lembra você dos jogos do Prime na Luna. Em português, inglês, espanhol, francês e italiano.
 
 Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma linguagem nova, pensada para ser escrita por IA.
 
@@ -16,7 +16,7 @@ Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma l
 
 1. Abra o `DropGoblin-Setup.exe`. Não precisa de administrador.
 2. O Windows pode mostrar "O Windows protegeu o computador", porque o instalador não tem assinatura paga. Clique em **Mais informações** e em **Executar assim mesmo**.
-3. Escolha o idioma: português ou inglês. Ele vale para o instalador e para o programa.
+3. Escolha o idioma: português, inglês, espanhol, francês ou italiano. Ele vale para o instalador e para o programa.
 4. Pronto. O programa verifica as lojas uma vez por dia e manda uma notificação quando há novidade.
 
 | Você quer | Faça |
@@ -28,11 +28,13 @@ Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma l
 | Guardar a janela | Feche no X. O programa continua perto do relógio |
 | Encerrar de vez | Botão direito no ícone e **Sair** |
 | Ligar ou desligar o início automático | Marque **Iniciar com o Windows** na janela |
-| Trocar o idioma | Abra o instalador de novo e escolha o outro. A lista e o histórico continuam |
+| Trocar o idioma | Abra o instalador de novo e escolha outro. A lista e o histórico continuam |
 
 ![O goblin olha em volta e sorri quando aparece um jogo](aplicativo/goblin.gif)
 
 **O goblin reage.** Ele olha em volta uma vez por minuto. Quando aparece um jogo novo, abre um sorriso esperto e só para quando você abre a janela. Se os efeitos de animação do Windows estiverem desligados, ele fica parado.
+
+**Achou uma tradução estranha?** Os textos em espanhol, francês e italiano foram escritos por IA e ainda não passaram por quem fala a língua. Correções são bem-vindas.
 
 **Não achou o ícone?** O Windows 11 guarda ícones novos atrás da setinha `^`. Arraste o goblin para perto do relógio.
 
@@ -147,7 +149,7 @@ O teste de conexão roda com `blood run`, na pasta `experimentos\ola_https`.
 |---|---|
 | [PLANO.md](PLANO.md) | Decisões, riscos, arquitetura e etapas |
 | [BLOOD.md](BLOOD.md) | O que é a linguagem, para que serve e onde ainda falha |
-| [radar](radar) | A lógica e os testes. Tudo que o programa diz está listado em `textos.blood`, com um arquivo por idioma: `textos_pt.blood` e `textos_en.blood` |
+| [radar](radar) | A lógica e os testes. Tudo que o programa diz está listado em `textos.blood`, com um arquivo por idioma, como `textos_es.blood` |
 | [terminal](terminal) | O programa que você abre no terminal |
 | [aplicativo](aplicativo) | A janela, o ícone e as notificações. A janela é desenhada em `desenho.blood`. `ponte.c` é a única parte que não é em Blood |
 | [instalador](instalador) | A receita do instalador |

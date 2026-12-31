@@ -1,9 +1,9 @@
 ﻿; Instalador para a conta do usuário, sem pedir administrador.
-; Os textos em inglês e português ficam em [Messages] e [CustomMessages].
+; Os textos em cada idioma ficam em [Messages] e [CustomMessages].
 [Setup]
 AppId={{6B0B1C59-3C0E-4C57-9C39-0E7E6D5B2F41}
 AppName=DropGoblin
-AppVersion=0.5.0
+AppVersion=0.6.0
 AppPublisher=Bnickbr
 PrivilegesRequired=lowest
 DefaultDirName={localappdata}\Programs\DropGoblin
@@ -24,24 +24,43 @@ CloseApplications=no
 ; Sempre pergunta o idioma. O do Windows, ou o da instalação anterior, já vem escolhido.
 ShowLanguageDialog=yes
 
-; Os nomes "en" e "pt" são o que o programa lê no Registro.
+; Os nomes "en", "pt" etc. são o que o programa lê no Registro. Se o Windows estiver em
+; outro idioma, vale o primeiro.
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "pt"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
+Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
+Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
+Name: "it"; MessagesFile: "compiler:Languages\Italian.isl"
 
 [Messages]
 en.SelectLanguageLabel=Choose the language for Setup and for DropGoblin:
 pt.SelectLanguageLabel=Escolha o idioma do instalador e do DropGoblin:
+es.SelectLanguageLabel=Elige el idioma del instalador y de DropGoblin:
+fr.SelectLanguageLabel=Choisissez la langue de l'installation et de DropGoblin :
+it.SelectLanguageLabel=Scegli la lingua dell'installazione e di DropGoblin:
 
 [CustomMessages]
 en.Iniciar=Start with Windows (recommended)
 pt.Iniciar=Iniciar com o Windows (recomendado)
+es.Iniciar=Iniciar con Windows (recomendado)
+fr.Iniciar=Démarrer avec Windows (recommandé)
+it.Iniciar=Avvia con Windows (consigliato)
 en.Atalho=Create a desktop shortcut
 pt.Atalho=Criar atalho na área de trabalho
+es.Atalho=Crear un acceso directo en el escritorio
+fr.Atalho=Créer un raccourci sur le bureau
+it.Atalho=Crea un collegamento sul desktop
 en.Abrir=Open now
 pt.Abrir=Abrir agora
+es.Abrir=Abrir ahora
+fr.Abrir=Ouvrir maintenant
+it.Abrir=Apri ora
 en.Apagar=Delete the game history too?
 pt.Apagar=Apagar também o histórico de jogos?
+es.Apagar=¿Borrar también el historial de juegos?
+fr.Apagar=Supprimer aussi l'historique des jeux ?
+it.Apagar=Eliminare anche la cronologia dei giochi?
 
 [Tasks]
 Name: "iniciar"; Description: "{cm:Iniciar}"

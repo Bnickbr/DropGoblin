@@ -1,5 +1,5 @@
 // Tudo que o programa diz. Aqui fica a lista de frases, e cada idioma tem um arquivo com
-// uma linha por frase: textos_pt.blood e textos_en.blood. Se faltar a tradução de alguma,
+// uma linha por frase, como textos_pt.blood. Se faltar a tradução de alguma,
 // o programa não compila.
 //
 // Para somar um idioma: um arquivo novo desses, e os lugares de lingua.blood em que o
@@ -26,7 +26,7 @@ pub enum Frase {
     AteODiaEHora { dia: str, hora: str },
     AteSemHora(str),
     APartirDe(str),
-    De,
+    De(str),
     JaDisponivel,
     SomeHoje,
     SomeAmanha,

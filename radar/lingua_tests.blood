@@ -21,7 +21,6 @@ test "idioma: vale a escolha da instalacao e, sem ela, o idioma do Windows" {
     assert idioma_de("", 0x0416) is .Pt
     assert idioma_de("", 0x0816) is .Pt
     assert idioma_de("", 0x0409) is .En
-    assert idioma_de("", 0x0C0A) is .En
     assert idioma_de("xx", 0x0416) is .Pt
 }
 
