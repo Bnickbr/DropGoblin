@@ -29,8 +29,8 @@ test "gramatica: a frase do mapa serve para um e para varios" {
         let e = estado_vazio()
         let listas: Vec<Vec<Linha>> = [[achado("A", "GOG")], [achado("A", "GOG"), achado("B", "GOG")]]
         for l in listas {
-            assert fala(l, e, false)?.texto == "Dê uma olhada no mapa."
-            provide { LinguaInglesa } { assert fala(l, e, false)?.texto == "Take a look at the map." }
+            assert fala(l, e, false, .None)?.texto == "Dê uma olhada no mapa."
+            provide { LinguaInglesa } { assert fala(l, e, false, .None)?.texto == "Take a look at the map." }
         }
     }
 }
@@ -87,9 +87,9 @@ test "gramatica: em ingles o fim ainda vai acontecer, e a hora leva at" {
     provide { LinguaInglesa, RelogioEm("2026-12-30T17:00:00Z", -3) } {
         let e = estado_vazio()
         let l = linha(.Ate, em("2026-12-31T16:00:00Z").ns)
-        assert fala([l.clone()], e, false)?.texto == "It vanishes tomorrow at 1:00 PM."
+        assert fala([l.clone()], e, false, .None)?.texto == "It vanishes tomorrow at 1:00 PM."
         l.vence = em("2027-01-02T14:00:00Z").ns
-        assert fala([l.clone()], e, false)?.texto == "You can grab it until Jan 2 at 11:00 AM."
+        assert fala([l.clone()], e, false, .None)?.texto == "You can grab it until Jan 2 at 11:00 AM."
     }
 }
 

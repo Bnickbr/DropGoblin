@@ -1,0 +1,57 @@
+// A hora da ronda diária. Sem escolha, ela vem logo depois da troca de jogos da Epic, no
+// mesmo instante no mundo todo. A hora escolhida é a do relógio do PC.
+namespace radar
+
+// Em UTC. A Epic troca de jogo às 16:00 no inverno americano e às 15:00 no verão. Em
+// Brasília, 17:00 em UTC são 14:00.
+const HORA_AUTOMATICA: i64 = 17
+const NS_POR_HORA: i64 = 3_600_000_000_000
+
+@derive(Copy, std.Json)
+priv struct Horario { hora: Option<i64> = .None }
+
+pub fn carregar_hora(pasta: str) -> Option<i64> needs { std.sys.Fs } {
+    let h = try { std.json.decode<Horario>(std.sys.Fs.read_text("$pasta\\schedule.json")?)?.hora } catch {
+        std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => .None,
+    }
+    if h is .Some(n) && n >= 0 && n < 24 { h } else { .None }
+}
+
+pub fn salvar_hora(pasta: str, hora: Option<i64>) needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.make_dir_all(pasta)?
+    std.sys.Fs.write_atomic("$pasta\\schedule.json", std.json.encode(Horario { hora }))?
+}
+
+// A que distância da meia-noite em UTC fica a hora da ronda. É ali que o dia vira.
+pub fn inicio_do_dia(hora: Option<i64>) -> i64 needs { std.sys.Clock } fails { std.sys.IoError } {
+    let .Some(h) = hora else { return inicio_automatico() }
+    h * NS_POR_HORA - std.sys.Clock.zone_offset(std.sys.Clock.wall())? * 1_000_000_000
+}
+
+pub fn inicio_automatico() -> i64 { HORA_AUTOMATICA * NS_POR_HORA }
+
+// Uma ronda por dia. Com o PC desligado na hora, ela acontece quando ele ligar.
+pub fn hora_de_checar(ultima: i64, agora: std.time.Timestamp, inicio: i64) -> bool {
+    if ultima > agora.ns { return true }
+    (agora.ns - inicio) / NS_POR_DIA > (ultima - inicio) / NS_POR_DIA
+}
+
+// A próxima virada que ainda não foi cumprida.
+pub fn proxima_checagem(ultima: i64, agora: std.time.Timestamp, inicio: i64) -> std.time.Timestamp {
+    if hora_de_checar(ultima, agora, inicio) { return agora }
+    std.time.Timestamp { ns: ((agora.ns - inicio) / NS_POR_DIA + 1) * NS_POR_DIA + inicio }
+}
+
+pub fn hora_da_ronda(h: Option<i64>) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
+    let hoje = std.sys.Clock.wall().ns / NS_POR_DIA * NS_POR_DIA
+    hora(std.time.local(std.time.Timestamp { ns: hoje + inicio_do_dia(h)? })?)
+}
+
+priv fn farejo_de_novo(ultima: i64, hora: Option<i64>) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
+    dizer(.FarejoDeNovo(perto(proxima_checagem(ultima, std.sys.Clock.wall(), inicio_do_dia(hora)?))?))
+}
+
+// A resposta do goblin a quem acaba de escolher a hora.
+pub fn combinado(ultima: i64, hora: Option<i64>) -> Fala needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
+    Fala { titulo: dizer(.Combinado), texto: farejo_de_novo(ultima, hora)? }
+}

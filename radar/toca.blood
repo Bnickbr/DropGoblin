@@ -90,8 +90,8 @@ priv fn perto(quando: std.time.Timestamp) -> str needs { Lingua, std.sys.Clock }
     dizer(.DiaEHora { dia, hora: hora(q) })
 }
 
-// O que o goblin diz no balão. "linhas" é a lista de agora.
-pub fn fala(linhas: Vec<Linha>, e: Estado, verificando: bool) -> Fala needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
+// O que o goblin diz no balão. "linhas" é a lista de agora, e "hora", a da ronda diária.
+pub fn fala(linhas: Vec<Linha>, e: Estado, verificando: bool, hora: Option<i64>) -> Fala needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
     if verificando {
         return Fala { titulo: dizer(.Farejando), texto: dizer(.UmInstante) }
     }
@@ -113,8 +113,7 @@ pub fn fala(linhas: Vec<Linha>, e: Estado, verificando: bool) -> Fala needs { Li
     if !linhas.is_empty() {
         return Fala { titulo: dizer(.JaOlhouALuna), texto: dizer(.EOLembreteDoPrime) }
     }
-    let proxima = perto(proxima_checagem(e.ultima, std.sys.Clock.wall()))?
-    Fala { titulo: dizer(.NadaPorAqui), texto: dizer(.FarejoDeNovo(proxima)) }
+    Fala { titulo: dizer(.NadaPorAqui), texto: farejo_de_novo(e.ultima, hora)? }
 }
 
 priv fn sobre_o_primeiro(l: Linha, quantos: u64) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
@@ -124,13 +123,6 @@ priv fn sobre_o_primeiro(l: Linha, quantos: u64) -> str needs { Lingua, std.sys.
         return if quantos == 1 { dizer(.EleSome(p)) } else { dizer(.OPrimeiroSome(p)) }
     }
     if quantos == 1 { dizer(.DaParaPegar(p)) } else { dizer(.OPrimeiroVai(p)) }
-}
-
-// A próxima troca de dia da checagem que ainda não foi cumprida.
-pub fn proxima_checagem(ultima: i64, agora: std.time.Timestamp) -> std.time.Timestamp {
-    if hora_de_checar(ultima, agora) { return agora }
-    let deslocamento = HORA_DA_CHECAGEM * 3_600_000_000_000
-    std.time.Timestamp { ns: ((agora.ns - deslocamento) / NS_POR_DIA + 1) * NS_POR_DIA + deslocamento }
 }
 
 pub fn ronda(e: Estado) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
@@ -276,6 +268,6 @@ pub fn lugar_do_iniciar() -> Lugar { Lugar { x: 20, y: 576, l: 220, a: 24 } }
 
 pub fn lugar_da_ronda() -> Lugar { Lugar { x: 46, y: 599, l: 234, a: 17 } }
 
-pub fn lugar_das_lojas() -> Lugar { Lugar { x: 284, y: 575, l: 104, a: 41 } }
+pub fn lugar_dos_ajustes() -> Lugar { Lugar { x: 284, y: 575, l: 104, a: 41 } }
 
 pub fn lugar_do_farejar() -> Lugar { Lugar { x: 388, y: 575, l: 154, a: 41 } }

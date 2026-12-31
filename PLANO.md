@@ -495,6 +495,17 @@ Pronto em 31/12/2026, na versão 0.9.0. São 166 testes sem acesso às lojas, to
 - **Conferido no programa de verdade:** a janela, a notificação e a falta de repetição. O som não foi medido.
 - **Limite:** se o PC ficar desligado no último dia inteiro, não há aviso.
 
+## Hora da ronda diária: resultado
+
+Pronto em 31/12/2026, na versão 0.10.0. São 171 testes sem acesso às lojas, todos passando.
+
+- **Onde fica:** o botão "Lojas" virou **Ajustes**. O menu tem as lojas e, embaixo, a ronda diária, com as 24 horas do dia e o modo automático. A escolha fica em `schedule.json`.
+- **Automático é o padrão:** 17:00 em UTC, 14:00 em Brasília, depois da troca de jogos da Epic.
+- **A hora escolhida é a do relógio do PC.** Se ela for antes da troca, os jogos novos da Epic só aparecem na ronda do dia seguinte.
+- **PC desligado na hora marcada:** a ronda acontece quando ele liga, uma vez só. Já era assim, e vale para qualquer hora.
+- **Hora escolhida que já passou:** se a ronda de hoje, contada pela nova hora, ainda não foi feita, ela começa logo.
+- **Conferido no programa de verdade:** a escolha pelo menu, a ronda atrasada ao abrir e a espera quando ela já foi feita. Não foi conferido reiniciando o PC.
+
 ## Projetos de referência
 
 | | [spin311/epic-free-games-claim](https://github.com/spin311/epic-free-games-claim) | [vogler/free-games-claimer](https://github.com/vogler/free-games-claimer) |

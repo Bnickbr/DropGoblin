@@ -3,9 +3,6 @@
 // janela: assim os dois podem trabalhar ao mesmo tempo sem apagar nada um do outro.
 namespace radar
 
-// Em UTC, para valer no mundo todo. A Epic troca de jogo às 16:00 no inverno americano e
-// às 15:00 no verão. Em Brasília, 17:00 em UTC são 14:00.
-const HORA_DA_CHECAGEM: i64 = 17
 const TENTATIVAS_ATE_AVISAR: u64 = 3
 const MAIOR_HISTORICO: u64 = 500
 const CABEM_NO_AVISO: u64 = 4
@@ -233,14 +230,6 @@ priv fn nomes_dos_jogos(linhas: Vec<Linha>) -> Vec<str> needs { Lingua } {
     for i in 0..citados { partes.push("${linhas[i].titulo} (${linhas[i].loja})") }
     if citados < linhas.len() { partes.push(dizer(.MaisJogos(linhas.len() - citados))) }
     partes
-}
-
-// Uma checagem por dia, depois da troca da Epic. Com o PC desligado nessa hora, ela
-// acontece quando ele ligar.
-pub fn hora_de_checar(ultima: i64, agora: std.time.Timestamp) -> bool {
-    if ultima > agora.ns { return true }
-    let deslocamento = HORA_DA_CHECAGEM * 3_600_000_000_000
-    (agora.ns - deslocamento) / NS_POR_DIA > (ultima - deslocamento) / NS_POR_DIA
 }
 
 pub fn estado_vazio() -> Estado {

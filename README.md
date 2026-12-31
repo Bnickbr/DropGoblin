@@ -29,7 +29,8 @@ It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new
 | Claim a game | Click **Grab it** next to the game. You claim it on the store page, with your own account |
 | See older finds again | Click a line under **Past finds** to open its page |
 | Check right away | Click **Sniff now** |
-| Choose the stores | Click **Stores** and tick only the ones you use. It is also in the icon's right-click menu |
+| Choose the stores | Click **Settings** and tick only the ones you use. It is also in the icon's right-click menu |
+| Choose the time of the daily hunt | Click **Settings**, then **Daily hunt** |
 | Put the window away | Close it with the X. The app stays next to the clock |
 | Quit | Right-click the icon, then **Exit** |
 | Turn automatic start on or off | Use **Start with Windows** in the window |
@@ -47,7 +48,7 @@ It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new
 
 **Want it silent?** Open the Windows volume mixer while the sound is playing and mute DropGoblin.
 
-**When it checks:** once a day, after 17:00 UTC. Epic changes its games shortly before that. If the PC was off, it checks when you turn it on. If a store does not answer, it tries again every 15 minutes and tells you after the third failure in a row.
+**When it checks:** once a day. In automatic mode this is 17:00 UTC, because Epic changes its games shortly before that. In **Settings** you can pick another time, on your PC clock. If it is before the change, new Epic games only show up on the next day's hunt. If the PC is off at the chosen time, it checks when you turn it on. If a store does not answer, it tries again every 15 minutes and tells you after the third failure in a row.
 
 **Keyboard:** Tab moves between buttons. The arrow keys, Page Up, Page Down, Home and End move through the lists. Enter or Space presses the button.
 

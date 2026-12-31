@@ -29,7 +29,8 @@ Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma l
 | Resgatar | Clique em **Pegar**, ao lado do jogo. O resgate é na página da loja, com a sua conta |
 | Rever um jogo antigo | Clique em uma linha de **Já farejados** para abrir a página |
 | Verificar na hora | Clique em **Farejar agora** |
-| Escolher as lojas | Clique em **Lojas** e marque só as que você usa. Também está no menu do botão direito no ícone |
+| Escolher as lojas | Clique em **Ajustes** e marque só as que você usa. Também está no menu do botão direito no ícone |
+| Escolher a hora da ronda diária | Clique em **Ajustes** e depois em **Ronda diária** |
 | Guardar a janela | Feche no X. O programa continua perto do relógio |
 | Encerrar de vez | Clique com o botão direito no ícone e depois em **Sair** |
 | Ligar ou desligar o início automático | Marque ou desmarque **Iniciar com o Windows** na janela |
@@ -47,7 +48,7 @@ Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma l
 
 **Quer tirar o som?** Abra o misturador de volume do Windows enquanto o som toca e silencie o DropGoblin.
 
-**Quando ele verifica:** uma vez por dia, depois das 14:00 de Brasília (17:00 UTC). A Epic troca os jogos pouco antes. Se o PC estiver desligado nessa hora, o programa verifica quando você ligar. Se uma loja não responde, tenta de novo a cada 15 minutos e avisa na terceira falha seguida.
+**Quando ele verifica:** uma vez por dia. No modo automático, às 14:00 de Brasília (17:00 UTC), porque a Epic troca os jogos pouco antes. Em **Ajustes** você escolhe outra hora, pelo relógio do PC. Se ela for antes da troca, os jogos novos da Epic só aparecem na ronda do dia seguinte. Se o PC estiver desligado na hora marcada, o programa verifica quando você ligar. Se uma loja não responde, tenta de novo a cada 15 minutos e avisa na terceira falha seguida.
 
 **Teclado:** Tab passa de um botão a outro. As setas, Page Up, Page Down, Home e End andam pelas listas. Enter ou espaço aperta o botão.
 

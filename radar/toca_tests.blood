@@ -74,11 +74,11 @@ test "toca: em ingles" {
         let e = estado_vazio()
         e.ultima = em(NOITE_30).ns
         e.ultima_tentativa = e.ultima
-        let f = fala([achado_em("Crab", "Epic", "2026-12-31T16:00:00Z"), linha(.SemPrazo, 0)], e, false)?
+        let f = fala([achado_em("Crab", "Epic", "2026-12-31T16:00:00Z"), linha(.SemPrazo, 0)], e, false, .None)?
         assert f.titulo == "I sniffed out 2 treasures!"
         assert f.texto == "The first one vanishes tomorrow at 1:00 PM."
         assert ronda(e)? == "Last hunt: today at 9:42 PM"
-        assert fala([], e, false)?.texto == "I'll sniff again tomorrow at 2:00 PM."
+        assert fala([], e, false, .None)?.texto == "I'll sniff again tomorrow at 2:00 PM."
     }
 }
 
@@ -89,17 +89,17 @@ test "toca: a fala do goblin conta quantos sao e qual tem pressa" {
         e.ultima_tentativa = e.ultima
         let perto = achado_em("A", "Epic", "2026-12-31T16:00:00Z")
         let longe = achado_em("B", "GOG", "2027-01-02T14:00:00Z")
-        let dois = fala([longe.clone(), perto.clone()], e, false)?
+        let dois = fala([longe.clone(), perto.clone()], e, false, .None)?
         assert dois.titulo == "Farejei 2 tesouros!"
         assert dois.texto == "O primeiro some amanhã às 13:00."
-        let um = fala([longe.clone(), lembrete_da_luna()], e, false)?
+        let um = fala([longe.clone(), lembrete_da_luna()], e, false, .None)?
         assert um.titulo == "Farejei 1 tesouro!"
         assert um.texto == "Dá para pegar até 02/01 às 11:00."
-        assert fala([longe.clone(), longe.clone()], e, false)?.texto == "O primeiro vai até 02/01 às 11:00."
-        assert fala([linha(.SemPrazo, 0)], e, false)?.texto == "Dê uma olhada no mapa."
-        assert fala([lembrete_da_luna()], e, false)?.titulo == "Já olhou a Luna?"
-        assert fala([perto.clone()], e, true)?.titulo == "Farejando..."
-        let nada = fala([], e, false)?
+        assert fala([longe.clone(), longe.clone()], e, false, .None)?.texto == "O primeiro vai até 02/01 às 11:00."
+        assert fala([linha(.SemPrazo, 0)], e, false, .None)?.texto == "Dê uma olhada no mapa."
+        assert fala([lembrete_da_luna()], e, false, .None)?.titulo == "Já olhou a Luna?"
+        assert fala([perto.clone()], e, true, .None)?.titulo == "Farejando..."
+        let nada = fala([], e, false, .None)?
         assert nada.titulo == "Nada por aqui agora..."
         assert nada.texto == "Farejo de novo amanhã às 14:00."
     }
@@ -110,10 +110,10 @@ test "toca: falha de loja aparece na fala, com ou sem jogo" {
         let e = estado_vazio()
         e.ultima_tentativa = em(NOITE_30).ns
         e.problemas = ["Epic", "Adrenaline"]
-        let f = fala([], e, false)?
+        let f = fala([], e, false, .None)?
         assert f.titulo == "Não farejei tudo..."
         assert f.texto == "Tive problema aqui: Epic, Adrenaline."
-        let g = fala([linha(.SemPrazo, 0)], e, false)?
+        let g = fala([linha(.SemPrazo, 0)], e, false, .None)?
         assert g.titulo == "Farejei 1 tesouro!"
         assert g.texto == "Tive problema aqui: Epic, Adrenaline."
     }
@@ -122,7 +122,7 @@ test "toca: falha de loja aparece na fala, com ou sem jogo" {
 test "toca: antes da primeira checagem o goblin nao inventa" {
     provide { LinguaPortuguesa, RelogioEm(NOITE_30, -3) } {
         let e = estado_vazio()
-        assert fala([], e, false)?.titulo == "Ainda não farejei nada."
+        assert fala([], e, false, .None)?.titulo == "Ainda não farejei nada."
         assert ronda(e)? == ""
         e.ultima_tentativa = em("2026-12-29T17:00:00Z").ns
         assert ronda(e)? == "Última ronda: ontem às 14:00"
@@ -195,10 +195,10 @@ test "toca: tudo cabe na janela e nada fica por cima de nada" {
     for i in 1..mapa.len() { assert mapa[i].y >= fundo_de(mapa[i - 1]) }
     for i in 1..achados.len() { assert achados[i].y >= fundo_de(achados[i - 1]) }
     // Os três da barra de baixo não se encostam.
-    assert lugar_do_iniciar().x + lugar_do_iniciar().l <= lugar_das_lojas().x
-    assert lugar_da_ronda().x + lugar_da_ronda().l <= lugar_das_lojas().x
-    assert lugar_das_lojas().x + lugar_das_lojas().l <= lugar_do_farejar().x
-    for l in [lugar_do_farejar(), lugar_das_lojas(), lugar_do_iniciar(), lugar_da_ronda()] {
+    assert lugar_do_iniciar().x + lugar_do_iniciar().l <= lugar_dos_ajustes().x
+    assert lugar_da_ronda().x + lugar_da_ronda().l <= lugar_dos_ajustes().x
+    assert lugar_dos_ajustes().x + lugar_dos_ajustes().l <= lugar_do_farejar().x
+    for l in [lugar_do_farejar(), lugar_dos_ajustes(), lugar_do_iniciar(), lugar_da_ronda()] {
         assert l.y >= PRANCHA.y + PRANCHA.a && fundo_de(l) <= ALTURA && l.x + l.l <= LARGURA
     }
 }

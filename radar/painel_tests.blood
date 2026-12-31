@@ -143,7 +143,7 @@ test "painel: oferta vencida some da janela" {
     assert so_validas([linha(.SemPrazo, 0)], std.time.Timestamp { ns: 100 }).len() == 1
 }
 
-fn deve(ultima: str, agora: str) -> bool { hora_de_checar(em(ultima).ns, em(agora)) }
+fn deve(ultima: str, agora: str) -> bool { hora_de_checar(em(ultima).ns, em(agora), 17 * 3_600_000_000_000) }
 
 test "painel: uma checagem por dia, depois da troca da Epic, ou ao ligar o PC" {
     // 17:00 em UTC são 14:00 em Brasília, e é o mesmo instante em qualquer país.
@@ -173,7 +173,7 @@ test "painel: o estado gravado serve para os dois idiomas" {
         let _ = checou(DIA_30)?
         provide { LinguaInglesa } {
             let e = estado()
-            assert fala([], e, false)?.texto.ends_with(" here: Epic.")
+            assert fala([], e, false, .None)?.texto.ends_with(" here: Epic.")
             assert texto_do_quando(e.historico[0])? == "Dec 30, 2026"
             for l in e.agora { assert !texto_do_quando(l)?.contains("até") }
         }

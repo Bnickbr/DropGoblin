@@ -232,6 +232,33 @@ try {
     Fechar $p; $p = $null
     Remove-Item "$dados\stores.json"
 
+    # Escolhe 00:00: em Ajustes, o último item; na lista de horas, o segundo.
+    Gravar @() $agora
+    $p = Abrir ''
+    [void](Esperar { [J]::Visivel -and [J]::Situacao } 10)
+    [J]::Apertar(110); [void](Esperar { [J]::MenuAberto } 3); [J]::Tecla(0x26); [J]::Tecla(0x0D); Start-Sleep -Milliseconds 300
+    $horas = [J]::MenuAberto
+    if ($Fotos) { Start-Sleep -Milliseconds 300; [J]::FotoDaTela("$album\menu-horas.png") }
+    [J]::Tecla(0x28); [J]::Tecla(0x28); [J]::Tecla(0x0D)
+    $gravou = Esperar { (Test-Path "$dados\schedule.json") -and ([IO.File]::ReadAllText("$dados\schedule.json") | ConvertFrom-Json).hora -eq 0 } 3
+    [void](Esperar { [J]::Situacao -match '00:00' } 2)
+    if ($Fotos) { [J]::Foto("$album\hora-escolhida.png") }
+    Conferir 'escolha da hora' ($horas -and $gravou -and [J]::Situacao -match '00:00') "- $([J]::Situacao)"
+    Fechar $p
+
+    # A hora desta ronda acabou de passar. Só busca se a última foi antes dela.
+    [IO.File]::WriteAllText("$dados\schedule.json", "{`"hora`":$((Get-Date).Hour)}")
+    foreach ($caso in @(@('PC ligado depois da hora confere', 26, $true), @('com a ronda de hoje feita, espera', 0, $false))) {
+        $antes = [long]($agora - $caso[1] * $hora)
+        Gravar @() $antes
+        $p = Abrir '--minute 200'
+        $buscou = Esperar { $e = Ler; $e -and $e.ultima_tentativa -gt $antes } $(if ($caso[2]) { 30 } else { 2 })
+        Conferir $caso[0] ($buscou -eq $caso[2])
+        Fechar $p
+    }
+    $p = $null
+    Remove-Item "$dados\schedule.json"
+
     if ($Fotos) {
         function Jogo($Titulo, $Loja, $Quando, $Horas, $Tipo = 'Jogo') { @{ titulo = $Titulo; loja = $Loja; tipo = $Tipo; quando = $Quando; link = 'ftp://exemplo'; vence = $(if ($Horas) { [long]($agora + $Horas * $hora) } else { 0 }) } }
         $vistos = (Jogo 'Avisado' 'Epic' @{ Avisado = @{ '0' = '2026-12-05' } } 0), (Jogo '' 'Luna' @{ ListaAvisada = @{ '0' = '2026-11-09' } } 0 $null), (Jogo 'Outro (DLC)' 'Steam' @{ Avisado = @{ '0' = '2025-01-31' } } 0)

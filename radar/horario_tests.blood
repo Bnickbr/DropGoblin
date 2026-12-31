@@ -1,0 +1,66 @@
+// A hora da ronda diária. Nos testes, Brasília está três horas atrás do UTC.
+namespace radar
+
+fn pede_ronda(ultima: str, agora: str, hora: Option<i64>) -> bool fails { std.sys.IoError } {
+    provide { RelogioEm(agora, -3) } { hora_de_checar(em(ultima).ns, em(agora), inicio_do_dia(hora)?) }
+}
+
+test "horario: sem escolha, 17:00 em UTC, igual no mundo todo" {
+    assert !pede_ronda("2026-12-30T17:00:00Z", "2026-12-31T16:59:00Z", .None)?
+    assert pede_ronda("2026-12-30T17:00:00Z", "2026-12-31T17:00:00Z", .None)?
+}
+
+test "horario: a hora escolhida e a do relogio do PC" {
+    // 09:00 em Brasília são 12:00 em UTC.
+    assert !pede_ronda("2026-12-30T12:00:00Z", "2026-12-31T11:59:00Z", .Some(9))?
+    assert pede_ronda("2026-12-30T12:00:00Z", "2026-12-31T12:00:00Z", .Some(9))?
+    // 23:00 em Brasília já é o dia seguinte em UTC.
+    assert !pede_ronda("2026-12-31T02:00:00Z", "2027-01-01T01:59:00Z", .Some(23))?
+    assert pede_ronda("2026-12-31T02:00:00Z", "2027-01-01T02:00:00Z", .Some(23))?
+    assert pede_ronda("2026-12-31T02:59:00Z", "2026-12-31T03:00:00Z", .Some(0))?
+}
+
+test "horario: PC ligado depois da hora faz a ronda que faltou, uma vez so" {
+    // Última ronda ontem às 09:00; o PC ligou hoje às 20:00.
+    assert pede_ronda("2026-12-30T12:00:00Z", "2026-12-31T23:00:00Z", .Some(9))?
+    assert !pede_ronda("2026-12-31T23:01:00Z", "2026-12-31T23:30:00Z", .Some(9))?
+    // Uma semana desligado também pede uma ronda.
+    assert pede_ronda("2026-12-24T12:00:00Z", "2026-12-31T13:00:00Z", .Some(9))?
+    // Ligou antes da hora, com a de ontem feita: espera.
+    assert !pede_ronda("2026-12-30T12:00:00Z", "2026-12-31T10:00:00Z", .Some(9))?
+}
+
+test "horario: a escolha fica gravada, e valor estranho vira automatico" {
+    provide { std.sys.MemFs } {
+        assert carregar_hora(PASTA).is_none()
+        salvar_hora(PASTA, .Some(9))?
+        assert carregar_hora(PASTA) is .Some(9)
+        salvar_hora(PASTA, .None)?
+        assert carregar_hora(PASTA).is_none()
+        for ruim in ["{\"hora\":24}", "{\"hora\":-1}", "{estragado"] {
+            std.sys.write_text("$PASTA\\schedule.json", ruim)?
+            assert carregar_hora(PASTA).is_none()
+        }
+    }
+}
+
+test "horario: o goblin confirma quando e a proxima ronda" {
+    provide { RelogioEm("2026-12-31T17:30:00Z", -3) } {
+        let e = estado_vazio()
+        e.ultima = em("2026-12-31T17:00:00Z").ns
+        provide { LinguaPortuguesa } {
+            assert combinado(e.ultima, .Some(20))?.titulo == "Combinado!"
+            assert combinado(e.ultima, .Some(20))?.texto == "Farejo de novo hoje às 20:00."
+            assert combinado(e.ultima, .Some(9))?.texto == "Farejo de novo amanhã às 09:00."
+            assert combinado(e.ultima, .None)?.texto == "Farejo de novo amanhã às 14:00."
+            assert dizer(.RondaDiaria(hora_da_ronda(.None)?)) == "Ronda diária: 14:00…"
+            assert dizer(.RondaDiaria(hora_da_ronda(.Some(9))?)) == "Ronda diária: 09:00…"
+        }
+        provide { LinguaInglesa } { assert dizer(.RondaDiaria(hora_da_ronda(.Some(21))?)) == "Daily hunt: 9:00 PM…" }
+        provide { LinguaFrancesa } { assert dizer(.RondaDiaria(hora_da_ronda(.Some(9))?)) == "Ronde quotidienne\u{A0}: 9h00…" }
+        provide { LinguaPortuguesa } {
+            e.ultima_tentativa = e.ultima
+            assert fala([], e, false, .Some(20))?.texto == "Farejo de novo hoje às 20:00."
+        }
+    }
+}
