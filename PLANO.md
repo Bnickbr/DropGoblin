@@ -128,7 +128,7 @@ As etapas 1 a 7 devem ter testes com respostas gravadas, sem internet. Se uma lo
 - **PC desligado, Linux:** `systemd timer` com [`Persistent=true`](https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html). O cron comum não recupera execuções perdidas.
 - **Aviso:** começar com uma caixa de mensagem do Windows chamada por FFI. A notificação de canto pode vir depois. Este ponto precisa de teste.
 - **TLS:** `tls.awslc`. O radar não envia senha nem cookie.
-- **Versão:** fixar a v0.0.28 e atualizar só por escolha.
+- **Versão:** fixar a v0.0.29 e atualizar só por escolha.
 - **Telegram:** o token do bot fica fora do repositório.
 
 ## Etapa 0: resultado

@@ -231,16 +231,16 @@ Esta parte é só para quem quer mexer no código. Você precisa do Windows 10 o
 winget install --id LLVM.LLVM --exact
 ```
 
-**2. Baixe o instalador do Blood 0.0.28:**
+**2. Baixe o instalador do Blood 0.0.29:**
 
 ```powershell
-Invoke-WebRequest https://raw.githubusercontent.com/anomalyco/blood/v0.0.28/tools/install/install.ps1 -OutFile install-blood.ps1
+Invoke-WebRequest https://raw.githubusercontent.com/anomalyco/blood/v0.0.29/tools/install/install.ps1 -OutFile install-blood.ps1
 ```
 
 **3. Leia o arquivo e depois execute:**
 
 ```powershell
-powershell -ExecutionPolicy RemoteSigned -File .\install-blood.ps1 -Version 0.0.28
+powershell -ExecutionPolicy RemoteSigned -File .\install-blood.ps1 -Version 0.0.29
 ```
 
 **4. Abra um PowerShell novo na pasta do projeto.**

@@ -231,16 +231,16 @@ This part is only for people who want to change the code. You need 64-bit Window
 winget install --id LLVM.LLVM --exact
 ```
 
-**2. Download the Blood 0.0.28 installer:**
+**2. Download the Blood 0.0.29 installer:**
 
 ```powershell
-Invoke-WebRequest https://raw.githubusercontent.com/anomalyco/blood/v0.0.28/tools/install/install.ps1 -OutFile install-blood.ps1
+Invoke-WebRequest https://raw.githubusercontent.com/anomalyco/blood/v0.0.29/tools/install/install.ps1 -OutFile install-blood.ps1
 ```
 
 **3. Read the file, then run it:**
 
 ```powershell
-powershell -ExecutionPolicy RemoteSigned -File .\install-blood.ps1 -Version 0.0.28
+powershell -ExecutionPolicy RemoteSigned -File .\install-blood.ps1 -Version 0.0.29
 ```
 
 **4. Open a new PowerShell window in the project folder.**

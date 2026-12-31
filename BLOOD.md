@@ -1,6 +1,6 @@
 # Blood: o que é, para que serve e onde ainda falha
 
-Pesquisa feita em 30/12/2026, com base na documentação da versão **v0.0.28**, publicada no mesmo dia.
+Pesquisa feita em 30/12/2026, com base na documentação da versão **v0.0.28**, publicada no mesmo dia. Em 31/12/2026 o projeto passou para a [v0.0.29](https://github.com/anomalyco/blood/releases/tag/v0.0.29), sem mudar nenhuma linha do código.
 O texto resume o que as fontes dizem. O que foi testado neste PC está indicado.
 
 ## Em poucas palavras
@@ -83,7 +83,7 @@ O que é preciso e o que há neste PC:
 | Visual Studio Build Tools com C++ | Instalado (MSVC 14.44) |
 | SDK do Windows | Instalado (10.0.26100) |
 | Clang 16+ e `lld-link` | Instalado (LLVM 23.1.7) |
-| Blood | Instalado (0.0.28) |
+| Blood | Instalado (0.0.29, desde 31/12/2026) |
 
 ### Problemas conhecidos que podem nos atingir
 
