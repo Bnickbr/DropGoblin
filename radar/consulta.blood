@@ -12,32 +12,51 @@ pub fn texto_da_falha(f: Falha) -> str needs { Lingua } { dizer(.ComRotulo { nom
 
 pub struct Consulta { pub promocoes: Promocoes, pub falhas: Vec<Falha> }
 
-pub fn consultar_tudo(agora: std.time.Timestamp) -> Consulta needs { http.Client, Lingua } {
+pub fn consultar_tudo(agora: std.time.Timestamp, lojas: Lojas) -> Consulta needs { http.Client, Lingua } {
     let falhas: Vec<Falha> = []
-    let p = try { consultar_epic(agora)? } catch {
-        FalhaConsulta { motivo } => {
-            falhas.push(Falha { fonte: "Epic", motivo })
-            Promocoes { agora: [], em_breve: [], nao_confirmadas: [] }
-        },
+    let p = Promocoes { agora: [], em_breve: [], nao_confirmadas: [] }
+    if lojas.epic {
+        try { p = consultar_epic(agora)? } catch { FalhaConsulta { motivo } => falhas.push(Falha { fonte: "Epic", motivo }) }
     }
-    let steam = try { consultar_steam(agora)? } catch {
-        FalhaConsulta { motivo } => { falhas.push(Falha { fonte: "Steam", motivo }); [] },
+    let steam: Vec<Oferta> = if !lojas.steam { [] } else {
+        try { consultar_steam(agora)? } catch {
+            FalhaConsulta { motivo } => { falhas.push(Falha { fonte: "Steam", motivo }); [] },
+        }
     }
     for o in move steam { p.agora.push(move o) }
-    let gog = try { consultar_gog(agora)? } catch {
-        FalhaConsulta { motivo } => { falhas.push(Falha { fonte: "GOG", motivo }); [] },
+    let gog: Vec<Oferta> = if !lojas.gog { [] } else {
+        try { consultar_gog(agora)? } catch {
+            FalhaConsulta { motivo } => { falhas.push(Falha { fonte: "GOG", motivo }); [] },
+        }
     }
     for o in move gog { p.agora.push(move o) }
-    let noticias = try { consultar_gamerpower(agora)? } catch {
+    let ubisoft: Vec<Oferta> = if !lojas.ubisoft { [] } else {
+        try { consultar_ubisoft(agora)? } catch {
+            FalhaConsulta { motivo } => { falhas.push(Falha { fonte: "Ubisoft", motivo }); [] },
+        }
+    }
+    for o in move ubisoft { p.agora.push(move o) }
+    let noticias = try { consultar_gamerpower(agora, lojas)? } catch {
         FalhaConsulta { motivo } => { falhas.push(Falha { fonte: "GamerPower", motivo }); [] },
     }
-    p.nao_confirmadas = sem_confirmacao(move noticias, p.agora)
+    let itch = consultar_itch(move noticias, agora)
+    if itch.falha is .Some(motivo) { falhas.push(Falha { fonte: "itch.io", motivo: motivo.clone() }) }
+    p.nao_confirmadas = sem_confirmacao(itch.resto.clone(), p.agora)
+    for o in itch.confirmadas { p.agora.push(o.clone()) }
     Consulta { promocoes: move p, falhas: move falhas }
 }
 
 pub fn baixar(url: str) -> http.ClientResponse needs { http.Client } fails { FalhaConsulta } {
+    try { pedir(url)?.filter_status_ok()? } catch {
+        FalhaConsulta { motivo } => fail FalhaConsulta { motivo },
+        e => fail FalhaConsulta { motivo: .ConsultaFalhou(e.describe()) },
+    }
+}
+
+// Aceita qualquer resposta, até "não existe" e "mudou de endereço".
+pub fn pedir(url: str) -> http.ClientResponse needs { http.Client } fails { FalhaConsulta } {
     let req = http.ClientRequest.get(url).with_timeout(http.ClientTimeout { total_ms: 20_000 })
-    try { http.Client.execute(req)?.filter_status_ok()? } catch {
+    try { http.Client.execute(req)? } catch {
         e => fail FalhaConsulta { motivo: .ConsultaFalhou(e.describe()) },
     }
 }

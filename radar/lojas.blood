@@ -1,0 +1,103 @@
+// As lojas que você marcou. A escolha fica em stores.json, gravado só pela janela.
+namespace radar
+
+@derive(Copy)
+pub enum Loja { Epic, Gog, Steam, Luna, Ubisoft, Itch }
+
+pub const TODAS_AS_LOJAS: [Loja; 6] = [.Epic, .Gog, .Steam, .Luna, .Ubisoft, .Itch]
+
+// O que faltar no arquivo vale o que está aqui. A itch.io começa desmarcada: são muitos
+// jogos pequenos, quase todo dia.
+@derive(Copy, std.Json)
+pub struct Lojas {
+    pub epic: bool = true,
+    pub gog: bool = true,
+    pub steam: bool = true,
+    pub luna: bool = true,
+    pub ubisoft: bool = true,
+    pub itch: bool = false,
+}
+
+// Como cada uma aparece na lista de escolha.
+pub fn nome_da_loja(l: Loja) -> str {
+    match l {
+        .Epic => "Epic Games",
+        .Gog => "GOG",
+        .Steam => "Steam",
+        .Luna => "Prime Gaming (Luna)",
+        .Ubisoft => "Ubisoft",
+        .Itch => "itch.io",
+    }
+}
+
+// Os nomes gravados em cada jogo e em cada falha.
+priv fn loja_da_fonte(fonte: str) -> Option<Loja> {
+    match fonte {
+        "Epic" => .Some(.Epic),
+        "GOG" => .Some(.Gog),
+        "Steam" => .Some(.Steam),
+        "Luna" | "Adrenaline" => .Some(.Luna),
+        "Ubisoft" => .Some(.Ubisoft),
+        "itch.io" => .Some(.Itch),
+        _ => .None,
+    }
+}
+
+pub fn usa(l: Lojas, loja: Loja) -> bool {
+    match loja {
+        .Epic => l.epic,
+        .Gog => l.gog,
+        .Steam => l.steam,
+        .Luna => l.luna,
+        .Ubisoft => l.ubisoft,
+        .Itch => l.itch,
+    }
+}
+
+pub fn usa_a_fonte(l: Lojas, fonte: str) -> bool {
+    let .Some(loja) = loja_da_fonte(fonte) else { return true }
+    usa(l, loja)
+}
+
+pub fn alguma_loja(l: Lojas) -> bool {
+    for loja in TODAS_AS_LOJAS { if usa(l, loja) { return true } }
+    false
+}
+
+// Marcar uma loja pede uma busca nova. Desmarcar só esconde o que é dela.
+pub fn tem_loja_nova(antes: Lojas, depois: Lojas) -> bool {
+    for loja in TODAS_AS_LOJAS { if usa(depois, loja) && !usa(antes, loja) { return true } }
+    false
+}
+
+pub fn trocar_loja(mut l: Lojas, loja: Loja) {
+    match loja {
+        .Epic => { l.epic = !l.epic },
+        .Gog => { l.gog = !l.gog },
+        .Steam => { l.steam = !l.steam },
+        .Luna => { l.luna = !l.luna },
+        .Ubisoft => { l.ubisoft = !l.ubisoft },
+        .Itch => { l.itch = !l.itch },
+    }
+}
+
+pub fn carregar_lojas(pasta: str) -> Lojas needs { std.sys.Fs } {
+    try { std.json.decode<Lojas>(std.sys.Fs.read_text("$pasta\\stores.json")?)? } catch {
+        std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => Lojas {},
+    }
+}
+
+pub fn salvar_lojas(pasta: str, l: Lojas) needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.make_dir_all(pasta)?
+    std.sys.Fs.write_atomic("$pasta\\stores.json", std.json.encode(l))?
+}
+
+// O histórico fica inteiro: ele conta o que já aconteceu.
+pub fn so_da_escolha(e: Estado, l: Lojas) -> Estado {
+    let r = e.clone()
+    r.agora.retain({ x => usa_a_fonte(l, x.loja) })
+    r.problemas.retain({ fonte => usa_a_fonte(l, fonte) })
+    r
+}
+
+pub fn sem_lojas() -> Fala needs { Lingua } { Fala { titulo: dizer(.NenhumaLoja), texto: dizer(.CliqueEmLojas) } }

@@ -10,6 +10,7 @@ fn lojas_no_ar(epic: u16) needs { http.ClientStubCtrl } {
     http.ClientStubCtrl.on_get("/IStoreBrowseService/GetItems/v1/", 200, ITENS)
     http.ClientStubCtrl.on_get("/v1/pages/2f", 200, PAGINA_GOG.replace("GIVEAWAY_SECTION", "X"))
     http.ClientStubCtrl.on_get("/api/filter", 200, NOTICIAS)
+    http.ClientStubCtrl.on_get("/en-us/games/free", 200, UBISOFT)
     http.ClientStubCtrl.on_get("/feed/", 200, "<rss><channel><item><title>Outra</title></item></channel></rss>")
 }
 
@@ -253,5 +254,19 @@ test "painel: o arquivo gravado guarda so o nome do que falhou, sem texto de nen
         let gravado = std.sys.Fs.read_text("$PASTA\\state.json")?
         assert gravado.contains("\"problemas\":[\"Epic\"")
         assert !gravado.contains("consulta") && !gravado.contains("request")
+    }
+}
+
+test "painel: muitos jogos de uma vez cabem na notificacao" {
+    let l = achado("A", "itch.io")
+    let muitos: Vec<Linha> = []
+    for _i in 0..16 { muitos.push(l.clone()) }
+    provide { LinguaPortuguesa, RelogioEm(DIA_30, -3) } {
+        let .Some(a) = montar_aviso(muitos, [])? else { assert false; return }
+        assert a.texto == "A (itch.io), A (itch.io), A (itch.io) e mais 13 jogos"
+        let .Some(b) = montar_aviso(muitos, [lembrete()])? else { assert false; return }
+        assert b.texto == "A (itch.io), A (itch.io), A (itch.io), mais 13 jogos e o lembrete semanal da Luna"
+        let .Some(c) = montar_aviso(muitos[0..4].to_vec(), [])? else { assert false; return }
+        assert c.texto == "A (itch.io), A (itch.io), A (itch.io), A (itch.io)"
     }
 }

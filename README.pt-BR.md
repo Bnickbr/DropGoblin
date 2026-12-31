@@ -4,11 +4,11 @@
 
 [English](README.md) | **Português**
 
-**O goblin que fareja jogo grátis.** Um programa pequeno para Windows que fica perto do relógio, avisa quando um jogo pago fica grátis na Epic, na GOG ou na Steam e abre a página certa para você resgatar. Também lembra você dos jogos do Prime na Luna. Em português, inglês, espanhol, francês e italiano.
+**O goblin que fareja jogo grátis.** Um programa pequeno para Windows que fica perto do relógio, avisa quando um jogo pago fica grátis na Epic, na GOG, na Steam, na Ubisoft ou na itch.io e abre a página certa para você resgatar. Também lembra você dos jogos do Prime na Luna. Em português, inglês, espanhol, francês e italiano.
 
 Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma linguagem nova, pensada para ser escrita por IA.
 
-> **Situação em 30/12/2026:** o programa e o instalador funcionam nos testes deste PC. Ainda falta o uso no dia a dia.
+> **Situação em 31/12/2026:** o programa e o instalador funcionam nos testes deste PC. Ainda falta o uso no dia a dia.
 
 ![Janela do programa: o goblin espia por cima de um mapa do tesouro com os jogos grátis agora, e o histórico fica embaixo](aplicativo/janela.png)
 
@@ -27,6 +27,7 @@ Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma l
 | Resgatar | Clique em **Pegar**, ao lado do jogo. O resgate é na página da loja, com a sua conta |
 | Rever um jogo antigo | Clique em uma linha de **Já farejados** para abrir a página |
 | Verificar na hora | Clique em **Farejar agora** |
+| Escolher as lojas | Clique em **Lojas** e marque só as que você usa. Também está no menu do botão direito no ícone |
 | Guardar a janela | Feche no X. O programa continua perto do relógio |
 | Encerrar de vez | Clique com o botão direito no ícone e depois em **Sair** |
 | Ligar ou desligar o início automático | Marque ou desmarque **Iniciar com o Windows** na janela |
@@ -56,7 +57,18 @@ O programa não usa suas contas. Os dados ficam em `%LOCALAPPDATA%\DropGoblin`, 
 
 ## O que ele mostra
 
-O programa só avisa o que confirmou na própria loja, no país configurado no Windows.
+O programa só avisa o que confirmou na própria loja. Na Epic, na GOG e na Steam, vale o país configurado no Windows.
+
+| Loja | Começa marcada? | Observação |
+|---|---|---|
+| Epic, GOG e Steam | Sim | |
+| Ubisoft | Sim | Dá jogos poucas vezes por ano. Teste, demonstração e jogo que é sempre grátis não entram |
+| itch.io | Não | São muitos jogos pequenos, quase todo dia. Só entra jogo pago com 100% de desconto, que fica na sua conta |
+| Prime Gaming (Luna) | Sim | Só lembrete e lista do mês, como explicado abaixo. Sem assinatura Prime, desmarque |
+
+**Marcou uma loja?** O programa busca na hora. **Desmarcou?** Os jogos dela somem da lista, mas o histórico continua.
+
+**A Ubisoft ainda não foi provada com um jogo de verdade.** Em 31/12/2026 não havia nenhum sendo dado. O programa procura o tipo "Giveaway", que aparece no código da página da loja.
 
 **O que é "não confirmado":** o GamerPower divulgou a oferta, mas o programa não conseguiu confirmar na loja. Não aparece na janela: fica em `%LOCALAPPDATA%\DropGoblin\last-check.txt`, junto com o que vem em breve. Pode ser uma chave distribuída por outro site, um item sempre gratuito ou uma promoção que a loja não lista.
 
@@ -127,7 +139,7 @@ winget install --id JRSoftware.InnoSetup --exact
 powershell -ExecutionPolicy Bypass -File .\empacotar.ps1
 ```
 
-**Para conferir tudo de uma vez,** feche o DropGoblin e rode o comando abaixo. Ele testa a lógica, compila, abre o programa de verdade e confere quando a janela aparece. Leva cerca de 20 segundos, abre janelas na tela e consulta as lojas. Com `-Fotos`, fotografa a janela nos cinco idiomas, em `testes\fotos`.
+**Para conferir tudo de uma vez,** feche o DropGoblin e rode o comando abaixo. Ele testa a lógica, compila, abre o programa de verdade e confere quando a janela aparece. Leva cerca de 25 segundos, abre janelas na tela e consulta as lojas. Com `-Fotos`, fotografa a janela nos cinco idiomas, em `testes\fotos`.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\testar.ps1

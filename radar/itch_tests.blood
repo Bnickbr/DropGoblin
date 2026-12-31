@@ -1,0 +1,89 @@
+// Respostas da itch.io e do GamerPower em 31/12/2026, reduzidas ao que o programa lê.
+namespace radar
+
+const NOTICIA_ITCH: str = r#"[{"id":3913,"title":"Hotdog Killer (Itch.io) Giveaway","gamerpower_url":"https://www.gamerpower.com/hotdog-killer-itch-io-giveaway","type":"Game","platforms":"PC, Itch.io","end_date":"2027-01-01 23:59:00","status":"Active"}]"#
+const JOGO_ITCH: str = r#"{"price":"$0.00","original_price":"$3.50","title":"Hotdog Killer [Full Game]","id":4712956,"sale":{"rate":100,"title":"New Release Sale","id":235931,"end_date":"2027-01-01 19:52:00"}}"#
+const PAGINA_ITCH: str = "https://imranaziz.itch.io/hotdogkiller"
+
+fn so_a_itch() -> Lojas { Lojas { epic: false, gog: false, steam: false, luna: false, ubisoft: false, itch: true } }
+
+fn leva_para(destino: str) needs { http.ClientStubCtrl } fails { http.InvalidHeader } {
+    http.ClientStubCtrl.on_get("/api/filter", 200, NOTICIA_ITCH)
+    let headers = http.ClientHeaders.new()
+    headers.append("location", destino)?
+    http.ClientStubCtrl.add_route(http.StubRoute {
+        matcher: .Exact { path: "/open/hotdog-killer-itch-io-giveaway" },
+        reply: .Ok { status: 301, headers },
+    })
+}
+
+test "itch: a loja confirma o jogo, com nome, prazo e link dela" {
+    provide { LinguaPortuguesa, http.Client.Stub(.empty()) } {
+        leva_para(PAGINA_ITCH)?
+        http.ClientStubCtrl.on_get("/hotdogkiller/data.json", 200, JOGO_ITCH)
+        let c = consultar_tudo(em(DIA_30), so_a_itch())
+        assert c.falhas.is_empty()
+        assert c.promocoes.nao_confirmadas.is_empty()
+        assert c.promocoes.agora.len() == 1
+        let o = c.promocoes.agora[0]
+        assert o.titulo == "Hotdog Killer [Full Game]"
+        assert o.loja == "itch.io"
+        assert o.tipo is .Jogo
+        assert o.link == PAGINA_ITCH
+        assert vence_em(o, "2027-01-01T19:52:00Z")
+    }
+}
+
+test "itch: so vale desconto de 100% ainda no prazo" {
+    assert ler_jogo_itch(JOGO_ITCH, em(DIA_30))?.is_some()
+    assert ler_jogo_itch(JOGO_ITCH.replace("\"rate\":100", "\"rate\":60"), em(DIA_30))?.is_none()
+    assert ler_jogo_itch(JOGO_ITCH, em("2027-01-01T19:52:00Z"))?.is_none()
+    // Sem promoção, a página só deixa baixar: o jogo não fica na conta.
+    assert ler_jogo_itch(r#"{"title":"Academy Carols","price":"$0.00"}"#, em(DIA_30))?.is_none()
+}
+
+test "itch: so abre pagina de jogo da itch.io" {
+    assert pagina_da_itch("https://a-b.itch.io/jogo") is .Some("https://a-b.itch.io/jogo")
+    assert pagina_da_itch("https://a.itch.io/jogo/?ref=gamerpower#x") is .Some("https://a.itch.io/jogo")
+    for ruim in ["http://a.itch.io/jogo", "https://itch.io/jogo", "https://a.itch.io/", "https://a.itch.io/x/purchase", "https://mal.example/a.itch.io/jogo", "https://a.itch.io.mal.example/jogo", "https://a@b.itch.io/jogo", "https://.itch.io/jogo", ""] {
+        assert pagina_da_itch(ruim).is_none()
+    }
+}
+
+test "itch: noticia que leva a outro site fica como nao confirmada" {
+    provide { LinguaPortuguesa, http.Client.Stub(.empty()) } {
+        leva_para("https://mal.example/jogo")?
+        let c = consultar_tudo(em(DIA_30), so_a_itch())
+        assert c.falhas.is_empty()
+        assert c.promocoes.agora.is_empty()
+        assert c.promocoes.nao_confirmadas.len() == 1
+    }
+}
+
+test "itch: jogo que saiu do ar nao e falha, loja fora do ar e" {
+    for caso in [(404u16, 0u64), (503u16, 1u64)] {
+        provide { LinguaPortuguesa, http.Client.Stub(.empty()) } {
+            leva_para(PAGINA_ITCH)?
+            http.ClientStubCtrl.on_get("/hotdogkiller/data.json", caso.0, "")
+            let c = consultar_tudo(em(DIA_30), so_a_itch())
+            assert c.falhas.len() == caso.1
+            for f in c.falhas { assert f.fonte == "itch.io" }
+            assert c.promocoes.agora.is_empty()
+        }
+    }
+}
+
+test "itch: fora do ar, a janela mantem o que sabia e nao repete nada" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
+        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        salvar_lojas(PASTA, so_a_itch())?
+        leva_para(PAGINA_ITCH)?
+        http.ClientStubCtrl.on_get("/hotdogkiller/data.json", 200, JOGO_ITCH)
+        assert checou(DIA_30)?.is_some()
+        // O GamerPower é quem conta que o jogo existe: sem ele, a itch.io também fica sem resposta.
+        http.ClientStubCtrl.clear_routes()
+        http.ClientStubCtrl.on_get("/api/filter", 503, "")
+        assert checou(DIA_31)?.is_none()
+        assert estado().agora.len() == 1
+    }
+}

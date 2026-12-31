@@ -47,6 +47,8 @@ pub enum Frase {
     AListaDaLuna,
     E(str),
     QuantosNaLuna(u64),
+    // Sempre dois ou mais: "A, B, C e mais 13 jogos".
+    MaisJogos(u64),
     NaoConseguiVerTudo,
 
     // Ícone perto do relógio e o menu dele.
@@ -58,6 +60,7 @@ pub enum Frase {
     FarejarAgora,
     BotaoFarejando,
     IniciarComOWindows,
+    Lojas,
     TesourosDeAgora,
     JaFarejados,
     Pegar,
@@ -88,6 +91,8 @@ pub enum Frase {
     TiveProblemaCom(str),
     AindaNaoFarejei,
     CliqueEmFarejar,
+    NenhumaLoja,
+    CliqueEmLojas,
     JaOlhouALuna,
     EOLembreteDoPrime,
     NadaPorAqui,

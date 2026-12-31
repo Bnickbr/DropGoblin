@@ -1,0 +1,49 @@
+// A página de jogos grátis da Ubisoft em 31/12/2026, reduzida ao que o programa lê. Nesse
+// dia não havia jogo dado: o item "Giveaway" foi escrito à mão, com o tipo que o código da
+// própria página usa.
+namespace radar
+
+const UBISOFT: str = r#"<script>window.x={"dm-NewsPersonalization":{"newsSpaceId":"6d0a"},"NewsPersonalization":{"newsPersonalization-fb97":{"status":"SUCCESS","data":{"news":[{"newsId":"ignt.60023","type":"free2play","placement":"freeevents","publicationDate":"2026-04-28T08:00:00","expirationDate":null,"title":"The Division Resurgence PC Early Access","links":[{"type":"External","param":"https://register.ubisoft.com/thedivision","actionName":"goto"}]},{"newsId":"ignt.1","type":"gametrial","placement":"freeevents","publicationDate":"2022-01-27T00:00:00","expirationDate":"2222-01-27T00:00:00","title":"Trial [\"1\"]","links":[]}]}},"newsPersonalization-f18e":{"status":"FETCHING"}}}</script>"#
+const DADO: str = r#"{"newsId":"ignt.7","type":"Giveaway","placement":"freeevents","publicationDate":"2026-12-29T14:00:00","expirationDate":"2027-01-05T15:00:00","title":"Immortals Fenyx Rising","links":[{"type":"External","param":"https://register.ubisoft.com/immortals","actionName":"goto"}]}"#
+
+fn com_giveaway() -> str { UBISOFT.replace("\"news\":[", "\"news\":[$DADO,") }
+
+fn motivo_ubisoft(pagina: str) -> str {
+    try { let _ = ler_ubisoft(pagina, em(DIA_30))?; "não falhou" } catch { FalhaConsulta { motivo } => em_portugues(motivo) }
+}
+
+test "ubisoft: teste, demo e jogo sempre gratis nao entram" {
+    assert ler_ubisoft(UBISOFT, em(DIA_30))?.is_empty()
+}
+
+test "ubisoft: le o jogo dado, com prazo e link" {
+    let o = ler_ubisoft(com_giveaway(), em(DIA_30))?
+    assert o.len() == 1
+    assert o[0].titulo == "Immortals Fenyx Rising"
+    assert o[0].loja == "Ubisoft"
+    assert vence_em(o[0], "2027-01-05T15:00:00Z")
+    assert o[0].link == "https://register.ubisoft.com/immortals"
+}
+
+test "ubisoft: a mesma noticia em varias listas vale uma vez" {
+    let pagina = com_giveaway()
+    assert ler_ubisoft("$pagina$pagina", em(DIA_30))?.len() == 1
+}
+
+test "ubisoft: vencido ou ainda nao publicado nao entra" {
+    assert ler_ubisoft(com_giveaway(), em("2027-01-05T15:00:00Z"))?.is_empty()
+    assert ler_ubisoft(com_giveaway(), em("2026-12-29T13:59:00Z"))?.is_empty()
+}
+
+test "ubisoft: link de fora da Ubisoft vira a pagina de jogos gratis" {
+    for ruim in ["https://mal.example/x", "http://register.ubisoft.com/x", "https://ubisoft.com.mal.example/", "https://mal.example/.ubisoft.com/", "https://a@mal.example?.ubisoft.com/"] {
+        let o = ler_ubisoft(com_giveaway().replace("https://register.ubisoft.com/immortals", ruim), em(DIA_30))?
+        assert o[0].link == "https://www.ubisoft.com/en-us/games/free"
+    }
+}
+
+test "ubisoft: pagina que mudou de formato e falha, nao falta de jogo" {
+    assert motivo_ubisoft("<html>nova</html>").contains("formato")
+    assert motivo_ubisoft(UBISOFT.replace("\"news\":[", "\"news\":[{\"x\":1},")).contains("formato")
+    assert motivo_ubisoft("\"NewsPersonalization\":{\"news\":[{\"a\":").contains("formato")
+}

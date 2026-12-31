@@ -85,8 +85,9 @@ fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro
     mapa(mut d, p, c)
     prancha(mut d, p, c)
     caixa_de_marcar(p, c.iniciar, false)
-    let _ = texto(p, radar.dizer(.IniciarComOWindows), em(44, 576, 330, 23), .Comum, 135, CREME, ESQUERDA, false)
-    let _ = texto(p, c.ronda, em(44, 597, 340, 19), .Comum, 118, CREME_APAGADO, ESQUERDA, false)
+    let _ = texto(p, radar.dizer(.IniciarComOWindows), em(44, 576, 238, 23), .Comum, 135, CREME, ESQUERDA, false)
+    let _ = texto(p, c.ronda, em(44, 597, 238, 19), .Comum, 118, CREME_APAGADO, ESQUERDA, false)
+    botao_escuro(p, radar.dizer(.Lojas), radar.lugar_das_lojas(), false, false)
     botao_farejar(p, c.verificando, false)
     let _ = Gdi.fechar_tela(p.g)
 
@@ -104,6 +105,7 @@ fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro
     setas(q, .Mapa, c.mapa, true)
     setas(q, .Historico, c.historico, true)
     caixa_de_marcar(q, c.iniciar, true)
+    botao_escuro(q, radar.dizer(.Lojas), radar.lugar_das_lojas(), false, true)
     if !c.verificando { botao_farejar(q, false, true) }
     let _ = Gdi.fechar_tela(q.g)
 }
@@ -215,9 +217,12 @@ fn botao_pegar(p: Papel, nome: str, l: radar.Lugar, aceso: bool) needs { Gdi } {
 }
 
 priv fn botao_farejar(p: Papel, parado: bool, aceso: bool) needs { Gdi, radar.Lingua } {
-    let l = radar.lugar_do_farejar()
-    placa(p, em(l.x + 3, l.y + 3, l.l - 6, l.a - 7), 9, if aceso { 0xFF6B4C34 } else { 0xFF4A3526 }, if aceso { 0xFF4A3322 } else { 0xFF2E1F16 }, if aceso { LUZ } else if parado { 0xFF7D6236 } else { 0xFFE0A63A }, if aceso { 22 } else { 16 })
     let nome = if parado { radar.dizer(.BotaoFarejando) } else { radar.dizer(.FarejarAgora) }
+    botao_escuro(p, nome, radar.lugar_do_farejar(), parado, aceso)
+}
+
+priv fn botao_escuro(p: Papel, nome: str, l: radar.Lugar, parado: bool, aceso: bool) needs { Gdi } {
+    placa(p, em(l.x + 3, l.y + 3, l.l - 6, l.a - 7), 9, if aceso { 0xFF6B4C34 } else { 0xFF4A3526 }, if aceso { 0xFF4A3322 } else { 0xFF2E1F16 }, if aceso { LUZ } else if parado { 0xFF7D6236 } else { 0xFFE0A63A }, if aceso { 22 } else { 16 })
     let _ = texto(p, nome, em(l.x + 6, l.y + 3, l.l - 12, l.a - 8), .Forte, 140, if parado { CREME_APAGADO } else { 0xFFFFD98A }, CENTRO, false)
 }
 

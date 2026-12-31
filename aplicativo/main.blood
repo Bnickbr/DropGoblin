@@ -30,7 +30,8 @@ extern service Ponte {
     fn proximo_quadro(ms: i32) = "resgate_proximo_quadro"
     fn pode_animar() -> i32 = "resgate_pode_animar"
     fn visivel() -> i32 = "resgate_visivel"
-    fn menu(@ptr a: [u16], @ptr b: [u16], @ptr c: [u16]) -> i32 = "resgate_menu"
+    fn menu_item(id: i32, @ptr texto: [u16], marcado: i32) = "resgate_menu_item"
+    fn menu_abrir(onde: i32) -> i32 = "resgate_menu_abrir"
     fn esperar() -> u64 = "resgate_esperar"
     fn iniciar_checagem() -> i32 = "resgate_iniciar_checagem"
     fn encerrar() = "resgate_encerrar"
@@ -56,6 +57,7 @@ const SITUACAO: i32 = 106
 const RONDA: i32 = 107
 const TITULO_MAPA: i32 = 108
 const TITULO_HISTORICO: i32 = 109
+const LOJAS: i32 = 110
 const PEGAR: i32 = 200
 const ACHADO: i32 = 300
 const SETAS: i32 = 400
@@ -80,9 +82,12 @@ const PAUSA: u64 = 15
 
 struct Tela {
     pasta: str,
+    lojas: radar.Lojas,
     agora: Vec<radar.Linha>,
     estado: radar.Estado,
     verificando: bool,
+    // Uma loja foi marcada no meio de uma busca, que já tinha começado sem ela.
+    buscar_de_novo: bool,
     espera: u64,
     // O goblin sorri quando aparece um jogo, até a janela abrir.
     sorrindo: bool,
@@ -126,11 +131,14 @@ fn ficar_aberto(escondido: bool, escala: i32, minuto: i32) -> u8 needs { Ponte, 
     Ponte.minuto(minuto)
     let _ = Ponte.registrar()
     montar()
+    let lojas = radar.carregar_lojas(pasta)
     let t = Tela {
         pasta,
+        lojas,
         agora: [],
         estado: radar.estado_vazio(),
         verificando: false,
+        buscar_de_novo: false,
         // Logo depois de ligar o PC, a internet pode demorar.
         espera: if escondido { 1 } else { 0 },
         sorrindo: false,
@@ -157,10 +165,16 @@ fn ficar_aberto(escondido: bool, escala: i32, minuto: i32) -> u8 needs { Ponte, 
         if evento == EV_QUADRO { proximo_quadro(mut t) }
         if evento == EV_APARENCIA { pintar(mut t) }
         if evento == EV_MENU {
-            let escolha = Ponte.menu(radar.utf16z(radar.dizer(.Abrir)), radar.utf16z(radar.dizer(.FarejarAgora)), radar.utf16z(radar.dizer(.Sair)))
+            Ponte.menu_item(1, radar.utf16z(radar.dizer(.Abrir)), 0)
+            Ponte.menu_item(2, radar.utf16z(radar.dizer(.FarejarAgora)), 0)
+            Ponte.menu_item(3, radar.utf16z(radar.dizer(.Lojas)), 0)
+            Ponte.menu_item(0, radar.utf16z(""), 0)
+            Ponte.menu_item(4, radar.utf16z(radar.dizer(.Sair)), 0)
+            let escolha = Ponte.menu_abrir(0)
             if escolha == 1 { mostrar(mut t) }
             if escolha == 2 { verificar(mut t) }
-            if escolha == 3 { break }
+            if escolha == 3 { escolher_lojas(mut t, -1) }
+            if escolha == 4 { break }
         }
         if evento == EV_COMANDO { comando(mut t, baixo) }
         if evento == EV_TECLA { tecla(mut t, alto, baixo.to_u32()) }
@@ -188,6 +202,7 @@ fn ficar_aberto(escondido: bool, escala: i32, minuto: i32) -> u8 needs { Ponte, 
                 animar(mut t, radar.comemorar())
                 aparecer(mut t)
             } else { t.quadros = []; proximo_quadro(mut t) }
+            if t.buscar_de_novo { t.buscar_de_novo = false; verificar(mut t) }
             pintar(mut t)
         }
     }
@@ -198,6 +213,7 @@ fn ficar_aberto(escondido: bool, escala: i32, minuto: i32) -> u8 needs { Ponte, 
 fn comando(mut t: Tela, id: i32) needs { Ponte, Gdi, Dentro, radar.Janela, radar.Lingua, std.sys.Clock, std.sys.Fs } {
     if id == VERIFICAR { verificar(mut t) }
     if id == INICIAR { trocar_inicio(); pintar(mut t) }
+    if id == LOJAS { escolher_lojas(mut t, LOJAS) }
     if id >= SETAS && id < SETAS + 4 {
         rolar(mut t, if id < SETAS + 2 { .Mapa } else { .Historico }, if id % 2 == 0 { -1 } else { 1 })
     } else if id >= ACHADO && id < SETAS {
@@ -301,6 +317,7 @@ fn montar() needs { Ponte } {
     for i in 0i32..4 { por(BOTAO_SEM_TAB, SETAS + i) }
     por(CAIXA, INICIAR)
     por(TEXTO, RONDA)
+    por(BOTAO, LOJAS)
     por(BOTAO, VERIFICAR)
     Ponte.marcar(INICIAR, Ponte.inicia_com_windows())
 }
@@ -316,7 +333,7 @@ fn esconder(id: i32) needs { Ponte } { Ponte.lugar(id, 0, 0, 0, 0) }
 
 // Lê o que a última checagem gravou.
 fn ler(mut t: Tela) needs { Ponte, radar.Lingua, std.sys.Clock, std.sys.Fs } {
-    t.estado = radar.carregar_estado(t.pasta)
+    t.estado = radar.so_da_escolha(radar.carregar_estado(t.pasta), t.lojas)
     t.agora = radar.por_pressa(radar.so_validas(t.estado.agora, std.sys.Clock.wall()))
     t.mapa = radar.rolar(t.mapa, 0, t.agora.len(), radar.CABEM_NO_MAPA)
     t.historico = radar.rolar(t.historico, 0, t.estado.historico.len(), radar.CABEM_NO_HISTORICO)
@@ -337,7 +354,7 @@ fn montar_cena(t: Tela) -> Cena needs { Ponte, radar.Lingua, std.sys.Clock, std.
     }
     let animo = radar.animo(t.agora, t.estado, t.verificando)
     Cena {
-        fala: if t.recado is .Some(r) { r.clone() } else { radar.fala(t.agora, t.estado, t.verificando)? },
+        fala: if t.recado is .Some(r) { r.clone() } else if !radar.alguma_loja(t.lojas) { radar.sem_lojas() } else { radar.fala(t.agora, t.estado, t.verificando)? },
         rosto: radar.rosto_da_janela(t.quadro, animo),
         vazio: radar.mapa_vazio(animo),
         terminou: animo is .Dorme,
@@ -377,6 +394,7 @@ fn arrumar(c: Cena, tematica: bool) needs { Ponte, radar.Lingua } {
     colocar(TITULO_HISTORICO, if tematica { em(50, 470, 300, 25) } else { em(14, 472, 532, 22) }, radar.dizer(.JaFarejados))
     colocar(INICIAR, radar.lugar_do_iniciar(), radar.dizer(.IniciarComOWindows))
     colocar(RONDA, radar.lugar_da_ronda(), c.ronda)
+    colocar(LOJAS, radar.lugar_das_lojas(), radar.dizer(.Lojas))
     colocar(VERIFICAR, radar.lugar_do_farejar(), if c.verificando { radar.dizer(.BotaoFarejando) } else { radar.dizer(.FarejarAgora) })
     Ponte.ativar(VERIFICAR, if c.verificando { 0 } else { 1 })
     let rola = c.mapa.total > radar.CABEM_NO_MAPA
@@ -451,6 +469,35 @@ fn verificar(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Cloc
         tento_de_novo(mut t, radar.dizer(.NaoConseguiComecar))
     }
     pintar(mut t)
+}
+
+// O menu reabre depois de cada clique, para marcar várias de uma vez. Clicar fora ou apertar
+// Esc termina.
+fn escolher_lojas(mut t: Tela, onde: i32) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    let antes = t.lojas
+    let lugar = onde
+    while true {
+        let id: i32 = 0
+        for loja in radar.TODAS_AS_LOJAS {
+            id = id + 1
+            Ponte.menu_item(id, radar.utf16z(radar.nome_da_loja(loja)), if radar.usa(t.lojas, loja) { 1 } else { 0 })
+        }
+        let n = Ponte.menu_abrir(lugar)
+        if n == 0 { break }
+        lugar = -1
+        let nova = t.lojas
+        radar.trocar_loja(mut nova, radar.TODAS_AS_LOJAS[(n - 1).to_u64()])
+        try { radar.salvar_lojas(t.pasta, nova)? } catch { std.sys.IoError { .. } => {
+            dizer_recado(mut t, radar.dizer(.NaoDeuCerto), radar.dizer(.ComRotulo { nome: radar.dizer(.Lojas), texto: radar.dizer(.NaoGravei("stores.json")) }))
+            break
+        } }
+        t.lojas = nova
+        t.recado = .None
+        ler(mut t)
+        pintar(mut t)
+    }
+    if !radar.tem_loja_nova(antes, t.lojas) { return }
+    if t.verificando { t.buscar_de_novo = true } else { verificar(mut t) }
 }
 
 fn trocar_inicio() needs { Ponte } {

@@ -313,19 +313,33 @@ int resgate_icone(const wchar_t *dica) {
     return Shell_NotifyIconW(novo ? NIM_ADD : NIM_MODIFY, &icone);
 }
 
-// Menu do botão direito. Devolve o número do item escolhido, ou 0.
-int resgate_menu(const wchar_t *a, const wchar_t *b, const wchar_t *c) {
-    HMENU m = CreatePopupMenu();
-    AppendMenuW(m, MF_STRING, 1, a);
-    AppendMenuW(m, MF_STRING, 2, b);
-    AppendMenuW(m, MF_SEPARATOR, 0, NULL);
-    AppendMenuW(m, MF_STRING, 3, c);
-    POINT p;
-    GetCursorPos(&p);
+// Um menu é montado item a item e depois aberto. O item 0 é uma linha separadora.
+static HMENU menu;
+
+void resgate_menu_item(int id, const wchar_t *texto, int marcado) {
+    if (!menu) menu = CreatePopupMenu();
+    if (id) AppendMenuW(menu, MF_STRING | (marcado ? MF_CHECKED : 0), id, texto);
+    else AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
+}
+
+// Abre em cima de um controle; no ponteiro do mouse, com 0; ou, com -1, onde o último abriu.
+// Devolve o número do item escolhido, ou 0.
+int resgate_menu_abrir(int onde) {
+    static POINT p;
+    static UINT lado;
+    RECT r;
+    if (onde > 0 && GetWindowRect(GetDlgItem(janela, onde), &r)) {
+        p = (POINT){r.left, r.top};
+        lado = TPM_BOTTOMALIGN;
+    } else if (!onde) {
+        GetCursorPos(&p);
+        lado = 0;
+    }
     SetForegroundWindow(janela);  // sem isto, o menu não fecha ao clicar fora
-    int r = TrackPopupMenu(m, TPM_RETURNCMD | TPM_NONOTIFY, p.x, p.y, 0, janela, NULL);
-    DestroyMenu(m);
-    return r;
+    int n = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY | lado, p.x, p.y, 0, janela, NULL);
+    DestroyMenu(menu);
+    menu = NULL;
+    return n;
 }
 
 // Setas, Home, End e páginas andam pelas listas. Quem decide para onde é o Blood.

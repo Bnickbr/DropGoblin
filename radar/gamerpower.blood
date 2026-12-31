@@ -2,7 +2,6 @@
 // mostram. O que nenhuma loja confirmar aparece como "não confirmado".
 namespace radar
 
-const URL_GAMERPOWER: str = "https://www.gamerpower.com/api/filter?platform=epic-games-store.steam.gog&type=game.loot"
 const SITE_GAMERPOWER: str = "https://www.gamerpower.com/"
 
 @derive(std.Json)
@@ -14,11 +13,27 @@ priv struct Noticia {
     end_date: str,
 }
 
-pub fn consultar_gamerpower(agora: std.time.Timestamp) -> Vec<Oferta> needs { http.Client } fails { FalhaConsulta } {
-    let resp = baixar(URL_GAMERPOWER)?
+// Os nomes que o GamerPower dá às lojas marcadas. A Luna não está lá.
+pub fn plataformas_do_gamerpower(l: Lojas) -> str {
+    let nomes: Vec<str> = []
+    if l.epic { nomes.push("epic-games-store") }
+    if l.steam { nomes.push("steam") }
+    if l.gog { nomes.push("gog") }
+    if l.itch { nomes.push("itchio") }
+    if l.ubisoft { nomes.push("ubisoft") }
+    std.text.join(nomes, ".")
+}
+
+pub fn consultar_gamerpower(agora: std.time.Timestamp, lojas: Lojas) -> Vec<Oferta> needs { http.Client } fails { FalhaConsulta } {
+    let plataformas = plataformas_do_gamerpower(lojas)
+    if plataformas.is_empty() { return [] }
+    let resp = baixar("${SITE_GAMERPOWER}api/filter?platform=$plataformas&type=game.loot")?
     // Segundo a documentação deles, 201 quer dizer "nenhuma promoção ativa".
     if resp.status == 201 { return [] }
-    ler_gamerpower(texto_de(resp)?, agora)?
+    let noticias = ler_gamerpower(texto_de(resp)?, agora)?
+    // Um jogo pode sair em várias lojas ao mesmo tempo. Basta uma marcada.
+    noticias.retain({ n => alguma_marcada(n.loja, lojas) })
+    noticias
 }
 
 pub fn ler_gamerpower(texto: str, agora: std.time.Timestamp) -> Vec<Oferta> fails { FalhaConsulta } {
@@ -45,11 +60,18 @@ pub fn ler_gamerpower(texto: str, agora: std.time.Timestamp) -> Vec<Oferta> fail
     ofertas
 }
 
+priv fn alguma_marcada(nomes: str, lojas: Lojas) -> bool {
+    for nome in nomes.split(", ") { if usa_a_fonte(lojas, nome) { return true } }
+    false
+}
+
 priv fn lojas_de(plataformas: str) -> str {
     let lojas: Vec<str> = []
     for p in plataformas.split(",") {
         let nome = p.trim()
         if nome == "Epic Games Store" { lojas.push("Epic") }
+        if nome == "Itch.io" { lojas.push("itch.io") }
+        if nome.starts_with("Ubisoft") { lojas.push("Ubisoft") }
         if nome == "Steam" || nome == "GOG" { lojas.push(nome.clone()) }
     }
     std.text.join(lojas, ", ")

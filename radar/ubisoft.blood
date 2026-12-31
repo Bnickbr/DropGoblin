@@ -1,0 +1,87 @@
+// Ubisoft: a página de jogos grátis traz as ofertas dentro dela, em JSON. Quase todas são
+// teste, demonstração ou jogo que é sempre grátis. O jogo dado tem o tipo "Giveaway".
+namespace radar
+
+const PAGINA_UBISOFT: str = "https://www.ubisoft.com/en-us/games/free"
+
+@derive(std.Json)
+@std.Json(rename_all: "camelCase")
+priv struct OfertaUbisoft {
+    news_id: str,
+    @std.Json(rename: "type") tipo: str,
+    title: str,
+    publication_date: Option<str>,
+    expiration_date: Option<str>,
+    links: Vec<LinkUbisoft>,
+}
+
+@derive(std.Json)
+priv struct LinkUbisoft { param: str }
+
+pub fn consultar_ubisoft(agora: std.time.Timestamp) -> Vec<Oferta> needs { http.Client } fails { FalhaConsulta } {
+    ler_ubisoft(texto_de(baixar(PAGINA_UBISOFT)?)?, agora)?
+}
+
+pub fn ler_ubisoft(pagina: str, agora: std.time.Timestamp) -> Vec<Oferta> fails { FalhaConsulta } {
+    let ofertas: Vec<Oferta> = []
+    let vistas: Vec<str> = []
+    let pedacos = pagina.split("\"news\":[")
+    // A página sempre tem ofertas. Nenhuma lista indica que ela mudou.
+    if pedacos.len() < 2 { fail FalhaConsulta { motivo: .FormatoInesperado(.None) } }
+    for i in 1..pedacos.len() {
+        let .Some(fim) = fim_da_lista(pedacos[i]) else { fail FalhaConsulta { motivo: .FormatoInesperado(.None) } }
+        for o in decodificar<Vec<OfertaUbisoft>>("[${pedacos[i][0..fim]}]")? {
+            if o.tipo.lower() != "giveaway" || vistas.contains(o.news_id) { continue }
+            vistas.push(o.news_id.clone())
+            if o.publication_date is .Some(d) && ler_data(em_utc(d))? > agora { continue }
+            let prazo: Prazo = .NaoInformado
+            if o.expiration_date is .Some(d) {
+                let fim_da_oferta = ler_data(em_utc(d))?
+                if fim_da_oferta <= agora { continue }
+                prazo = .Exato(fim_da_oferta)
+            }
+            ofertas.push(Oferta {
+                loja: "Ubisoft",
+                titulo: o.title.trim().clone(),
+                tipo: .Jogo,
+                link: if !o.links.is_empty() && da_ubisoft(o.links[0].param) { o.links[0].param.clone() } else { PAGINA_UBISOFT.clone() },
+                inicio: .None,
+                prazo,
+            })
+        }
+    }
+    ofertas
+}
+
+// "2027-01-05T15:00:00" ou "2027-01-05 15:00:00", sem o fuso.
+pub fn em_utc(s: str) -> str {
+    let r = s.replace(" ", "T")
+    if r.ends_with("Z") { r } else { "${r}Z" }
+}
+
+// Onde fecha a lista que já começou, pulando colchetes que estejam dentro de textos.
+priv fn fim_da_lista(s: str) -> Option<u64> {
+    let abertos: u64 = 1
+    let em_texto = false
+    let i: u64 = 0
+    while i < s.len() {
+        let b = s.byte(i)
+        if em_texto {
+            if b == '\\' { i = i + 1 } else if b == '"' { em_texto = false }
+        } else if b == '"' { em_texto = true }
+        else if b == '[' { abertos = abertos + 1 }
+        else if b == ']' {
+            abertos = abertos - 1
+            if abertos == 0 { return .Some(i) }
+        }
+        i = i + 1
+    }
+    .None
+}
+
+priv fn da_ubisoft(link: str) -> bool {
+    if !link_seguro(link) { return false }
+    let site = link.split("/")[2]
+    for i in 0..site.len() { if site.byte(i) != '.' && !slug_valido(site[i..i + 1].clone()) { return false } }
+    site.ends_with(".ubisoft.com")
+}

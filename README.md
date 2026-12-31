@@ -4,11 +4,11 @@
 
 **English** | [Português](README.pt-BR.md)
 
-**The goblin that sniffs out free games.** A small Windows app that sits next to the clock, tells you when a paid game becomes free on Epic, GOG or Steam, and opens the right page so you can claim it. It also reminds you about the Prime games on Luna. Available in English, Spanish, French, Italian and Brazilian Portuguese.
+**The goblin that sniffs out free games.** A small Windows app that sits next to the clock, tells you when a paid game becomes free on Epic, GOG, Steam, Ubisoft or itch.io, and opens the right page so you can claim it. It also reminds you about the Prime games on Luna. Available in English, Spanish, French, Italian and Brazilian Portuguese.
 
 It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new language designed to be written by AI.
 
-> **Status on December 30, 2026:** the app and the installer work in tests on one PC. They still need everyday use.
+> **Status on December 31, 2026:** the app and the installer work in tests on one PC. They still need everyday use.
 
 ![App window: the goblin peeks over a treasure map that lists the games free right now, with the history below](aplicativo/window.png)
 
@@ -27,6 +27,7 @@ It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new
 | Claim a game | Click **Grab it** next to the game. You claim it on the store page, with your own account |
 | See older finds again | Click a line under **Past finds** to open its page |
 | Check right away | Click **Sniff now** |
+| Choose the stores | Click **Stores** and tick only the ones you use. It is also in the icon's right-click menu |
 | Put the window away | Close it with the X. The app stays next to the clock |
 | Quit | Right-click the icon, then **Exit** |
 | Turn automatic start on or off | Use **Start with Windows** in the window |
@@ -56,7 +57,18 @@ The app does not use your accounts. Its data stays in `%LOCALAPPDATA%\DropGoblin
 
 ## What it shows
 
-The app only alerts you about what it has confirmed in the store itself, for the country set in Windows.
+The app only alerts you about what it has confirmed in the store itself. On Epic, GOG and Steam, it uses the country set in Windows.
+
+| Store | On by default? | Notes |
+|---|---|---|
+| Epic, GOG and Steam | Yes | |
+| Ubisoft | Yes | It gives games away a few times a year. Trials, demos and games that are always free are left out |
+| itch.io | No | It has many small games, almost every day. Only paid games at 100% off are included, because you keep those in your account |
+| Prime Gaming (Luna) | Yes | Only a reminder and a monthly list, as explained below. If you do not have Prime, turn it off |
+
+**Turned a store on?** The app checks right away. **Turned one off?** Its games leave the list, but your history stays.
+
+**Ubisoft has not been proven with a real giveaway yet.** There was none on December 31, 2026. The app looks for the type "Giveaway", which appears in the code of the store's page.
 
 **What "not confirmed" means:** GamerPower announced it, but the app could not confirm it in the store. It does not appear in the window. It goes to `%LOCALAPPDATA%\DropGoblin\last-check.txt`, together with what is coming soon. It may be a key given away by another site, an item that is always free, or a promotion the store does not list.
 
@@ -127,7 +139,7 @@ winget install --id JRSoftware.InnoSetup --exact
 powershell -ExecutionPolicy Bypass -File .\empacotar.ps1
 ```
 
-**To check everything at once,** close DropGoblin and run the command below. It tests the logic, builds the app, opens the real thing and checks when the window appears. It takes about 20 seconds, opens windows on your screen and queries the stores. With `-Fotos`, it also takes pictures of the window in all five languages, in `testes\fotos`.
+**To check everything at once,** close DropGoblin and run the command below. It tests the logic, builds the app, opens the real thing and checks when the window appears. It takes about 25 seconds, opens windows on your screen and queries the stores. With `-Fotos`, it also takes pictures of the window in all five languages, in `testes\fotos`.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\testar.ps1

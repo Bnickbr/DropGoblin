@@ -274,6 +274,8 @@ pub fn inicio_no_ponto(l: Lista, y: i32, total: u64) -> u64 {
 
 pub fn lugar_do_iniciar() -> Lugar { Lugar { x: 20, y: 576, l: 220, a: 24 } }
 
-pub fn lugar_da_ronda() -> Lugar { Lugar { x: 46, y: 599, l: 330, a: 17 } }
+pub fn lugar_da_ronda() -> Lugar { Lugar { x: 46, y: 599, l: 234, a: 17 } }
+
+pub fn lugar_das_lojas() -> Lugar { Lugar { x: 284, y: 575, l: 104, a: 41 } }
 
 pub fn lugar_do_farejar() -> Lugar { Lugar { x: 388, y: 575, l: 154, a: 41 } }

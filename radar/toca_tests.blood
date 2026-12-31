@@ -194,7 +194,11 @@ test "toca: tudo cabe na janela e nada fica por cima de nada" {
     }
     for i in 1..mapa.len() { assert mapa[i].y >= fundo_de(mapa[i - 1]) }
     for i in 1..achados.len() { assert achados[i].y >= fundo_de(achados[i - 1]) }
-    for l in [lugar_do_farejar(), lugar_do_iniciar(), lugar_da_ronda()] {
+    // Os três da barra de baixo não se encostam.
+    assert lugar_do_iniciar().x + lugar_do_iniciar().l <= lugar_das_lojas().x
+    assert lugar_da_ronda().x + lugar_da_ronda().l <= lugar_das_lojas().x
+    assert lugar_das_lojas().x + lugar_das_lojas().l <= lugar_do_farejar().x
+    for l in [lugar_do_farejar(), lugar_das_lojas(), lugar_do_iniciar(), lugar_da_ronda()] {
         assert l.y >= PRANCHA.y + PRANCHA.a && fundo_de(l) <= ALTURA && l.x + l.l <= LARGURA
     }
 }

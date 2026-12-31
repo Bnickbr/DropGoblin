@@ -1,0 +1,113 @@
+// A escolha de lojas de cada pessoa.
+namespace radar
+
+// As lojas dos testes que não tratam da escolha.
+fn so_as_classicas() -> Lojas { Lojas { ubisoft: false } }
+
+test "lojas: sem escolha gravada, todas menos a itch.io" {
+    provide { std.sys.MemFs } {
+        let l = carregar_lojas(PASTA)
+        for loja in TODAS_AS_LOJAS { assert usa(l, loja) == !(loja is .Itch) }
+    }
+}
+
+test "lojas: a escolha fica gravada" {
+    provide { std.sys.MemFs } {
+        let l = carregar_lojas(PASTA)
+        trocar_loja(mut l, .Luna)
+        trocar_loja(mut l, .Itch)
+        salvar_lojas(PASTA, l)?
+        let volta = carregar_lojas(PASTA)
+        assert !usa(volta, .Luna) && usa(volta, .Itch) && usa(volta, .Epic)
+        trocar_loja(mut volta, .Luna)
+        assert usa(volta, .Luna)
+    }
+}
+
+test "lojas: arquivo estragado ou de versao antiga cai no padrao" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all(PASTA)?
+        std.sys.write_text("$PASTA\\stores.json", "{estragado")?
+        assert usa(carregar_lojas(PASTA), .Epic)
+        std.sys.write_text("$PASTA\\stores.json", "{\"gog\":false}")?
+        let l = carregar_lojas(PASTA)
+        assert !usa(l, .Gog) && usa(l, .Ubisoft) && !usa(l, .Itch)
+    }
+}
+
+test "lojas: a janela so mostra jogos e problemas das lojas marcadas" {
+    let e = estado_vazio()
+    e.agora = [achado("A", "Epic"), achado("B", "GOG"), lembrete()]
+    e.problemas = ["Epic", "Adrenaline", "GamerPower", MEMORIA.clone()]
+    let r = so_da_escolha(e, Lojas { epic: false, luna: false })
+    assert [l.titulo.clone() for l in r.agora] == ["B"].to_vec()
+    assert r.problemas == ["GamerPower", MEMORIA.clone()].to_vec()
+    assert so_da_escolha(e, Lojas {}).agora.len() == 3
+}
+
+test "lojas: o GamerPower so procura nas lojas marcadas" {
+    assert plataformas_do_gamerpower(Lojas {}) == "epic-games-store.steam.gog.ubisoft"
+    assert plataformas_do_gamerpower(Lojas { epic: false, gog: false, steam: false, ubisoft: false, itch: true }) == "itchio"
+    assert plataformas_do_gamerpower(Lojas { epic: false, gog: false, steam: false, ubisoft: false }) == ""
+}
+
+test "lojas: loja desmarcada nao e consultada nem conta como falha" {
+    provide { LinguaPortuguesa, http.Client.Stub(.empty()) } {
+        let c = consultar_tudo(as_22h()?, Lojas { epic: false, gog: false, steam: false, ubisoft: false })
+        assert c.falhas.is_empty()
+        assert http.ClientStubCtrl.request_count() == 0
+    }
+}
+
+test "lojas: noticia de loja desmarcada nao entra" {
+    provide { LinguaPortuguesa, http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_get("/api/filter", 200, NOTICIAS)
+        http.ClientStubCtrl.on_get("/v1/pages/2f", 200, PAGINA_GOG.replace("GIVEAWAY_SECTION", "X"))
+        let c = consultar_tudo(as_22h()?, Lojas { epic: false, steam: false, ubisoft: false })
+        assert [o.titulo.clone() for o in c.promocoes.nao_confirmadas] == ["Anna's Quest (GOG)"].to_vec()
+    }
+}
+
+test "lojas: sem a Luna, nem a lista nem o lembrete" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
+        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        salvar_lojas(PASTA, Lojas { luna: false })?
+        http.ClientStubCtrl.on_get("/feed/", 200, FEED)
+        lojas_no_ar(200)
+        // Uma sexta, o dia do lembrete.
+        let _ = checou("2027-01-01T18:00:00Z")?
+        for l in estado().agora { assert l.loja != "Luna" }
+        assert estado().problemas.is_empty()
+    }
+}
+
+test "lojas: desmarcar e marcar de novo traz a lista de volta, sem avisar outra vez" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
+        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        http.ClientStubCtrl.on_get("/feed/", 200, FEED)
+        lojas_no_ar(200)
+        let _ = checou(DIA_30)?
+        let sem = Lojas { luna: false, epic: false }
+        salvar_lojas(PASTA, sem)?
+        assert checou(DIA_31)?.is_none()
+        assert !tem(so_da_escolha(estado(), sem).agora, "Bloodshed (Epic Games Store)")
+        salvar_lojas(PASTA, Lojas {})?
+        assert checou(DIA_31)?.is_none()
+        let agora = so_da_escolha(estado(), Lojas {}).agora
+        assert tem(agora, "Bloodshed (Epic Games Store)")
+        assert tem(agora, "Another Crab's Treasure")
+    }
+}
+
+test "lojas: sem nenhuma marcada, o goblin pede uma" {
+    assert !alguma_loja(Lojas { epic: false, gog: false, steam: false, luna: false, ubisoft: false })
+    assert alguma_loja(Lojas {})
+    provide { LinguaPortuguesa } { assert sem_lojas().titulo == "Nenhuma loja marcada" }
+}
+
+test "lojas: so uma loja recem-marcada pede outra busca" {
+    assert !tem_loja_nova(Lojas {}, Lojas {})
+    assert !tem_loja_nova(Lojas {}, Lojas { epic: false })
+    assert tem_loja_nova(Lojas { epic: false }, Lojas {})
+    assert tem_loja_nova(Lojas {}, Lojas { epic: false, itch: true })
+}

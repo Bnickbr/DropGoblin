@@ -33,6 +33,8 @@ public static class J {
     [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowTextW(IntPtr h, StringBuilder s, int n);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr h);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr FindWindowExW(IntPtr pai, IntPtr depois, string c, IntPtr t);
+    [DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr h, out int p);
     [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr dc, uint f);
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out R r);
@@ -47,6 +49,8 @@ public static class J {
     static IntPtr H { get { return FindWindowW("DropGoblin", IntPtr.Zero); } }
     public static bool Existe { get { return H != IntPtr.Zero; } }
     public static bool Visivel { get { return Existe && IsWindowVisible(H); } }
+    public static bool NaFrente { get { return GetForegroundWindow() == H; } }
+    public static int DonoDaFrente { get { int p; GetWindowThreadProcessId(GetForegroundWindow(), out p); return p; } }
     public static bool PresaNoTopo { get { return (GetWindowLongW(H, -20) & 8) != 0; } }
     public static bool PorCima { get { R r; GetWindowRect(H, out r); return GetAncestor(WindowFromPoint(new Point((r.l + r.r) / 2, (r.t + r.b) / 2)), 2) == H; } }
     public static bool TelaCheia { get { int s; SHQueryUserNotificationState(out s); return s >= 2 && s <= 4; } }
@@ -54,6 +58,15 @@ public static class J {
     public static bool Verificando { get { return !IsWindowEnabled(GetDlgItem(H, 105)); } }
     // Quantas linhas aparecem no mapa e no histórico.
     public static int Linhas(int primeira, int n) { int v = 0; for (int i = 0; i < n; i++) if (IsWindowVisible(GetDlgItem(H, primeira + i))) v++; return v; }
+    // O menu aberto pelo programa, e as teclas para ele.
+    static IntPtr Menu { get { int dono, p; GetWindowThreadProcessId(H, out dono); for (var m = FindWindowExW(IntPtr.Zero, IntPtr.Zero, "#32768", IntPtr.Zero); m != IntPtr.Zero; m = FindWindowExW(IntPtr.Zero, m, "#32768", IntPtr.Zero)) { GetWindowThreadProcessId(m, out p); if (p == dono && IsWindowVisible(m)) return m; } return IntPtr.Zero; } }
+    public static bool MenuAberto { get { return Menu != IntPtr.Zero; } }
+    public static void Apertar(int controle) { PostMessageW(GetDlgItem(H, controle), 0xF5, IntPtr.Zero, IntPtr.Zero); }
+    public static void Tecla(int codigo) { PostMessageW(H, 0x100, (IntPtr)codigo, (IntPtr)1); }
+    public static void FotoDaTela(string arquivo) {
+        R r, m; GetWindowRect(H, out r); if (GetWindowRect(Menu, out m)) { r.t = Math.Min(r.t, m.t); r.r = Math.Max(r.r, m.r); r.b = Math.Max(r.b, m.b); }
+        using (var b = new Bitmap(r.r - r.l, r.b - r.t)) { using (var g = Graphics.FromImage(b)) g.CopyFromScreen(r.l, r.t, 0, 0, b.Size); b.Save(arquivo); }
+    }
     public static void Sair() { PostMessageW(H, 0x8003, IntPtr.Zero, IntPtr.Zero); }
     public static void Foto(string arquivo) {
         R r; GetWindowRect(H, out r);
@@ -137,7 +150,8 @@ try {
     } else {
         Conferir 'abre sozinho com jogo novo' $abriu "- $achou jogos$(if ($calou) { ", sem resposta de $calou" })"
         Conferir 'fica por cima, sem prender' ([J]::PorCima -and -not [J]::PresaNoTopo)
-        Conferir 'não tira o teclado de quem digita' ([J]::GetForegroundWindow() -eq $frente)
+        $dono = if ([J]::GetForegroundWindow() -ne $frente) { "- na frente ficou $((Get-Process -Id ([J]::DonoDaFrente) -ErrorAction SilentlyContinue).Name)" }
+        Conferir 'não tira o teclado de quem digita' (-not [J]::NaFrente) $dono
         $script:pico = 0
         [void](Esperar { $script:pico = [Math]::Max($script:pico, [J]::Som($p.Id)); $script:pico -gt 0.1 } 1.2)
         # Este endereço só existe no Windows 11 recente.
@@ -170,10 +184,37 @@ try {
     Fechar $p; $p = $null
     if (-not $tela.IsDisposed) { $tela.Close() }
 
+    $album = New-Item -ItemType Directory -Force "$PSScriptRoot\testes\fotos"
+    $agora = ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) * 1000000
+    $hora = 3600000000000
+
+    # Desmarca a primeira loja, a Epic, pelo menu, e confere que o jogo dela some da janela.
+    $um = { param($t, $l) @{ titulo = $t; loja = $l; tipo = 'Jogo'; quando = 'Ate'; link = 'ftp://exemplo'; vence = [long]($agora + 80 * $hora) } }
+    Gravar @((& $um 'Da Epic' 'Epic'), (& $um 'Da GOG' 'GOG')) $agora
+    $p = Abrir ''
+    [void](Esperar { [J]::Visivel -and [J]::Situacao } 10)
+    $antes = [J]::Linhas(200, 4)
+    [J]::Apertar(110)
+    $menu = Esperar { [J]::MenuAberto } 3
+    if ($Fotos) { Start-Sleep -Milliseconds 400; [J]::FotoDaTela("$album\menu-lojas.png") }
+    [J]::Tecla(0x28); [J]::Tecla(0x0D)
+    $sumiu = Esperar { [J]::Linhas(200, 4) -eq 1 } 3
+    $reabriu = Esperar { [J]::MenuAberto } 3
+    [J]::Tecla(0x1B)
+    $fechou = Esperar { -not [J]::MenuAberto } 3
+    $gravou = (Test-Path "$dados\stores.json") -and -not ([IO.File]::ReadAllText("$dados\stores.json") | ConvertFrom-Json).epic
+    Conferir 'escolha de lojas' ($antes -eq 2 -and $menu -and $sumiu -and $reabriu -and $fechou -and $gravou -and -not [J]::Verificando) "- $antes $menu $sumiu $reabriu $fechou $gravou"
+
+    # Marca de novo: o jogo volta na hora, e começa uma busca.
+    [J]::Apertar(110); [void](Esperar { [J]::MenuAberto } 3); [J]::Tecla(0x28); [J]::Tecla(0x0D)
+    $voltou = Esperar { [J]::Linhas(200, 4) -eq 2 } 3
+    [void](Esperar { [J]::MenuAberto } 3); [J]::Tecla(0x1B)
+    Conferir 'loja marcada pede uma busca' ($voltou -and (Esperar { [J]::Verificando } 3)) "- $voltou"
+    [void](Esperar { -not [J]::Verificando } 40)
+    Fechar $p; $p = $null
+    Remove-Item "$dados\stores.json"
+
     if ($Fotos) {
-        $album = New-Item -ItemType Directory -Force "$PSScriptRoot\testes\fotos"
-        $agora = ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) * 1000000
-        $hora = 3600000000000
         function Jogo($Titulo, $Loja, $Quando, $Horas, $Tipo = 'Jogo') { @{ titulo = $Titulo; loja = $Loja; tipo = $Tipo; quando = $Quando; link = 'ftp://exemplo'; vence = $(if ($Horas) { [long]($agora + $Horas * $hora) } else { 0 }) } }
         $vistos = (Jogo 'Avisado' 'Epic' @{ Avisado = @{ '0' = '2026-12-05' } } 0), (Jogo '' 'Luna' @{ ListaAvisada = @{ '0' = '2026-11-09' } } 0 $null), (Jogo 'Outro (DLC)' 'Steam' @{ Avisado = @{ '0' = '2025-01-31' } } 0)
         $ate = { param($h) Jogo "Em $h h" 'Epic' 'Ate' $h }

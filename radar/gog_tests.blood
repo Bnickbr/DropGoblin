@@ -55,7 +55,7 @@ test "gog: confirma a noticia do GamerPower" {
         http.ClientStubCtrl.on_get("/v1/pages/2f", 200, PAGINA_GOG)
         http.ClientStubCtrl.on_get(CAMINHO_SECAO, 200, SECAO_GOG)
         http.ClientStubCtrl.on_get("/api/filter", 200, NOTICIAS)
-        let c = consultar_tudo(as_22h()?)
+        let c = consultar_tudo(as_22h()?, so_as_classicas())
         assert [o.titulo.clone() for o in c.promocoes.agora] == ["Anna's Quest"].to_vec()
         for n in c.promocoes.nao_confirmadas { assert !n.titulo.contains("Anna") }
         for f in c.falhas { assert f.fonte != "GOG" }

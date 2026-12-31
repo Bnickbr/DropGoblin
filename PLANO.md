@@ -470,6 +470,19 @@ Pronto em 31/12/2026. Os testes automáticos já levavam 3 segundos. A demora es
 - **O que ainda depende da internet:** o jogo novo vem das lojas de verdade. Sem nenhum jogo grátis no dia, o teste avisa que não conferiu a abertura.
 - **Em aberto:** em algumas rodadas vieram 2 jogos em vez de 4. Não se repetiu nas 12 consultas seguintes, e a causa não foi identificada. O teste agora mostra qual fonte não respondeu.
 
+## Escolha de lojas, Ubisoft e itch.io: resultado
+
+Pronto em 31/12/2026, na versão 0.8.0. São 159 testes sem acesso às lojas, todos passando.
+
+- **Escolha de lojas:** o botão **Lojas**, na janela, e o mesmo item no menu do ícone. A escolha fica em `stores.json`. Loja desmarcada não é consultada, e quem não tem Prime pode desligar a Luna.
+- **itch.io:** a loja não publica uma lista do que está de graça. O GamerPower conta quais são, e a página de cada jogo confirma o desconto de 100%, o prazo e o link. Em 31/12/2026, 15 dos 16 jogos foram confirmados. O outro só oferecia baixar, sem guardar na conta, e ficou de fora. Começa desmarcada.
+- **Ubisoft:** o programa lê a [página de jogos grátis](https://www.ubisoft.com/en-us/games/free). Ela trazia 23 ofertas, todas de teste, demonstração ou jogo sempre grátis, e nenhuma entrou.
+- **O que falta provar:** a leitura de um jogo dado de verdade pela Ubisoft. O tipo `Giveaway` foi achado no código da página, mas não havia nenhum no dia. Se a loja usar outro nome, o jogo não aparece na janela. Como apoio, o GamerPower também é consultado para a Ubisoft.
+- **O prazo da Ubisoft vem sem fuso.** O programa supõe UTC, o que não foi confirmado. Na itch.io, UTC foi conferido.
+- **Humble Bundle ficou de fora:** o site recusa consultas automáticas, e o programa não contorna isso.
+- **Muitos jogos de uma vez:** a notificação cita três e diz quantos mais há.
+- **Tempo da busca:** cerca de 7 segundos com todas as lojas marcadas.
+
 ## Projetos de referência
 
 | | [spin311/epic-free-games-claim](https://github.com/spin311/epic-free-games-claim) | [vogler/free-games-claimer](https://github.com/vogler/free-games-claimer) |

@@ -47,11 +47,14 @@ pub fn checar_painel() -> Option<Aviso> needs { http.Client, Lingua, std.sys.Clo
     let pasta = pasta_dos_dados()?
     let caminho = caminho_da_memoria()?
     let e = carregar_estado(pasta)
-    let c = consultar_tudo(agora)
+    let lojas = carregar_lojas(pasta)
+    let c = consultar_tudo(agora, lojas)
     gravar_lista(pasta, c)?
     let falhas = c.falhas.clone()
-    let lista = try { consultar_lista_luna()? } catch {
-        FalhaConsulta { motivo } => { falhas.push(Falha { fonte: "Adrenaline", motivo }); .None },
+    let lista: Option<ListaLuna> = if !lojas.luna { .None } else {
+        try { consultar_lista_luna()? } catch {
+            FalhaConsulta { motivo } => { falhas.push(Falha { fonte: "Adrenaline", motivo }); .None },
+        }
     }
     // Falha de memória não se resolve consultando de novo: não conta como tentativa.
     let consultas_ok = falhas.is_empty()
@@ -61,12 +64,13 @@ pub fn checar_painel() -> Option<Aviso> needs { http.Client, Lingua, std.sys.Clo
             Memoria { vistos: [] }
         },
     }
-    let da_luna = novidades_da_luna(mut memoria, lista)?
+    let da_luna: Vec<Linha> = if lojas.luna { novidades_da_luna(mut memoria, lista)? } else { [] }
 
     let validas: Vec<Linha> = []
     for o in c.promocoes.agora { validas.push(linha_da_oferta(o)) }
     for l in so_validas(e.agora, agora) {
-        if continua_valendo(l, falhas, da_luna) { validas.push(l.clone()) }
+        // Uma loja pode falhar só em parte: o que ela confirmou agora já está na lista.
+        if !tem_a_linha(validas, l) && continua_valendo(l, falhas, da_luna, lojas) { validas.push(l.clone()) }
     }
     for l in da_luna { validas.push(l.clone()) }
 
@@ -109,15 +113,25 @@ pub fn checar_painel() -> Option<Aviso> needs { http.Client, Lingua, std.sys.Clo
 }
 
 // O que já se sabia continua na janela se a loja está fora do ar. Da Luna, até vencer
-// ou até chegar algo do mesmo tipo.
-priv fn continua_valendo(l: Linha, falhas: Vec<Falha>, da_luna: Vec<Linha>) -> bool {
+// ou até chegar algo do mesmo tipo. De loja desmarcada também: some da janela, mas volta
+// na hora se você a marcar de novo.
+priv fn continua_valendo(l: Linha, falhas: Vec<Falha>, da_luna: Vec<Linha>, lojas: Lojas) -> bool {
+    if !usa_a_fonte(lojas, l.loja) { return true }
     if l.loja == "Luna" {
         for nova in da_luna {
             if (nova.quando is .Lembrete) == (l.quando is .Lembrete) { return false }
         }
         return true
     }
-    for f in falhas { if f.fonte == l.loja { return true } }
+    for f in falhas {
+        // Sem o GamerPower, não dá para saber o que há na itch.io.
+        if f.fonte == l.loja || (f.fonte == "GamerPower" && l.loja == "itch.io") { return true }
+    }
+    false
+}
+
+priv fn tem_a_linha(linhas: Vec<Linha>, l: Linha) -> bool {
+    for x in linhas { if chave_da_linha(x) == chave_da_linha(l) { return true } }
     false
 }
 
@@ -184,7 +198,12 @@ pub fn montar_aviso(novas: Vec<Linha>, da_luna: Vec<Linha>) -> Option<Aviso> nee
     let jogos = novas.len()
     let ultimo = ""
     let partes: Vec<str> = []
-    for l in novas { partes.push("${l.titulo} (${l.loja})") }
+    let cabem = if novas.len() > 4 { 3 } else { novas.len() }
+    for i in 0..cabem { partes.push("${novas[i].titulo} (${novas[i].loja})") }
+    let resto = novas.len() - cabem
+    if resto > 0 {
+        if da_luna.is_empty() { ultimo = dizer(.MaisJogos(resto)) } else { partes.push(dizer(.MaisJogos(resto))) }
+    }
     if !da_luna.is_empty() {
         if da_luna[0].quando is .Lembrete {
             if partes.is_empty() {

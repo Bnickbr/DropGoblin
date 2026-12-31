@@ -1,0 +1,56 @@
+// itch.io: a loja não tem uma lista do que está de graça. O GamerPower conta quais são, e a
+// página de cada jogo confirma. Só vale desconto de 100%, que libera guardar na conta.
+namespace radar
+
+@derive(std.Json)
+priv struct JogoItch { title: str, sale: Option<PromocaoItch> }
+
+@derive(std.Json)
+priv struct PromocaoItch { rate: i64, end_date: str }
+
+pub struct ConsultaItch { pub confirmadas: Vec<Oferta>, pub resto: Vec<Oferta>, pub falha: Option<Frase> }
+
+// "resto" são as notícias que a itch.io não confirmou, e as de outras lojas.
+pub fn consultar_itch(move noticias: Vec<Oferta>, agora: std.time.Timestamp) -> ConsultaItch needs { http.Client } {
+    let c = ConsultaItch { confirmadas: [], resto: [], falha: .None }
+    for n in move noticias {
+        let achada: Option<Oferta> = if n.loja != "itch.io" { .None } else {
+            try { confirmar_itch(n, agora)? } catch {
+                FalhaConsulta { motivo } => { c.falha = .Some(motivo); .None },
+            }
+        }
+        if move achada is .Some(o) { c.confirmadas.push(move o) } else { c.resto.push(move n) }
+    }
+    c
+}
+
+priv fn confirmar_itch(n: Oferta, agora: std.time.Timestamp) -> Option<Oferta> needs { http.Client } fails { FalhaConsulta } {
+    let aviso = pedir(n.link.replace(SITE_GAMERPOWER, "${SITE_GAMERPOWER}open/"))?
+    let .Some(pagina) = pagina_da_itch(aviso.headers.get("location") ?? "") else { return .None }
+    let resposta = pedir("$pagina/data.json")?
+    // O jogo saiu do ar ou ficou fechado. Tentar de novo não resolve.
+    if resposta.status >= 400 && resposta.status < 500 && resposta.status != 429 { return .None }
+    if resposta.status != 200 { fail FalhaConsulta { motivo: .ConsultaFalhou("HTTP ${resposta.status}") } }
+    let .Some(o) = ler_jogo_itch(texto_de(resposta)?, agora)? else { return .None }
+    o.link = move pagina
+    o.tipo = n.tipo
+    .Some(move o)
+}
+
+pub fn ler_jogo_itch(texto: str, agora: std.time.Timestamp) -> Option<Oferta> fails { FalhaConsulta } {
+    let j = decodificar<JogoItch>(texto)?
+    let .Some(p) = j.sale else { return .None }
+    let fim = ler_data(em_utc(p.end_date))?
+    if p.rate != 100 || fim <= agora { return .None }
+    .Some(Oferta { loja: "itch.io", titulo: j.title.trim().clone(), tipo: .NaoInformado, link: "", inicio: .None, prazo: .Exato(fim) })
+}
+
+// "https://autor.itch.io/jogo", sem nada depois, ou nada se não for a página de um jogo.
+pub fn pagina_da_itch(link: str) -> Option<str> {
+    let endereco = sem_final(link.split("?")[0].split("#")[0], "/")
+    let partes = endereco.split("/")
+    if partes.len() != 4 || partes[0] != "https:" || !partes[1].is_empty() || !slug_valido(partes[3]) { return .None }
+    let site = partes[2].split(".")
+    if site.len() != 3 || !slug_valido(site[0]) || site[1] != "itch" || site[2] != "io" { return .None }
+    .Some("https://${partes[2]}/${partes[3]}")
+}
