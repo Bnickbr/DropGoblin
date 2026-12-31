@@ -17,9 +17,11 @@
 #define CHAVE_INICIO L"Software\\Microsoft\\Windows\\CurrentVersion\\Run"
 #define VALOR_INICIO L"DropGoblin"
 
+enum { RELOGIO = 1, QUADRO };
+enum { ROSTOS = 8 };
 enum { MSG_ICONE = WM_APP + 1, MSG_MOSTRAR, MSG_SAIR };
 // Os mesmos números estão em main.blood.
-enum { EV_MOSTRAR = 1, EV_MENU, EV_COMANDO, EV_RELOGIO, EV_CHECOU, EV_SAIR, EV_DOIS_CLIQUES };
+enum { EV_MOSTRAR = 1, EV_MENU, EV_COMANDO, EV_RELOGIO, EV_CHECOU, EV_SAIR, EV_DOIS_CLIQUES, EV_QUADRO };
 
 // Fila própria: enquanto um menu está aberto, o Windows entrega mensagens direto à
 // janela, e elas se perderiam se dependessem da fila dele.
@@ -49,7 +51,10 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     case MSG_MOSTRAR: anotar(EV_MOSTRAR, 0); return 0;
     case MSG_SAIR: anotar(EV_SAIR, 0); return 0;
     case WM_COMMAND: if (HIWORD(w) == BN_CLICKED) anotar(EV_COMANDO, LOWORD(w)); return 0;
-    case WM_TIMER: anotar(EV_RELOGIO, 0); return 0;
+    case WM_TIMER:
+        if (w == QUADRO) KillTimer(h, QUADRO);
+        anotar(w == QUADRO ? EV_QUADRO : EV_RELOGIO, 0);
+        return 0;
     case WM_CLOSE: ShowWindow(h, SW_HIDE); return 0;
     case WM_NOTIFY:
         if (((NMHDR *)l)->code == NM_DBLCLK) anotar(EV_DOIS_CLIQUES, (int)((NMHDR *)l)->idFrom);
@@ -82,7 +87,7 @@ int resgate_criar_janela(int largura, int altura) {
     int l = r.right - r.left, a = r.bottom - r.top;
     janela = CreateWindowExW(0, CLASSE, NOME, estilo, (util.left + util.right - l) / 2,
                              (util.top + util.bottom - a) / 2, l, a, NULL, NULL, eu, NULL);
-    return janela && SetTimer(janela, 1, 60000, NULL);
+    return janela && SetTimer(janela, RELOGIO, 60000, NULL);
 }
 
 // tipo: 0 texto, 1 botão, 2 caixa de marcar, 3 lista
@@ -126,6 +131,35 @@ void resgate_mostrar(void) {
     SetForegroundWindow(janela);
 }
 
+int resgate_visivel(void) { return IsWindowVisible(janela) && !IsIconic(janela); }
+
+// Os desenhos do goblin estão no programa, numerados a partir de 1.
+static HICON rosto(int n) {
+    static HICON prontos[ROSTOS + 1];
+    if (n < 1 || n > ROSTOS) return NULL;
+    if (!prontos[n]) prontos[n] = LoadImageW(GetModuleHandleW(NULL), MAKEINTRESOURCEW(n), IMAGE_ICON,
+                                             GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), 0);
+    return prontos[n];
+}
+
+// Troca a expressão do goblin perto do relógio.
+void resgate_rosto(int n) {
+    HICON novo = rosto(n);
+    if (!novo || !icone.cbSize) return;
+    icone.hIcon = novo;
+    Shell_NotifyIconW(NIM_MODIFY, &icone);
+}
+
+// Avisa uma vez, daqui a tantos milissegundos, que é hora do próximo desenho.
+void resgate_proximo_quadro(int ms) { SetTimer(janela, QUADRO, ms, NULL); }
+
+// Quem desliga os efeitos de animação do Windows não quer nada se mexendo.
+int resgate_pode_animar(void) {
+    BOOL sim = TRUE;
+    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &sim, 0);
+    return sim;
+}
+
 // Cria o ícone perto do relógio ou troca o texto dele.
 int resgate_icone(const wchar_t *dica) {
     int novo = !icone.cbSize;
@@ -134,8 +168,7 @@ int resgate_icone(const wchar_t *dica) {
     icone.uID = 1;
     icone.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
     icone.uCallbackMessage = MSG_ICONE;
-    if (novo) icone.hIcon = LoadImageW(GetModuleHandleW(NULL), MAKEINTRESOURCEW(1), IMAGE_ICON,
-                                       GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), 0);
+    if (novo) icone.hIcon = rosto(1);
     if (!icone.hIcon) icone.hIcon = LoadIconW(NULL, IDI_APPLICATION);
     lstrcpynW(icone.szTip, dica, ARRAYSIZE(icone.szTip));
     return Shell_NotifyIconW(novo ? NIM_ADD : NIM_MODIFY, &icone);

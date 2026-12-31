@@ -1,0 +1,52 @@
+namespace radar
+
+fn rostos(q: Vec<Quadro>) -> Vec<i32> { [x.rosto for x in q] }
+
+fn duracao(q: Vec<Quadro>) -> i32 {
+    let total: i32 = 0
+    for x in q { total = total + x.ms }
+    total
+}
+
+test "goblin: de vez em quando olha para os dois lados, e nao pisca rapido demais" {
+    for vez in 0..4 {
+        for sorrindo in [false, true] {
+            let q = olhar(sorrindo, vez)
+            let r = rostos(q)
+            assert r.contains(if sorrindo { SORRISO_ESQUERDA } else { ESQUERDA })
+            assert r.contains(if sorrindo { SORRISO_DIREITA } else { DIREITA })
+            assert duracao(q) < 3000
+            for x in q { assert x.ms >= 100 && x.rosto >= 1 && x.rosto <= 8 }
+        }
+    }
+    assert rostos(olhar(false, 0)) != rostos(olhar(false, 1))
+}
+
+test "goblin: quem esta sorrindo olha sorrindo" {
+    for x in olhar(true, 0) { assert x.rosto >= SORRISO }
+    for x in olhar(false, 0) { assert x.rosto < SORRISO }
+    assert repouso(true) == SORRISO
+    assert repouso(false) == CALMO
+}
+
+test "goblin: jogo novo tem sorriso e piscadela, e termina sorrindo" {
+    let r = rostos(comemorar())
+    assert r.contains(PISCADELA)
+    assert r[r.len() - 1] == SORRISO
+    assert duracao(comemorar()) < 5000
+}
+
+test "goblin: so sorri para jogo que nao estava na lista" {
+    let a = linha(.SemPrazo, 0)
+    let b = linha(.Ate, 5)
+    b.titulo = "Outro"
+    let lembrete = linha(.Lembrete, 0)
+    lembrete.titulo = ""
+    assert tem_jogo_novo([], [a.clone()])
+    assert tem_jogo_novo([a.clone()], [a.clone(), b.clone()])
+    assert !tem_jogo_novo([a.clone()], [a.clone()])
+    assert !tem_jogo_novo([a.clone(), b.clone()], [b.clone()])
+    assert !tem_jogo_novo([], [])
+    // O lembrete da Luna não é um jogo.
+    assert !tem_jogo_novo([], [lembrete.clone()])
+}

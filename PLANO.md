@@ -2,7 +2,7 @@
 
 > Até 30/12/2026 o projeto se chamava `resgate-jogos`. Os resultados das etapas 1 a 7 usam os nomes daquela época: `vistos.json` hoje é `seen.json`, e `ultima-checagem.txt` é `last-check.txt`.
 
-Situação: **etapas 0 a 5 concluídas em 30/12/2026**. A 6 e a 7 foram refeitas dentro do [aplicativo](#aplicativo-resultado), que tem janela, ícone e instalador. Falta o uso no dia a dia. A 8, a Epic automática, espera esse uso.
+Situação: **etapas 0 a 5 concluídas em 30/12/2026**. A 6 e a 7 foram refeitas dentro do [aplicativo](#aplicativo-resultado), que tem janela, ícone e instalador. Falta o uso no dia a dia. A 8, a Epic automática, espera esse uso. Os próximos passos planejados são a [janela temática](#etapa-11-janela-temática-plano) e [mais idiomas](#etapa-12-mais-idiomas-plano).
 Pesquisa de 30/12/2026. Sobre a linguagem, veja [BLOOD.md](BLOOD.md).
 
 ## O que você já decidiu
@@ -116,6 +116,8 @@ Cada etapa só começa quando a anterior passar no teste.
 | 8 | Epic automática, desligada por padrão | Resgata um jogo e para corretamente em CAPTCHA e em login |
 | 9 | GOG e Luna automáticas | Só depois de lermos os termos |
 | 10 | Linux, Telegram e abertura do repositório | Um item por vez |
+| 11 | Janela temática, a toca do goblin | **Planejada.** O desenho já foi feito em Blood, em um experimento |
+| 12 | Italiano, francês, espanhol, japonês, chinês e coreano | **Planejada.** Fica depois da 11, porque a janela nova muda os textos |
 
 As etapas 1 a 7 devem ter testes com respostas gravadas, sem internet. Se uma loja mudar o formato, o programa deve avisar que falhou, e não dizer que não há jogos.
 
@@ -302,6 +304,77 @@ Decisões:
 - **O que fica gravado não depende do idioma.** As datas vão em formato neutro, e os textos, em pares. A escolha só acontece na hora de mostrar.
 - **O país vem do Windows** e vai nas consultas da Epic, Steam e GOG.
 - **A checagem passou de 14:00 locais para 17:00 em UTC.** Em Brasília dá no mesmo, e nos outros países ela também fica depois da troca da Epic.
+
+## Animação do goblin: resultado
+
+Pronta em 30/12/2026, na versão 0.4.0. São 88 testes sem acesso às lojas, todos passando.
+
+![Goblin olhando para os lados e sorrindo](aplicativo/goblin.gif)
+
+| O que foi testado na barra de tarefas deste PC | Resultado |
+|---|---|
+| Jogo novo na lista | Pisca, sorri, olha para os lados, dá uma piscadela e continua sorrindo |
+| Um minuto depois | Olhou para os lados, ainda sorrindo |
+| Abrir a janela | Voltou ao rosto normal |
+| Memória e processador | 17 MB e 47 ms em 2 minutos com a animação |
+| Instalar, atualizar com o programa aberto e desinstalar | Passaram |
+
+Decisões:
+
+- **O sorriso fica até você abrir a janela.** Assim ele também serve de aviso.
+- **O lembrete semanal da Luna não faz o goblin sorrir**, porque não é um jogo novo.
+- **Ele olha em volta uma vez por minuto**, e fica parado se os efeitos de animação do Windows estiverem desligados.
+
+## Etapa 11, janela temática: plano
+
+A janela vira a toca do goblin. Ele espia por cima de um mapa, e os jogos são os tesouros.
+
+![Plano da nova janela](experimentos/janela_tematica/plano-da-janela.png)
+
+**O que já está provado:** um programa em Blood desenhou todas as janelas dessa imagem, chamando direto o GDI+, o desenhista do próprio Windows. Não há C nesse experimento. O código está em [experimentos/janela_tematica](experimentos/janela_tematica). As figuras prontas, como o goblin e o baú, são arquivos PNG. A moldura e as anotações da imagem foram montadas fora do Blood.
+
+**O que ainda não está provado:** o desenho dentro da janela viva, com cliques, teclado e outras escalas de tela.
+
+Como construir:
+
+1. O Blood desenha a janela inteira em uma imagem na memória. A ponte em C que já existe só copia essa imagem para a tela.
+2. Os botões continuam sendo botões do Windows, com aparência nova. Assim o teclado e os leitores de tela continuam funcionando.
+3. A lista rola quando houver mais de quatro jogos.
+4. O goblin da janela usa os mesmos rostos do ícone.
+
+Cuidados:
+
+- **Altura.** O desenho tem 700 pontos e não cabe em um notebook de 1080p com escala de 150%. A versão final precisa ficar perto de 620, com menos linhas de histórico.
+- **Memória.** Hoje são 13 a 18 MB. A meta é ficar abaixo de 40 MB.
+- **Alto contraste.** Se ele estiver ligado no Windows, o programa mostra a janela comum de hoje.
+- **Clareza.** O tema fica nas figuras e nas falas. Nome, loja e prazo continuam escritos de forma direta.
+
+Como saber que deu certo: os testes de hoje passam com a janela nova, em escalas de 100%, 125% e 150%, e dá para usar tudo só com o teclado.
+
+## Etapa 12, mais idiomas: plano
+
+**É viável.** O que conferi em 30/12/2026:
+
+| Parte | Situação |
+|---|---|
+| Dados gravados | Já não dependem do idioma |
+| Desenho das letras | O experimento desenhou francês, japonês, chinês e coreano, com fontes que já vêm neste Windows |
+| Consulta à Epic e à Steam | As duas aceitaram os seis idiomas |
+| Instalador | O Inno Setup daqui traz cinco dos seis. O chinês está no [repositório oficial](https://github.com/jrsoftware/issrc/tree/main/Files/Languages) |
+| Textos do programa | São cerca de 90, hoje escritos em pares de português e inglês. Precisam virar uma tabela por idioma |
+| Datas e horas | Precisam de um formato por idioma |
+
+Ordem sugerida:
+
+1. Trocar os pares por uma tabela, sem mudar nada na tela.
+2. Espanhol, italiano e francês.
+3. Japonês, chinês simplificado e coreano.
+
+Limites:
+
+- **A qualidade da tradução.** Eu traduzo, mas nem você nem eu conseguimos garantir o tom em japonês, chinês e coreano. O melhor é marcar esses três como "em revisão" e pedir ajuda no GitHub. As amostras do experimento também não foram revisadas.
+- **A lista da Luna vem de um site brasileiro.** Nos outros países, o lembrete semanal funciona, mas a lista de jogos pode não valer.
+- **Cada texto novo passa a custar oito traduções.** Por isso esta etapa vem depois da janela.
 
 ## Projetos de referência
 

@@ -28,6 +28,10 @@ It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new
 | Turn automatic start on or off | Use **Start with Windows** in the window |
 | Change the language | Run the installer again and pick the other one. Your list and history stay |
 
+![The goblin looks around, then grins when a game shows up](aplicativo/goblin.gif)
+
+**The goblin reacts.** It looks around once a minute. When a new game shows up it grins, and it keeps grinning until you open the window. It stays still if animation effects are off in Windows.
+
 **Can't find the icon?** Windows 11 hides new icons behind the `^` arrow. Drag the goblin next to the clock.
 
 **With "Do not disturb" on,** the notification does not pop up. It waits in the notification center, at the clock.
@@ -143,6 +147,7 @@ The code comments and the two documents below are in Portuguese.
 | [instalador](instalador) | The installer recipe |
 | [empacotar.ps1](empacotar.ps1) | Builds the app and the installer |
 | [experimentos/ola_https](experimentos/ola_https) | The build and HTTPS test |
+| [experimentos/janela_tematica](experimentos/janela_tematica) | A drawing of the future themed window, made in Blood. [See the plan](PLANO.md#etapa-11-janela-temática-plano), in Portuguese |
 
 ## Notice
 

@@ -28,6 +28,10 @@ Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma l
 | Ligar ou desligar o início automático | Marque **Iniciar com o Windows** na janela |
 | Trocar o idioma | Abra o instalador de novo e escolha o outro. A lista e o histórico continuam |
 
+![O goblin olha em volta e sorri quando aparece um jogo](aplicativo/goblin.gif)
+
+**O goblin reage.** Ele olha em volta uma vez por minuto. Quando aparece um jogo novo, abre um sorriso esperto e só para quando você abre a janela. Se os efeitos de animação do Windows estiverem desligados, ele fica parado.
+
 **Não achou o ícone?** O Windows 11 guarda ícones novos atrás da setinha `^`. Arraste o goblin para perto do relógio.
 
 **Com "Não perturbe" ligado,** a notificação não salta na tela. Ela fica na central de notificações, no relógio.
@@ -141,6 +145,7 @@ O teste de conexão roda com `blood run`, na pasta `experimentos\ola_https`.
 | [instalador](instalador) | A receita do instalador |
 | [empacotar.ps1](empacotar.ps1) | Compila e gera o instalador |
 | [experimentos/ola_https](experimentos/ola_https) | O teste de compilação e HTTPS |
+| [experimentos/janela_tematica](experimentos/janela_tematica) | O desenho da futura janela temática, feito em Blood. [Veja o plano](PLANO.md#etapa-11-janela-temática-plano) |
 
 ## Aviso
 

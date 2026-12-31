@@ -19,6 +19,10 @@ extern service Ponte {
     fn marcar(id: i32, sim: i32) = "resgate_marcar"
     fn mostrar() = "resgate_mostrar"
     fn icone(@ptr dica: [u16]) -> i32 = "resgate_icone"
+    fn rosto(n: i32) = "resgate_rosto"
+    fn proximo_quadro(ms: i32) = "resgate_proximo_quadro"
+    fn pode_animar() -> i32 = "resgate_pode_animar"
+    fn visivel() -> i32 = "resgate_visivel"
     fn menu(@ptr a: [u16], @ptr b: [u16], @ptr c: [u16]) -> i32 = "resgate_menu"
     fn esperar() -> u32 = "resgate_esperar"
     fn iniciar_checagem() -> i32 = "resgate_iniciar_checagem"
@@ -52,6 +56,7 @@ const EV_RELOGIO: u32 = 4
 const EV_CHECOU: u32 = 5
 const EV_SAIR: u32 = 6
 const EV_DOIS_CLIQUES: u32 = 7
+const EV_QUADRO: u32 = 8
 
 // Minutos até tentar de novo quando uma loja não responde.
 const PAUSA: u64 = 15
@@ -62,6 +67,10 @@ struct Tela {
     historico: Vec<radar.Linha>,
     verificando: bool,
     espera: u64,
+    // O goblin sorri quando aparece um jogo, até você abrir a janela.
+    sorrindo: bool,
+    quadros: Vec<radar.Quadro>,
+    olhadas: u64,
 }
 
 pub fn main() -> u8 {
@@ -88,7 +97,7 @@ fn ficar_aberto(escondido: bool) -> u8 needs { Ponte, radar.Janela, radar.Lingua
     let _ = Ponte.registrar()
     montar()
     // Logo depois de ligar o PC, a internet pode demorar.
-    let t = Tela { pasta, agora: [], historico: [], verificando: false, espera: if escondido { 1 } else { 0 } }
+    let t = Tela { pasta, agora: [], historico: [], verificando: false, espera: if escondido { 1 } else { 0 }, sorrindo: false, quadros: [], olhadas: 0 }
     atualizar(mut t)
     if !escondido { Ponte.mostrar(); checar_se_for_hora(mut t) }
     while true {
@@ -96,10 +105,11 @@ fn ficar_aberto(escondido: bool) -> u8 needs { Ponte, radar.Janela, radar.Lingua
         let dado = (e % 65536).to_i32()
         let evento = e / 65536
         if evento == EV_SAIR { break }
-        if evento == EV_MOSTRAR { atualizar(mut t); Ponte.mostrar() }
+        if evento == EV_MOSTRAR { mostrar(mut t) }
+        if evento == EV_QUADRO { proximo_quadro(mut t) }
         if evento == EV_MENU {
             let escolha = Ponte.menu(radar.utf16z(radar.dizer("Abrir", "Open")), radar.utf16z(radar.dizer("Verificar agora", "Check now")), radar.utf16z(radar.dizer("Sair", "Exit")))
-            if escolha == 1 { atualizar(mut t); Ponte.mostrar() }
+            if escolha == 1 { mostrar(mut t) }
             if escolha == 2 { verificar(mut t) }
             if escolha == 3 { break }
         }
@@ -112,16 +122,50 @@ fn ficar_aberto(escondido: bool) -> u8 needs { Ponte, radar.Janela, radar.Lingua
         if evento == EV_RELOGIO {
             if t.espera > 0 { t.espera = t.espera - 1 }
             checar_se_for_hora(mut t)
+            olhar_em_volta(mut t)
         }
         if evento == EV_CHECOU {
             t.verificando = false
             t.espera = PAUSA
+            let antes = t.agora.clone()
             atualizar(mut t)
+            if radar.tem_jogo_novo(antes, t.agora) { comemorar(mut t) }
             if dado != 0 { situacao(radar.dizer("A checagem falhou. Tento de novo em $PAUSA minutos.", "The check failed. I will try again in $PAUSA minutes.")) }
         }
     }
     Ponte.encerrar()
     0
+}
+
+fn mostrar(mut t: Tela) needs { Ponte, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    atualizar(mut t)
+    Ponte.mostrar()
+    t.sorrindo = false
+    if t.quadros.is_empty() { Ponte.rosto(radar.repouso(false)) }
+}
+
+fn comemorar(mut t: Tela) needs { Ponte } {
+    // Com a janela aberta, você já viu: ele sorri e volta ao normal.
+    t.sorrindo = Ponte.visivel() == 0
+    animar(mut t, radar.comemorar())
+}
+
+fn olhar_em_volta(mut t: Tela) needs { Ponte } {
+    if !t.quadros.is_empty() { return }
+    t.olhadas = t.olhadas + 1
+    animar(mut t, radar.olhar(t.sorrindo, t.olhadas))
+}
+
+fn animar(mut t: Tela, move quadros: Vec<radar.Quadro>) needs { Ponte } {
+    t.quadros = if Ponte.pode_animar() != 0 { move quadros } else { [] }
+    proximo_quadro(mut t)
+}
+
+fn proximo_quadro(mut t: Tela) needs { Ponte } {
+    let proximo: Option<radar.Quadro> = try { .Some(t.quadros.remove(0)?) } catch { std.NotFound { .. } => .None }
+    let .Some(q) = proximo else { Ponte.rosto(radar.repouso(t.sorrindo)); return }
+    Ponte.rosto(q.rosto)
+    Ponte.proximo_quadro(q.ms)
 }
 
 fn montar() needs { Ponte, radar.Lingua } {

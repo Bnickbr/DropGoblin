@@ -23,19 +23,26 @@ function Add-Recurso([int]$Tipo, [int]$Nome, [byte[]]$Dados) {
 }
 Add-Recurso 24 1 ([IO.File]::ReadAllBytes("$PSScriptRoot\aplicativo\manifesto.xml"))
 # No arquivo .ico, cada imagem é indicada por posição. No programa, por número.
-$ico = [IO.File]::ReadAllBytes("$PSScriptRoot\aplicativo\icone.ico")
-$n = [BitConverter]::ToUInt16($ico, 4)
-$grupo = New-Object Collections.Generic.List[byte]
-$grupo.AddRange([byte[]]$ico[0..5])
-for ($i = 0; $i -lt $n; $i++) {
-    $p = 6 + 16 * $i
-    $tamanho = [BitConverter]::ToInt32($ico, $p + 8)
-    $inicio = [BitConverter]::ToInt32($ico, $p + 12)
-    Add-Recurso 3 ($i + 1) ([byte[]]$ico[$inicio..($inicio + $tamanho - 1)])
-    $grupo.AddRange([byte[]]$ico[$p..($p + 11)])
-    $grupo.AddRange([BitConverter]::GetBytes([uint16]($i + 1)))
+$script:imagem = 0
+function Add-Icone([int]$Numero, [string]$Arquivo) {
+    $ico = [IO.File]::ReadAllBytes($Arquivo)
+    $n = [BitConverter]::ToUInt16($ico, 4)
+    $grupo = New-Object Collections.Generic.List[byte]
+    $grupo.AddRange([byte[]]$ico[0..5])
+    for ($i = 0; $i -lt $n; $i++) {
+        $p = 6 + 16 * $i
+        $tamanho = [BitConverter]::ToInt32($ico, $p + 8)
+        $inicio = [BitConverter]::ToInt32($ico, $p + 12)
+        $script:imagem++
+        Add-Recurso 3 $script:imagem ([byte[]]$ico[$inicio..($inicio + $tamanho - 1)])
+        $grupo.AddRange([byte[]]$ico[$p..($p + 11)])
+        $grupo.AddRange([BitConverter]::GetBytes([uint16]$script:imagem))
+    }
+    Add-Recurso 14 $Numero $grupo.ToArray()
 }
-Add-Recurso 14 1 $grupo.ToArray()
+Add-Icone 1 "$PSScriptRoot\aplicativo\icone.ico"
+# As outras expressões do goblin. O número no nome do arquivo é o que o programa usa.
+Get-ChildItem "$PSScriptRoot\aplicativo\rostos\*.ico" | ForEach-Object { Add-Icone ([int]$_.Name.Split('-')[0]) $_.FullName }
 if (-not [Win.Recursos]::EndUpdateResourceW($h, $false)) { throw 'Não consegui gravar os recursos.' }
 Copy-Item aplicativo\icone.png aplicativo\DropGoblin.png
 if ($SoPrograma) { return }

@@ -1,0 +1,121 @@
+// O desenhista do Windows (GDI+), chamado direto do Blood. Nada em C.
+namespace janela_tematica
+
+extern service Gdi {
+    fn iniciar(mut ficha: u64, @ptr entrada: [u64], saida: u64) -> i32 = "GdiplusStartup"
+    fn criar_imagem(l: i32, a: i32, passo: i32, formato: i32, pontos: u64, mut img: u64) -> i32 = "GdipCreateBitmapFromScan0"
+    fn abrir_imagem(@ptr nome: [u16], mut img: u64) -> i32 = "GdipLoadImageFromFile"
+    fn salvar(img: u64, @ptr nome: [u16], @ptr tipo: [u32], opcoes: u64) -> i32 = "GdipSaveImageToFile"
+    fn tela_da_imagem(img: u64, mut g: u64) -> i32 = "GdipGetImageGraphicsContext"
+    fn suavizar(g: u64, modo: i32) -> i32 = "GdipSetSmoothingMode"
+    fn suavizar_texto(g: u64, modo: i32) -> i32 = "GdipSetTextRenderingHint"
+    fn desenhar_imagem(g: u64, img: u64, x: i32, y: i32, l: i32, a: i32) -> i32 = "GdipDrawImageRectI"
+    fn pincel(cor: u32, mut p: u64) -> i32 = "GdipCreateSolidFill"
+    fn degrade(@ptr area: [i32], de: u32, ate: u32, modo: i32, repetir: i32, mut p: u64) -> i32 = "GdipCreateLineBrushFromRectI"
+    fn caneta(cor: u32, grossura: f32, unidade: i32, mut p: u64) -> i32 = "GdipCreatePen1"
+    fn tracejar(p: u64, estilo: i32) -> i32 = "GdipSetPenDashStyle"
+    fn pontas(p: u64, a: i32, b: i32, traco: i32) -> i32 = "GdipSetPenLineCap197819"
+    fn curva(g: u64, p: u64, @ptr pontos: [i32], quantos: i32) -> i32 = "GdipDrawCurveI"
+    fn linha(g: u64, p: u64, x: i32, y: i32, x2: i32, y2: i32) -> i32 = "GdipDrawLineI"
+    fn caminho(modo: i32, mut c: u64) -> i32 = "GdipCreatePath"
+    fn arco(c: u64, x: i32, y: i32, l: i32, a: i32, inicio: f32, volta: f32) -> i32 = "GdipAddPathArcI"
+    fn reta(c: u64, x: i32, y: i32, x2: i32, y2: i32) -> i32 = "GdipAddPathLineI"
+    fn fechar(c: u64) -> i32 = "GdipClosePathFigure"
+    fn preencher(g: u64, p: u64, c: u64) -> i32 = "GdipFillPath"
+    fn contornar(g: u64, p: u64, c: u64) -> i32 = "GdipDrawPath"
+    fn familia(@ptr nome: [u16], colecao: u64, mut f: u64) -> i32 = "GdipCreateFontFamilyFromName"
+    fn fonte(familia: u64, tamanho: f32, estilo: i32, unidade: i32, mut f: u64) -> i32 = "GdipCreateFont"
+    fn formato(opcoes: i32, lingua: u16, mut f: u64) -> i32 = "GdipCreateStringFormat"
+    fn alinhar(f: u64, modo: i32) -> i32 = "GdipSetStringFormatAlign"
+    fn alinhar_altura(f: u64, modo: i32) -> i32 = "GdipSetStringFormatLineAlign"
+    fn cortar(f: u64, modo: i32) -> i32 = "GdipSetStringFormatTrimming"
+    fn escrever(g: u64, @ptr s: [u16], tamanho: i32, fonte: u64, @ptr area: [f32], formato: u64, pincel: u64) -> i32 = "GdipDrawString"
+}
+
+const PONTO: i32 = 2
+const FORMATO_COM_TRANSPARENCIA: i32 = 0x26200A
+const ESQUERDA: i32 = 0
+const CENTRO: i32 = 1
+
+@derive(Copy)
+struct Tela { img: u64, g: u64, escala: i32 }
+
+fn abrir_tela(largura: i32, altura: i32, escala: i32) -> Tela needs { Gdi } {
+    let img: u64 = 0
+    let g: u64 = 0
+    let _ = Gdi.criar_imagem(largura * escala, altura * escala, 0, FORMATO_COM_TRANSPARENCIA, 0, mut img)
+    let _ = Gdi.tela_da_imagem(img, mut g)
+    let _ = Gdi.suavizar(g, 4)
+    let _ = Gdi.suavizar_texto(g, 4)
+    Tela { img, g, escala }
+}
+
+fn utf16z(s: str) -> Vec<u16> {
+    let out: Vec<u16> = []
+    let i: u64 = 0
+    while i < s.len() {
+        let d = std.text.decode_char(s, i)
+        let c: u32 = d.c
+        if c < 0x10000 {
+            out.push(c.to_u16())
+        } else {
+            out.push((0xD800 + (c - 0x10000) / 0x400).to_u16())
+            out.push((0xDC00 + (c - 0x10000) % 0x400).to_u16())
+        }
+        i = i + d.len
+    }
+    out.push(0)
+    out
+}
+
+fn salvar_png(t: Tela, nome: str) -> bool needs { Gdi } {
+    Gdi.salvar(t.img, utf16z(nome), [0x557CF406u32, 0x11D31A04u32, 0x0000739Au32, 0x2EF31EF8u32], 0) == 0
+}
+
+fn figura(t: Tela, nome: str, x: i32, y: i32, l: i32, a: i32) needs { Gdi } {
+    let img: u64 = 0
+    let _ = Gdi.abrir_imagem(utf16z("arte\\$nome.png"), mut img)
+    let _ = Gdi.desenhar_imagem(t.g, img, x * t.escala, y * t.escala, l * t.escala, a * t.escala)
+}
+
+fn caneta(t: Tela, cor: u32, decimos: i32) -> u64 needs { Gdi } {
+    let p: u64 = 0
+    let _ = Gdi.caneta(cor, (decimos * t.escala).to_f32() / 10.0, PONTO, mut p)
+    p
+}
+
+// Um retângulo de cantos redondos, com degradê de cima para baixo e contorno.
+fn placa(t: Tela, x: i32, y: i32, l: i32, a: i32, raio: i32, de: u32, ate: u32, borda: u32, decimos: i32) needs { Gdi } {
+    let e = t.escala
+    let c: u64 = 0
+    let d = raio * 2 * e
+    let x2 = (x + l) * e - d
+    let y2 = (y + a) * e - d
+    let _ = Gdi.caminho(0, mut c)
+    let _ = Gdi.arco(c, x * e, y * e, d, d, 180.0, 90.0)
+    let _ = Gdi.arco(c, x2, y * e, d, d, 270.0, 90.0)
+    let _ = Gdi.arco(c, x2, y2, d, d, 0.0, 90.0)
+    let _ = Gdi.arco(c, x * e, y2, d, d, 90.0, 90.0)
+    let _ = Gdi.fechar(c)
+    let p: u64 = 0
+    let _ = Gdi.degrade([x * e, y * e - 1, l * e, a * e + 2], de, ate, 1, 0, mut p)
+    let _ = Gdi.preencher(t.g, p, c)
+    let _ = Gdi.contornar(t.g, caneta(t, borda, decimos), c)
+}
+
+fn texto(t: Tela, s: str, x: i32, y: i32, l: i32, a: i32, familia: str, decimos: i32, estilo: i32, cor: u32, lado: i32) needs { Gdi } {
+    let fam: u64 = 0
+    let fonte: u64 = 0
+    let f: u64 = 0
+    let p: u64 = 0
+    let _ = Gdi.familia(utf16z(familia), 0, mut fam)
+    let _ = Gdi.fonte(fam, (decimos * t.escala).to_f32() / 10.0, estilo, PONTO, mut fonte)
+    // Uma linha só, com reticências se não couber.
+    let _ = Gdi.formato(0x1000, 0, mut f)
+    let _ = Gdi.cortar(f, 3)
+    let _ = Gdi.alinhar(f, lado)
+    let _ = Gdi.alinhar_altura(f, CENTRO)
+    let _ = Gdi.pincel(cor, mut p)
+    let e = t.escala
+    let _ = Gdi.escrever(t.g, utf16z(s), -1, fonte, [(x * e).to_f32(), (y * e).to_f32(), (l * e).to_f32(), (a * e).to_f32()], f, p)
+}

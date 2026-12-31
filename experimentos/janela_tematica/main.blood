@@ -1,0 +1,158 @@
+// Protótipo do visual temático: o Blood desenha a janela inteira em uma imagem.
+// Uso: blood run, nesta pasta. As imagens saem em saida-*.png.
+namespace janela_tematica
+
+const TINTA: u32 = 0xFF3A2413
+const TINTA_CLARA: u32 = 0xFF6E4C2A
+const PRESSA: u32 = 0xFFA3261B
+const CREME: u32 = 0xFFF6E7C8
+const CREME_APAGADO: u32 = 0xFFC9AE86
+
+struct Tesouro { arte: str, loja: str, nome: str, detalhe: str, pressa: bool }
+
+struct Textos {
+    comum: str, forte: str, titulo: str, arquivo: str, fala: str, fala2: str, mapa: str, pegar: str, conta: str,
+    historico: str, aberta: str, iniciar: str, ronda: str, farejar: str, dia: str, vazio: str, vazio2: str,
+    tesouros: Vec<Tesouro>,
+}
+
+pub fn main() -> u8 {
+    provide { Gdi } {
+        let ficha: u64 = 0
+        if Gdi.iniciar(mut ficha, [1u64, 0u64, 0u64], 0) != 0 { return 1 }
+        let ok = true
+        for t in textos() { if !janela(t) { ok = false } }
+        if ok { 0 } else { 1 }
+    }
+}
+
+fn janela(x: Textos) -> bool needs { Gdi } {
+    let t = abrir_tela(560, 700, 2)
+    figura(t, "fundo", 0, 0, 560, 700)
+    let vazio = x.tesouros.is_empty()
+    figura(t, if vazio { "goblin-pisca" } else { "goblin-sorriso" }, 78, 42, 190, 150)
+
+    // O goblin fala o que antes era a linha de situação.
+    placa(t, 270, 34, 268, 62, 14, 0xFFFFF8E6, 0xFFF1DFB6, 0xFF3A2413, 18)
+    let e = t.escala
+    bico(t, 270, 66, 248, 86, 270, 82)
+    texto(t, x.fala, 282, 40, 246, 26, x.titulo, 170, 1, TINTA, ESQUERDA)
+    texto(t, x.fala2, 282, 65, 250, 22, x.comum, 125, 0, TINTA_CLARA, ESQUERDA)
+
+    texto(t, x.mapa, 266, 183, 226, 26, x.titulo, 185, 1, TINTA, ESQUERDA)
+    trilha(t, x.tesouros.len().to_i32())
+    let y: i32 = 214
+    for g in x.tesouros {
+        figura(t, g.arte, 40, y + 6, 48, 48)
+        texto(t, g.nome, 98, y + 9, 322, 24, x.forte, 155, 0, TINTA, ESQUERDA)
+        texto(t, g.detalhe, 98, y + 32, 322, 20, if g.pressa { x.forte } else { x.comum }, 130, 0, if g.pressa { PRESSA } else { TINTA_CLARA }, ESQUERDA)
+        botao(t, x.pegar, x.forte, 428, y + 14, 96, 32)
+        y = y + 62
+    }
+    if vazio { sem_tesouro(t, x) }
+    texto(t, x.conta, 98, 463, 340, 20, x.comum, 120, 2, TINTA_CLARA, ESQUERDA)
+
+    texto(t, x.historico, 54, 513, 300, 24, x.titulo, 165, 1, CREME, ESQUERDA)
+    let h: i32 = 540
+    for g in montar(["", "", "", ""]) {
+        figura(t, "moeda", 36, h + 2, 20, 20)
+        texto(t, g.nome, 62, h, 244, 24, x.comum, 130, 0, CREME, ESQUERDA)
+        texto(t, "${g.loja} · ${x.dia}", 308, h, 142, 24, x.comum, 125, 0, CREME_APAGADO, ESQUERDA)
+        if h == 540 { texto(t, "✓ ${x.aberta}", 450, h, 84, 24, x.comum, 125, 0, 0xFF9BE07F, ESQUERDA) }
+        h = h + 25
+    }
+
+    placa(t, 24, 658, 16, 16, 3, 0xFFFFD25A, 0xFFE8A020, 0xFF7A4A12, 12)
+    let marca = caneta(t, TINTA, 22)
+    let _ = Gdi.linha(t.g, marca, 28 * e, 666 * e, 31 * e, 670 * e)
+    let _ = Gdi.linha(t.g, marca, 31 * e, 670 * e, 37 * e, 662 * e)
+    texto(t, x.iniciar, 46, 654, 330, 24, x.comum, 135, 0, CREME, ESQUERDA)
+    texto(t, x.ronda, 46, 675, 330, 18, x.comum, 115, 0, CREME_APAGADO, ESQUERDA)
+    placa(t, 392, 657, 146, 34, 9, 0xFF4A3526, 0xFF2E1F16, 0xFFE0A63A, 16)
+    texto(t, x.farejar, 396, 657, 138, 33, x.forte, 140, 0, 0xFFFFD98A, CENTRO)
+    salvar_png(t, "saida-${x.arquivo}.png")
+}
+
+// O bico do balão: cobre um pedaço da borda e desenha os dois lados de fora.
+fn bico(t: Tela, x: i32, y: i32, px: i32, py: i32, x2: i32, y2: i32) needs { Gdi } {
+    let e = t.escala
+    let c: u64 = 0
+    let _ = Gdi.caminho(0, mut c)
+    let _ = Gdi.reta(c, (x + 2) * e, y * e, px * e, py * e)
+    let _ = Gdi.reta(c, px * e, py * e, (x2 + 2) * e, y2 * e)
+    let _ = Gdi.fechar(c)
+    let p: u64 = 0
+    let _ = Gdi.pincel(0xFFF6E8C5, mut p)
+    let _ = Gdi.preencher(t.g, p, c)
+    let borda = caneta(t, TINTA, 18)
+    let _ = Gdi.linha(t.g, borda, x * e, y * e, px * e, py * e)
+    let _ = Gdi.linha(t.g, borda, px * e, py * e, x2 * e, y2 * e)
+}
+
+fn botao(t: Tela, nome: str, fonte: str, x: i32, y: i32, l: i32, a: i32) needs { Gdi } {
+    placa(t, x, y + 2, l, a, 9, 0x66000000, 0x66000000, 0x00000000, 10)
+    placa(t, x, y, l, a, 9, 0xFFFFDB6E, 0xFFE89F1E, 0xFF7A4A12, 16)
+    texto(t, nome, x + 3, y, l - 6, a - 1, fonte, 140, 0, TINTA, CENTRO)
+}
+
+// O caminho tracejado sai da mão do goblin e passa por cada tesouro.
+fn trilha(t: Tela, quantos: i32) needs { Gdi } {
+    if quantos == 0 { return }
+    let e = t.escala
+    let pontos: Vec<i32> = [112 * e, 184 * e, 78 * e, 200 * e]
+    for i in 0..quantos {
+        pontos.push((if i % 2 == 0 { 54 } else { 74 }) * e)
+        pontos.push((216 + i * 62) * e)
+        pontos.push(64 * e)
+        pontos.push((244 + i * 62) * e)
+    }
+    let p = caneta(t, 0xFF9B3B1E, 32)
+    let _ = Gdi.tracejar(p, 1)
+    let _ = Gdi.pontas(p, 2, 2, 2)
+    let _ = Gdi.curva(t.g, p, pontos, 2 + quantos * 2)
+}
+
+fn montar(detalhes: Vec<str>) -> Vec<Tesouro> {
+    let nomes = ["Another Crab's Treasure", "Anna's Quest", "The Holiday Express", "Train Sim World® 7: Metrolink Holiday Train Pack"]
+    let lojas = ["Epic", "GOG", "Steam", "Steam"]
+    let r: Vec<Tesouro> = []
+    for i in 0..4 {
+        r.push(Tesouro { arte: if i < 2 { "bau" } else { "gema" }, loja: lojas[i].clone(), nome: nomes[i].clone(), detalhe: detalhes[i].clone(), pressa: i == 0 })
+    }
+    r
+}
+
+// Sem jogos, a trilha dá voltas e termina em um X.
+fn sem_tesouro(t: Tela, x: Textos) needs { Gdi } {
+    let e = t.escala
+    let p = caneta(t, 0xFF9B3B1E, 32)
+    let _ = Gdi.tracejar(p, 1)
+    let _ = Gdi.pontas(p, 2, 2, 2)
+    let voltas: Vec<i32> = []
+    for v in [112i32, 184, 66, 232, 110, 292, 196, 250, 236, 312, 338, 326, 420, 268, 380, 236, 322, 262, 280, 336] { voltas.push(v * e) }
+    let _ = Gdi.curva(t.g, p, voltas, 10)
+    let c = caneta(t, 0xFF9B3B1E, 80)
+    let _ = Gdi.pontas(c, 2, 2, 0)
+    let _ = Gdi.linha(t.g, c, 268 * e, 352 * e, 292 * e, 376 * e)
+    let _ = Gdi.linha(t.g, c, 292 * e, 352 * e, 268 * e, 376 * e)
+    texto(t, x.vazio, 40, 392, 480, 26, x.forte, 155, 0, TINTA, CENTRO)
+    texto(t, x.vazio2, 40, 418, 480, 22, x.comum, 130, 0, TINTA_CLARA, CENTRO)
+}
+
+fn textos() -> Vec<Textos> {
+    [
+        Textos { comum: "Segoe UI", forte: "Segoe UI Semibold", titulo: "Palatino Linotype", arquivo: "pt", fala: "Farejei 4 tesouros!", fala2: "O primeiro some amanhã às 13:00.", mapa: "Tesouros de agora", pegar: "Pegar", conta: "Você pega na página da loja, com a sua conta.", historico: "Já farejados", aberta: "aberta", iniciar: "Iniciar com o Windows", ronda: "Última ronda: hoje às 21:42", farejar: "Farejar agora", dia: "30/12/2026", vazio: "", vazio2: "",
+            tesouros: montar(["Epic · jogo · some amanhã às 13:00", "GOG · jogo · até 02/01 às 11:00", "Steam · DLC · até 04/01 às 15:00", "Steam · DLC · até 04/01 às 15:00"]) },
+        Textos { comum: "Segoe UI", forte: "Segoe UI Semibold", titulo: "Palatino Linotype", arquivo: "en", fala: "I sniffed out 4 treasures!", fala2: "The first one is gone tomorrow, 1:00 PM.", mapa: "Treasures right now", pegar: "Grab it", conta: "You claim it on the store page, with your account.", historico: "Past finds", aberta: "opened", iniciar: "Start with Windows", ronda: "Last hunt: today at 9:42 PM", farejar: "Sniff now", dia: "Dec 30, 2026", vazio: "", vazio2: "",
+            tesouros: montar(["Epic · game · gone tomorrow, 1:00 PM", "GOG · game · until Jan 2, 11:00 AM", "Steam · DLC · until Jan 4, 3:00 PM", "Steam · DLC · until Jan 4, 3:00 PM"]) },
+        Textos { comum: "Segoe UI", forte: "Segoe UI Semibold", titulo: "Palatino Linotype", arquivo: "fr", fala: "J'ai flairé 4 trésors !", fala2: "Le premier disparaît demain à 13:00.", mapa: "Les trésors du moment", pegar: "Prendre", conta: "À récupérer sur la page du magasin, avec votre compte.", historico: "Déjà flairés", aberta: "ouverte", iniciar: "Démarrer avec Windows", ronda: "Dernière ronde : aujourd'hui à 21:42", farejar: "Flairer maintenant", dia: "30/12/2026", vazio: "", vazio2: "",
+            tesouros: montar(["Epic · jeu · disparaît demain à 13:00", "GOG · jeu · jusqu'au 02/01 à 11:00", "Steam · DLC · jusqu'au 04/01 à 15:00", "Steam · DLC · jusqu'au 04/01 à 15:00"]) },
+        Textos { comum: "Yu Gothic UI", forte: "Yu Gothic UI Semibold", titulo: "Yu Gothic UI", arquivo: "ja", fala: "お宝を4つ発見！", fala2: "最初のお宝は明日13:00に消えます。", mapa: "いまのお宝", pegar: "もらう", conta: "ストアのページで、自分のアカウントで受け取ります。", historico: "これまでの発見", aberta: "開封済み", iniciar: "Windows と同時に起動", ronda: "前回の見回り：今日 21:42", farejar: "いま探す", dia: "2026/12/30", vazio: "", vazio2: "",
+            tesouros: montar(["Epic · ゲーム · 明日13:00まで", "GOG · ゲーム · 1月2日 11:00まで", "Steam · DLC · 1月4日 15:00まで", "Steam · DLC · 1月4日 15:00まで"]) },
+        Textos { comum: "Microsoft YaHei UI", forte: "Microsoft YaHei UI", titulo: "Microsoft YaHei UI", arquivo: "zh", fala: "我嗅到了 4 个宝藏！", fala2: "第一个将在明天 13:00 消失。", mapa: "当前宝藏", pegar: "领取", conta: "在商店页面用你自己的账号领取。", historico: "过往收获", aberta: "已打开", iniciar: "随 Windows 启动", ronda: "上次巡查：今天 21:42", farejar: "立即搜寻", dia: "2026/12/30", vazio: "", vazio2: "",
+            tesouros: montar(["Epic · 游戏 · 明天 13:00 截止", "GOG · 游戏 · 1月2日 11:00 截止", "Steam · DLC · 1月4日 15:00 截止", "Steam · DLC · 1月4日 15:00 截止"]) },
+        Textos { comum: "Malgun Gothic", forte: "Malgun Gothic", titulo: "Malgun Gothic", arquivo: "ko", fala: "보물 4개를 찾았어요!", fala2: "첫 번째는 내일 13:00에 사라져요.", mapa: "지금 있는 보물", pegar: "받기", conta: "스토어 페이지에서 내 계정으로 받습니다.", historico: "지난 발견", aberta: "열어 봄", iniciar: "Windows 시작 시 실행", ronda: "마지막 순찰: 오늘 21:42", farejar: "지금 찾기", dia: "2026. 12. 30.", vazio: "", vazio2: "",
+            tesouros: montar(["Epic · 게임 · 내일 13:00까지", "GOG · 게임 · 1월 2일 11:00까지", "Steam · DLC · 1월 4일 15:00까지", "Steam · DLC · 1월 4일 15:00까지"]) },
+        Textos { comum: "Segoe UI", forte: "Segoe UI Semibold", titulo: "Palatino Linotype", arquivo: "vazio", fala: "Nada por aqui hoje...", fala2: "Farejo de novo amanhã às 14:00.", mapa: "Tesouros de agora", pegar: "", conta: "", historico: "Já farejados", aberta: "aberta", iniciar: "Iniciar com o Windows", ronda: "Última ronda: hoje às 14:00", farejar: "Farejar agora", dia: "30/12/2026", vazio: "Nenhum jogo grátis agora", vazio2: "Pode fechar. Eu aviso quando aparecer.", tesouros: [] },
+    ]
+}

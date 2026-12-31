@@ -1,0 +1,52 @@
+// A expressão do goblin perto do relógio. Aqui só se decide a ordem dos desenhos; quem
+// troca o ícone é o aplicativo.
+namespace radar
+
+// Os números são os dos arquivos em aplicativo/rostos. O 1 é o icone.ico.
+pub const CALMO: i32 = 1
+pub const ESQUERDA: i32 = 2
+pub const DIREITA: i32 = 3
+pub const PISCA: i32 = 4
+pub const SORRISO: i32 = 5
+pub const SORRISO_ESQUERDA: i32 = 6
+pub const SORRISO_DIREITA: i32 = 7
+pub const PISCADELA: i32 = 8
+
+@derive(Copy)
+pub struct Quadro { pub rosto: i32, pub ms: i32 }
+
+pub fn repouso(sorrindo: bool) -> i32 { if sorrindo { SORRISO } else { CALMO } }
+
+// Uma olhada para cada lado. "vez" alterna a ordem, para não parecer um relógio.
+pub fn olhar(sorrindo: bool, vez: u64) -> Vec<Quadro> {
+    let esquerda = if sorrindo { SORRISO_ESQUERDA } else { ESQUERDA }
+    let direita = if sorrindo { SORRISO_DIREITA } else { DIREITA }
+    let meio = if sorrindo { PISCADELA } else { PISCA }
+    if vez % 2 == 0 {
+        [Quadro { rosto: direita, ms: 900 }, Quadro { rosto: esquerda, ms: 900 }]
+    } else {
+        [Quadro { rosto: esquerda, ms: 800 }, Quadro { rosto: meio, ms: 150 }, Quadro { rosto: direita, ms: 1000 }]
+    }
+}
+
+// Apareceu um tesouro: ele percebe, abre o sorriso, confere se ninguém viu e pisca.
+pub fn comemorar() -> Vec<Quadro> {
+    [
+        Quadro { rosto: PISCA, ms: 150 },
+        Quadro { rosto: CALMO, ms: 200 },
+        Quadro { rosto: SORRISO, ms: 900 },
+        Quadro { rosto: SORRISO_ESQUERDA, ms: 500 },
+        Quadro { rosto: SORRISO_DIREITA, ms: 500 },
+        Quadro { rosto: PISCADELA, ms: 500 },
+        Quadro { rosto: SORRISO, ms: 900 },
+    ]
+}
+
+pub fn tem_jogo_novo(antes: Vec<Linha>, depois: Vec<Linha>) -> bool {
+    let conhecidas: Vec<str> = [chave_da_linha(l) for l in antes]
+    for l in depois {
+        if l.quando is .Lembrete { continue }
+        if !conhecidas.contains(chave_da_linha(l)) { return true }
+    }
+    false
+}
