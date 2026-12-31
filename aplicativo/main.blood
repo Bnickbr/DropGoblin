@@ -4,6 +4,7 @@
 //   --check                         consulta as lojas, notifica e termina
 //   --exit                          fecha o programa que está aberto
 //   --scale 150                     abre a janela em outra escala, para testar
+//   --minute 200                    como --minimized, com minutos de 200 ms, para testar
 namespace aplicativo
 
 extern service Ponte {
@@ -19,6 +20,7 @@ extern service Ponte {
     fn tela(qual: i32) -> u64 = "resgate_tela"
     fn pintar(sim: i32) = "resgate_pintar"
     fn soltar_telas() = "resgate_soltar_telas"
+    fn minuto(ms: i32) = "resgate_minuto"
     fn mostrar() = "resgate_mostrar"
     fn aparecer() = "resgate_aparecer"
     fn atencao() -> i32 = "resgate_atencao"
@@ -102,8 +104,10 @@ pub fn main() -> u8 {
         if modo == "--check" { return checar() }
         if modo == "--exit" { let _ = Ponte.chamar_aberto(1); return 0 }
         if Ponte.chamar_aberto(0) != 0 { return 0 }
-        let escala = if modo == "--scale" { std.num.parse_u64(std.sys.Env.arg(1) ?? "") ?? 0 } else { 0 }
-        ficar_aberto(modo == "--minimized", if escala >= 50 && escala <= 400 { escala.to_i32() } else { 0 })
+        let numero = std.num.parse_u64(std.sys.Env.arg(1) ?? "") ?? 0
+        let escala = if modo == "--scale" && numero >= 50 && numero <= 400 { numero.to_i32() } else { 0 }
+        let minuto = if modo == "--minute" && numero >= 50 && numero < 60000 { numero.to_i32() } else { 60000 }
+        ficar_aberto(modo == "--minimized" || modo == "--minute", escala, minuto)
     }
 }
 
@@ -115,10 +119,11 @@ fn checar() -> u8 needs { Ponte, http.Client, radar.Lingua, std.sys.Clock, std.s
     0
 }
 
-fn ficar_aberto(escondido: bool, escala: i32) -> u8 needs { Ponte, Gdi, Dentro, radar.Janela, radar.Lingua, std.sys.Clock, std.sys.Env, std.sys.Fs } {
+fn ficar_aberto(escondido: bool, escala: i32, minuto: i32) -> u8 needs { Ponte, Gdi, Dentro, radar.Janela, radar.Lingua, std.sys.Clock, std.sys.Env, std.sys.Fs } {
     let pasta = try { radar.pasta_dos_dados()? } catch { radar.FalhaMemoria { .. } => return 1 }
     let dpi = Ponte.criar_janela(radar.LARGURA, radar.ALTURA, escala)
     if dpi == 0 { return 1 }
+    Ponte.minuto(minuto)
     let _ = Ponte.registrar()
     montar()
     let t = Tela {

@@ -171,8 +171,11 @@ int resgate_criar_janela(int largura, int altura, int porcento) {
     int l = largura_util + moldura_l, a = altura_util + moldura_a;
     janela = CreateWindowExW(WS_EX_CONTROLPARENT, CLASSE, NOME, estilo, (util.left + util.right - l) / 2,
                              (util.top + util.bottom - a) / 2, l, a, NULL, NULL, eu, NULL);
-    return janela && SetTimer(janela, RELOGIO, 60000, NULL) ? dpi : 0;
+    return janela ? dpi : 0;
 }
+
+// De quanto em quanto tempo o programa olha o relógio.
+void resgate_minuto(int ms) { SetTimer(janela, RELOGIO, ms, NULL); }
 
 // tipo: 0 texto, 1 botão, 2 caixa de marcar, 3 botão que o Tab pula
 int resgate_controle(int tipo, int id) {

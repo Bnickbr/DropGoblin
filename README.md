@@ -127,6 +127,12 @@ winget install --id JRSoftware.InnoSetup --exact
 powershell -ExecutionPolicy Bypass -File .\empacotar.ps1
 ```
 
+**To check everything at once,** close DropGoblin and run the command below. It tests the logic, builds the app, opens the real thing and checks when the window appears. It takes about 20 seconds, opens windows on your screen and queries the stores. With `-Fotos`, it also takes pictures of the window in all five languages, in `testes\fotos`.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\testar.ps1
+```
+
 To see the window at another screen scale, run `aplicativo\DropGoblin.exe --scale 150`.
 
 There is also a terminal version, which asks about each offer. It shares the app's memory: what you see there does not become a notification or enter the app's history.
@@ -160,6 +166,7 @@ The code comments and the two documents below are in Portuguese.
 | [aplicativo](aplicativo) | The window, the icon and the notifications. The window is drawn in `desenho.blood`. `ponte.c` is the only part of the app not written in Blood. The chest sound is computed by `som/bau.py` |
 | [instalador](instalador) | The installer script |
 | [empacotar.ps1](empacotar.ps1) | Builds the app and the installer |
+| [testar.ps1](testar.ps1) | Checks everything at once, including the running app |
 | [experimentos/ola_https](experimentos/ola_https) | The build and HTTPS test |
 | [experimentos/janela_tematica](experimentos/janela_tematica) | The first drawing of the window, made before building it |
 

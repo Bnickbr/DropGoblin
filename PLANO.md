@@ -455,6 +455,21 @@ Pronto em 30/12/2026, na versão 0.7.0. São 135 testes sem acesso às lojas, to
 - **O Windows 10 não informa o "Não perturbe".** Lá, o som toca mesmo com ele ligado.
 - **O monte de moedas** foi redesenhado em fileiras, sem buraco, com uma taça de duas alças.
 
+## Testes mais rápidos: resultado
+
+Pronto em 31/12/2026. Os testes automáticos já levavam 3 segundos. A demora estava em abrir o programa de verdade: ele olha o relógio de minuto em minuto, e o teste esperava os minutos passarem.
+
+| | Antes | Agora |
+|---|---|---|
+| Programa de verdade, três situações | Mais de 5 minutos | Cerca de 10 segundos |
+| Cada foto da janela | 1,8 segundo | 0,2 segundo |
+| Tudo, com `testar.ps1` | Vários comandos à mão | 18 a 26 segundos, ou 34 com 60 fotos |
+
+- **`--minute 200`** abre o programa com minutos de 0,2 segundo. No uso normal, o minuto continua com 60 segundos.
+- **O teste foi testado:** com defeitos colocados de propósito (roubar o teclado, tocar no "Não perturbe", ignorar a tela cheia, nunca abrir), ele acusou todos.
+- **O que ainda depende da internet:** o jogo novo vem das lojas de verdade. Sem nenhum jogo grátis no dia, o teste avisa que não conferiu a abertura.
+- **Em aberto:** em algumas rodadas vieram 2 jogos em vez de 4. Não se repetiu nas 12 consultas seguintes, e a causa não foi identificada. O teste agora mostra qual fonte não respondeu.
+
 ## Projetos de referência
 
 | | [spin311/epic-free-games-claim](https://github.com/spin311/epic-free-games-claim) | [vogler/free-games-claimer](https://github.com/vogler/free-games-claimer) |

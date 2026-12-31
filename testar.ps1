@@ -1,0 +1,221 @@
+﻿# Confere tudo de uma vez, em menos de um minuto.
+#   .\testar.ps1          testes, estilo, compilação e o programa de verdade
+#   .\testar.ps1 -Fotos   e fotografa a janela nos cinco idiomas, em testes\fotos
+# Abre janelas e consulta as lojas. Usa uma pasta de dados temporária e devolve o
+# registro do Windows como estava.
+param([switch]$Fotos)
+$ErrorActionPreference = 'Stop'
+Set-Location $PSScriptRoot
+$relogio = [Diagnostics.Stopwatch]::StartNew()
+$script:erros = 0
+function Conferir([string]$O, [bool]$Certo, [string]$Detalhe = '') {
+    if (-not $Certo) { $script:erros++ }
+    '{0,5:n1} s  {1}  {2} {3}' -f $relogio.Elapsed.TotalSeconds, $(if ($Certo) { 'ok   ' } else { 'FALHA' }), $O, $Detalhe | Write-Host
+}
+
+if (Get-Process DropGoblin -ErrorAction SilentlyContinue) { throw 'O DropGoblin está aberto. Feche em Sair, no ícone perto do relógio, e tente de novo.' }
+
+$saida = blood test
+Conferir 'testes automáticos' ($LASTEXITCODE -eq 0) ($saida | Select-Object -Last 1)
+if ($LASTEXITCODE -ne 0) { $saida; exit 1 }
+$saida = blood lint
+Conferir 'estilo' ($LASTEXITCODE -eq 0 -and "$saida" -match ' 0 lint') ($saida | Select-Object -Last 1)
+& .\empacotar.ps1 -SoPrograma | Out-Null
+Conferir 'compilação' $true
+
+$exe = "$PSScriptRoot\aplicativo\DropGoblin.exe"
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type -ReferencedAssemblies System.Drawing @'
+using System; using System.Drawing; using System.Runtime.InteropServices; using System.Text;
+public static class J {
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr FindWindowW(string c, IntPtr t);
+    [DllImport("user32.dll")] static extern IntPtr GetDlgItem(IntPtr h, int i);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowTextW(IntPtr h, StringBuilder s, int n);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr h);
+    [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr dc, uint f);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out R r);
+    [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Point p);
+    [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint f);
+    [DllImport("user32.dll")] static extern int GetWindowLongW(IntPtr h, int i);
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+    [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int s);
+    struct R { public int l, t, r, b; }
+    static IntPtr H { get { return FindWindowW("DropGoblin", IntPtr.Zero); } }
+    public static bool Existe { get { return H != IntPtr.Zero; } }
+    public static bool Visivel { get { return Existe && IsWindowVisible(H); } }
+    public static bool PresaNoTopo { get { return (GetWindowLongW(H, -20) & 8) != 0; } }
+    public static bool PorCima { get { R r; GetWindowRect(H, out r); return GetAncestor(WindowFromPoint(new Point((r.l + r.r) / 2, (r.t + r.b) / 2)), 2) == H; } }
+    public static bool TelaCheia { get { int s; SHQueryUserNotificationState(out s); return s >= 2 && s <= 4; } }
+    public static string Situacao { get { var s = new StringBuilder(512); GetWindowTextW(GetDlgItem(H, 106), s, 512); return s.ToString(); } }
+    public static bool Verificando { get { return !IsWindowEnabled(GetDlgItem(H, 105)); } }
+    // Quantas linhas aparecem no mapa e no histórico.
+    public static int Linhas(int primeira, int n) { int v = 0; for (int i = 0; i < n; i++) if (IsWindowVisible(GetDlgItem(H, primeira + i))) v++; return v; }
+    public static void Sair() { PostMessageW(H, 0x8003, IntPtr.Zero, IntPtr.Zero); }
+    public static void Foto(string arquivo) {
+        R r; GetWindowRect(H, out r);
+        using (var b = new Bitmap(r.r - r.l, r.b - r.t)) {
+            using (var g = Graphics.FromImage(b)) { var dc = g.GetHdc(); PrintWindow(H, dc, 2); g.ReleaseHdc(dc); }
+            b.Save(arquivo);
+        }
+    }
+    // O som que sai de um processo agora, de 0 a 1. Sem placa de som, -1.
+    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class Aparelhos { }
+    [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IAparelhos { void a(); void Padrao(int f, int p, out IAparelho d); }
+    [Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IAparelho { void Ativar(ref Guid i, int c, IntPtr p, [MarshalAs(UnmanagedType.IUnknown)] out object o); }
+    [Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IGerente { void a(); void b(); void Lista(out ILista l); }
+    [Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface ILista { void Quantos(out int n); void Um(int i, [MarshalAs(UnmanagedType.IUnknown)] out object s); }
+    [Guid("bfb7ff88-7239-4fc9-8fa2-07c950be9c6d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface ISessao { void a(); void b(); void c(); void d(); void e(); void f(); void g(); void h(); void i(); void j(); void k(); void Processo(out int p); }
+    [Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IMedidor { void Pico(out float v); }
+    public static float Som(int processo) {
+        try {
+            IAparelho d; ((IAparelhos)new Aparelhos()).Padrao(0, 1, out d);
+            var id = typeof(IGerente).GUID; object o; d.Ativar(ref id, 23, IntPtr.Zero, out o);
+            ILista l; ((IGerente)o).Lista(out l); int n; l.Quantos(out n);
+            for (int i = 0; i < n; i++) {
+                object s; l.Um(i, out s); int p; ((ISessao)s).Processo(out p);
+                if (p == processo) { float v; ((IMedidor)s).Pico(out v); return v; }
+            }
+            return 0;
+        } catch (COMException) { return -1; }
+    }
+}
+'@
+[void][J]::SetProcessDPIAware()
+
+$temporaria = Join-Path $env:TEMP "dropgoblin-teste-$PID"
+$dados = New-Item -ItemType Directory -Force "$temporaria\DropGoblin"
+$estado = "$dados\state.json"
+$chaves = 'Software\DropGoblin', 'Software\Classes\dropgoblin', 'Software\Classes\AppUserModelId\Bnickbr.DropGoblin'
+
+function Abrir([string]$Como) {
+    $antes = $env:LOCALAPPDATA
+    $env:LOCALAPPDATA = $temporaria
+    try { $p = if ($Como) { Start-Process $exe $Como -PassThru } else { Start-Process $exe -PassThru } } finally { $env:LOCALAPPDATA = $antes }
+    $null = $p.Handle
+    $p
+}
+function Fechar($P) { [J]::Sair(); if (-not $P.WaitForExit(5000)) { $P.Kill(); Conferir 'fecha quando pedido' $false } }
+# Espera só o necessário. Devolve se aconteceu.
+function Esperar([scriptblock]$O, [double]$Segundos) {
+    $t = [Diagnostics.Stopwatch]::StartNew()
+    while ($t.Elapsed.TotalSeconds -lt $Segundos) { [Windows.Forms.Application]::DoEvents(); if (& $O) { return $true }; Start-Sleep -Milliseconds 15 }
+    $false
+}
+function Gravar($Agora, $Ultima, $Historico = @(), $Problemas = @()) {
+    # O PowerShell troca uma lista vazia por nulo, e o programa recusaria o arquivo.
+    $lista = { param($l) , @($l | Where-Object { $null -ne $_ }) }
+    $e = @{ agora = (& $lista $Agora); historico = (& $lista $Historico); ultima = $Ultima; ultima_tentativa = $Ultima; tentativas = 0; problemas = (& $lista $Problemas) }
+    [IO.File]::WriteAllText($estado, (ConvertTo-Json $e -Depth 6 -Compress))
+}
+function Ler { try { [IO.File]::ReadAllText($estado) | ConvertFrom-Json } catch { $null } }
+function Checou { $e = Ler; $e -and $e.ultima_tentativa -gt 0 }
+
+$tela = $null; $p = $null
+try {
+    foreach ($c in $chaves) { if (Test-Path "HKCU:\$c") { reg export "HKCU\$c" "$temporaria\$($chaves.IndexOf($c)).reg" /y | Out-Null } }
+    [void](New-Item HKCU:\Software\DropGoblin -Force)
+    Set-ItemProperty HKCU:\Software\DropGoblin Language pt
+
+    # Alguém digitando em outra janela.
+    $tela = New-Object Windows.Forms.Form -Property @{ Text = 'digitando'; Width = 900; Height = 700; StartPosition = 'CenterScreen' }
+    $tela.Show(); $tela.Activate(); [void][J]::SetForegroundWindow($tela.Handle)
+    [void](Esperar { [J]::GetForegroundWindow() -eq $tela.Handle } 2)
+    $frente = [J]::GetForegroundWindow()
+
+    $p = Abrir '--minute 200'
+    [void](Esperar { [J]::Existe } 5)
+    Conferir 'começa escondido' (-not [J]::Visivel)
+    $abriu = Esperar { [J]::Visivel } 30
+    $achou = @((Ler).agora | Where-Object { $_.quando -ne 'Lembrete' }).Count
+    $calou = (Ler).problemas -join ', '
+    if ($achou -eq 0) {
+        Conferir 'consulta às lojas' (Checou) '- nenhum jogo grátis agora: a abertura sozinha não foi testada'
+    } else {
+        Conferir 'abre sozinho com jogo novo' $abriu "- $achou jogos$(if ($calou) { ", sem resposta de $calou" })"
+        Conferir 'fica por cima, sem prender' ([J]::PorCima -and -not [J]::PresaNoTopo)
+        Conferir 'não tira o teclado de quem digita' ([J]::GetForegroundWindow() -eq $frente)
+        $script:pico = 0
+        [void](Esperar { $script:pico = [Math]::Max($script:pico, [J]::Som($p.Id)); $script:pico -gt 0.1 } 1.2)
+        # Este endereço só existe no Windows 11 recente.
+        $silencio = try { [string][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]::GetDefault().NotificationMode } catch { '' }
+        if ($silencio -and $silencio -ne 'Unrestricted') { Conferir 'baú mudo no Não perturbe' ($script:pico -eq 0) }
+        else { Conferir 'baú faz barulho' ($script:pico -gt 0.1) "- pico $($script:pico)" }
+        Fechar $p
+
+        $e = Ler; Gravar $e.agora 0 $e.historico
+        $p = Abrir '--minute 200'
+        $checou = Esperar { Checou } 30
+        $abriu = Esperar { [J]::Visivel } 1.5
+        # Uma loja que falhou na primeira consulta e respondeu na segunda traz jogos novos.
+        $novos = @((Ler).agora | Where-Object { $_.link -notin $e.agora.link }).Count
+        if ($novos) { Conferir 'jogo repetido' $abriu "- não testado: uma loja respondeu só agora, com $novos novos" }
+        else { Conferir 'jogo repetido não abre a janela' ($checou -and -not $abriu) }
+        Fechar $p
+
+        Gravar @() 0
+        $tela.FormBorderStyle = 'None'; $tela.TopMost = $true; $tela.Bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+        $tela.Activate(); [void][J]::SetForegroundWindow($tela.Handle)
+        if (Esperar { [J]::TelaCheia } 5) {
+            $p = Abrir '--minute 200'
+            $checou = Esperar { Checou } 30
+            Conferir 'em tela cheia, espera' ($checou -and -not (Esperar { [J]::Visivel } 1.5))
+            $tela.Close()
+            Conferir 'abre quando a tela cheia acaba' (Esperar { [J]::Visivel } 20)
+        } else { Conferir 'em tela cheia, espera' $false '- o Windows não reconheceu a tela cheia' }
+    }
+    Fechar $p; $p = $null
+    if (-not $tela.IsDisposed) { $tela.Close() }
+
+    if ($Fotos) {
+        $album = New-Item -ItemType Directory -Force "$PSScriptRoot\testes\fotos"
+        $agora = ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) * 1000000
+        $hora = 3600000000000
+        function Jogo($Titulo, $Loja, $Quando, $Horas, $Tipo = 'Jogo') { @{ titulo = $Titulo; loja = $Loja; tipo = $Tipo; quando = $Quando; link = 'ftp://exemplo'; vence = $(if ($Horas) { [long]($agora + $Horas * $hora) } else { 0 }) } }
+        $vistos = (Jogo 'Avisado' 'Epic' @{ Avisado = @{ '0' = '2026-12-05' } } 0), (Jogo '' 'Luna' @{ ListaAvisada = @{ '0' = '2026-11-09' } } 0 $null), (Jogo 'Outro (DLC)' 'Steam' @{ Avisado = @{ '0' = '2025-01-31' } } 0)
+        $ate = { param($h) Jogo "Em $h h" 'Epic' 'Ate' $h }
+        $lembrete = Jogo '' 'Luna' 'Lembrete' 99 $null
+        $casos = [ordered]@{
+            prazos      = @((& $ate 0.5), (& $ate 14), (Jogo 'Dia certo' 'GOG' @{ NoDia = @{ '0' = '2027-01-09' } } 300), (Jogo 'Desde (DLC)' 'Luna' @{ Desde = @{ '0' = 8; '1' = 1 } } 700 'Dlc'))
+            luna        = @($lembrete, (Jogo '' 'Luna' 'ListaDoMes' 99 $null), (Jogo 'Bloodshed' 'Luna' 'Disponivel' 99), (Jogo 'Sem prazo' 'Epic' 'SemPrazo' 0 $null))
+            rola        = @(1..7 | ForEach-Object { & $ate (20 * $_) })
+            lembrete    = @($lembrete)
+            um_hoje     = @(& $ate 0.5)
+            um_longe    = @(& $ate 80)
+            dois_longe  = @((& $ate 80), (& $ate 90))
+            sem_prazo   = @(Jogo 'X' 'Epic' 'SemPrazo' 0)
+            vazio       = @()
+            falha       = @()
+            falha_jogo  = @(& $ate 80)
+            memoria     = @()
+        }
+        $n = 0; $erradas = @()
+        foreach ($lingua in 'pt', 'en', 'es', 'it', 'fr') {
+            Set-ItemProperty HKCU:\Software\DropGoblin Language $lingua
+            foreach ($c in $casos.Keys) {
+                $problemas = if ($c -like 'falha*') { 'Epic', 'Adrenaline' } elseif ($c -eq 'memoria') { 'memoria' } else { @() }
+                Gravar $casos[$c] $agora $(if ($c -eq 'vazio') { @() } else { $vistos }) $problemas
+                $p = Abrir ''
+                if (Esperar { [J]::Visivel -and [J]::Situacao } 10) { [J]::Foto("$album\$lingua-$c.png"); $n++ }
+                $esperadas = "$([Math]::Min(4, $casos[$c].Count)) $(if ($c -eq 'vazio') { 0 } else { 3 }) False"
+                if ("$([J]::Linhas(200, 4)) $([J]::Linhas(300, 3)) $([J]::Verificando)" -ne $esperadas) { $erradas += "$lingua-$c" }
+                Fechar $p; $p = $null
+            }
+        }
+        Conferir 'fotos da janela' ($n -eq 5 * $casos.Count -and -not $erradas) "- $n em testes\fotos $(if ($erradas) { "; sem o conteúdo certo: $erradas" })"
+    }
+} finally {
+    if ($p -and -not $p.HasExited) { $p.Kill() }
+    if ($tela -and -not $tela.IsDisposed) { $tela.Close() }
+    foreach ($c in $chaves) {
+        if (Test-Path "HKCU:\$c") { Remove-Item -Recurse -Force "HKCU:\$c" }
+        $copia = "$temporaria\$($chaves.IndexOf($c)).reg"
+        if (Test-Path $copia) { cmd /c "reg import `"$copia`" 2>nul" | Out-Null }
+    }
+    Remove-Item -Recurse -Force $temporaria -ErrorAction SilentlyContinue
+}
+if ($script:erros) { "$($script:erros) falha(s)."; exit 1 }
+'Tudo certo em {0:n0} segundos.' -f $relogio.Elapsed.TotalSeconds

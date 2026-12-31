@@ -127,6 +127,12 @@ winget install --id JRSoftware.InnoSetup --exact
 powershell -ExecutionPolicy Bypass -File .\empacotar.ps1
 ```
 
+**Para conferir tudo de uma vez,** feche o DropGoblin e rode o comando abaixo. Ele testa a lógica, compila, abre o programa de verdade e confere quando a janela aparece. Leva cerca de 20 segundos, abre janelas na tela e consulta as lojas. Com `-Fotos`, fotografa a janela nos cinco idiomas, em `testes\fotos`.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\testar.ps1
+```
+
 Para ver a janela em outra escala de tela, rode `aplicativo\DropGoblin.exe --scale 150`.
 
 Há também uma versão de terminal, que pergunta sobre cada oferta. Ela usa a mesma memória: o que você vir nela não vira notificação nem entra no histórico da janela.
@@ -158,6 +164,7 @@ O teste de conexão roda com `blood run`, na pasta `experimentos\ola_https`.
 | [aplicativo](aplicativo) | A janela, o ícone e as notificações. A janela é desenhada em `desenho.blood`. `ponte.c` é a única parte do programa que não é em Blood. O som do baú é calculado por `som/bau.py` |
 | [instalador](instalador) | A receita do instalador |
 | [empacotar.ps1](empacotar.ps1) | Compila o programa e gera o instalador |
+| [testar.ps1](testar.ps1) | Confere tudo de uma vez, inclusive o programa aberto |
 | [experimentos/ola_https](experimentos/ola_https) | O teste de compilação e HTTPS |
 | [experimentos/janela_tematica](experimentos/janela_tematica) | O primeiro desenho da janela, feito antes de construí-la |
 
