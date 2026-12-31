@@ -75,6 +75,7 @@ pub enum Frase {
     FarejarAgora,
     BotaoFarejando,
     IniciarComOWindows,
+    IniciarComOComputador,
     // O botão e o menu das lojas e da hora.
     Ajustes,
     RondaDiaria(str),
@@ -210,9 +211,11 @@ pub enum Frase {
     NaoConseguiComecar,
     TentoDeNovo(u64),
     SemRelogio,
+    SemRelogioDoSistema,
     NaoConseguiSalvar,
     VejaODisco,
     WindowsNaoDeixou,
+    SistemaNaoDeixou,
 
     // A aba das promoções. "alvo" é o desconto que a pessoa pediu.
     AbaGratis,

@@ -37,9 +37,9 @@ test "vigia: guarda o jogo, muda o desconto e para de vigiar" {
 test "vigia: arquivo estragado vira lista vazia, e desconto impossivel vira 50" {
     provide { std.sys.MemFs } {
         std.sys.Fs.make_dir_all(PASTA)?
-        std.sys.write_text("$PASTA\\watched.json", "{oi")?
+        std.sys.write_text("$PASTA/watched.json", "{oi")?
         assert carregar_vigia(PASTA).is_empty()
-        std.sys.write_text("$PASTA\\watched.json", "{\"jogos\":[{\"id\":10,\"nome\":\"A\",\"alvo\":0},{\"id\":20,\"nome\":\"B\"}]}")?
+        std.sys.write_text("$PASTA/watched.json", "{\"jogos\":[{\"id\":10,\"nome\":\"A\",\"alvo\":0},{\"id\":20,\"nome\":\"B\"}]}")?
         assert [j.alvo for j in carregar_vigia(PASTA)] == [50i64, 50i64]
     }
 }

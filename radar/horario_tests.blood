@@ -38,7 +38,7 @@ test "horario: a escolha fica gravada, e valor estranho vira automatico" {
         salvar_hora(PASTA, .None)?
         assert carregar_hora(PASTA).is_none()
         for ruim in ["{\"hora\":24}", "{\"hora\":9,\"minuto\":60}", "{\"hora\":9,\"minuto\":-1}", "{\"hora\":-1}", "{estragado"] {
-            std.sys.write_text("$PASTA\\schedule.json", ruim)?
+            std.sys.write_text("$PASTA/schedule.json", ruim)?
             assert carregar_hora(PASTA).is_none()
         }
     }
@@ -72,7 +72,7 @@ test "horario: a hora escolhida pode ter minutos, e a gravada sem eles continua 
     provide { std.sys.MemFs } {
         salvar_hora(PASTA, .Some(14 * 60 + 35))?
         assert carregar_hora(PASTA) is .Some(875)
-        std.sys.write_text("$PASTA\\schedule.json", "{\"hora\":9}")?
+        std.sys.write_text("$PASTA/schedule.json", "{\"hora\":9}")?
         assert carregar_hora(PASTA) is .Some(540)
     }
 }

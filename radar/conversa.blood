@@ -19,7 +19,7 @@ pub fn espera_da_conversa(sorte: u64) -> u64 { 5 + sorte % 86 }
 // Nada, se hoje ele já falou. "sorte" é um número qualquer, que muda a cada vez.
 pub fn frase_do_dia(pasta: str, sorte: u64) -> Option<Fala> needs { Lingua, std.sys.Clock, std.sys.Fs } fails { std.sys.IoError } {
     let hoje = std.time.format_date(std.time.local(std.sys.Clock.wall())?.date)
-    let c = try { std.json.decode<Conversa>(std.sys.Fs.read_text("$pasta\\chat.json")?)? } catch {
+    let c = try { std.json.decode<Conversa>(std.sys.Fs.read_text("$pasta/chat.json")?)? } catch {
         std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => Conversa { dia: "", contadas: 0, semente: sorte / 100 },
     }
     if c.dia == hoje { return .None }
@@ -34,7 +34,7 @@ pub fn frase_do_dia(pasta: str, sorte: u64) -> Option<Fala> needs { Lingua, std.
     c.dia = hoje
     // Primeiro anota: sem isso, uma falha ao gravar faria ele falar a cada minuto.
     std.sys.Fs.make_dir_all(pasta)?
-    std.sys.Fs.write_atomic("$pasta\\chat.json", std.json.encode(c))?
+    std.sys.Fs.write_atomic("$pasta/chat.json", std.json.encode(c))?
     f
 }
 

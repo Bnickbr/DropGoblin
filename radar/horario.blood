@@ -16,7 +16,7 @@ priv struct Horario { hora: Option<i64> = .None, minuto: i64 = 0 }
 
 // No programa, a hora da ronda é quantos minutos ela fica depois da meia-noite.
 pub fn carregar_hora(pasta: str) -> Option<i64> needs { std.sys.Fs } {
-    let h = try { std.json.decode<Horario>(std.sys.Fs.read_text("$pasta\\schedule.json")?)? } catch {
+    let h = try { std.json.decode<Horario>(std.sys.Fs.read_text("$pasta/schedule.json")?)? } catch {
         std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => return .None,
     }
     if h.hora is .Some(n) && n >= 0 && n < 24 && h.minuto >= 0 && h.minuto < 60 { .Some(n * 60 + h.minuto) } else { .None }
@@ -25,7 +25,7 @@ pub fn carregar_hora(pasta: str) -> Option<i64> needs { std.sys.Fs } {
 pub fn salvar_hora(pasta: str, hora: Option<i64>) needs { std.sys.Fs } fails { std.sys.IoError } {
     let h = if hora is .Some(n) { Horario { hora: .Some(n / 60), minuto: n % 60 } } else { Horario {} }
     std.sys.Fs.make_dir_all(pasta)?
-    std.sys.Fs.write_atomic("$pasta\\schedule.json", std.json.encode(h))?
+    std.sys.Fs.write_atomic("$pasta/schedule.json", std.json.encode(h))?
 }
 
 // A que distância da meia-noite em UTC fica a hora da ronda. É ali que o dia vira.

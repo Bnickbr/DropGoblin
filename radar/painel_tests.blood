@@ -1,6 +1,12 @@
 namespace radar
 
-const PASTA: str = "C:\\u\\DropGoblin"
+const PASTA: str = "/u/DropGoblin"
+
+// No Windows vale a primeira, e no Linux, a segunda.
+fn pasta_de_mentira() needs { std.sys.Env.TestControl } {
+    std.sys.Env.Test.set("LOCALAPPDATA", "/u")
+    std.sys.Env.Test.set("XDG_DATA_HOME", "/u")
+}
 const DIA_30: str = "2026-12-30T17:00:00Z"
 const DIA_31: str = "2026-12-31T12:00:00Z"
 
@@ -28,7 +34,7 @@ fn tem(linhas: Vec<Linha>, titulo: str) -> bool {
 
 test "painel: avisa, lista o que esta gratis e guarda no historico" {
     provide { LinguaPortuguesa, std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
-        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        pasta_de_mentira()
         lojas_no_ar(200)
         let .Some(a) = checou(DIA_30)? else { assert false; return }
         assert a.texto.contains("Another Crab's Treasure (Epic)")
@@ -40,13 +46,13 @@ test "painel: avisa, lista o que esta gratis e guarda no historico" {
         assert e.historico[0].quando is .Avisado("2026-12-30")
         assert e.problemas.is_empty()
         assert e.ultima_tentativa == em(DIA_30).ns
-        assert lido("$PASTA\\last-check.txt").starts_with("Checagem de 30/12/2026 às 14:00")
+        assert lido("$PASTA/last-check.txt").starts_with("Checagem de 30/12/2026 às 14:00")
     }
 }
 
 test "painel: no dia seguinte nao avisa de novo, mas a lista continua" {
     provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
-        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        pasta_de_mentira()
         lojas_no_ar(200)
         let _ = checou(DIA_30)?
         let antes = estado().historico.len()
@@ -58,7 +64,7 @@ test "painel: no dia seguinte nao avisa de novo, mas a lista continua" {
 
 test "painel: loja fora do ar mantem o que ja se sabia e tenta de novo" {
     provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
-        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        pasta_de_mentira()
         lojas_no_ar(200)
         let _ = checou(DIA_30)?
         let boa = estado().ultima
@@ -75,7 +81,7 @@ test "painel: loja fora do ar mantem o que ja se sabia e tenta de novo" {
 
 test "painel: avisa da falha so na terceira tentativa seguida" {
     provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
-        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        pasta_de_mentira()
         lojas_no_ar(503)
         let _ = checou(DIA_30)?
         assert checou(DIA_30)?.is_none()
@@ -87,10 +93,10 @@ test "painel: avisa da falha so na terceira tentativa seguida" {
 
 test "painel: memoria estragada recomeca e conta o que houve" {
     provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
-        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        pasta_de_mentira()
         lojas_no_ar(200)
-        salvar("$PASTA\\seen.json", Memoria { vistos: [] })?
-        std.sys.write_text("$PASTA\\seen.json", "{estragado")?
+        salvar("$PASTA/seen.json", Memoria { vistos: [] })?
+        std.sys.write_text("$PASTA/seen.json", "{estragado")?
         assert checou(DIA_30)?.is_some()
         assert estado().problemas[0] == MEMORIA
         let _ = checou(DIA_30)?
@@ -100,7 +106,7 @@ test "painel: memoria estragada recomeca e conta o que houve" {
 
 test "painel: a lista da luna entra e uma nova substitui a antiga" {
     provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
-        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        pasta_de_mentira()
         http.ClientStubCtrl.on_get("/feed/", 200, FEED)
         lojas_no_ar(200)
         let .Some(a) = checou(DIA_30)? else { assert false; return }
@@ -119,7 +125,7 @@ test "painel: a lista da luna entra e uma nova substitui a antiga" {
 test "painel: dados de uma versao anterior, sem o tipo, continuam valendo" {
     provide { std.sys.MemFs } {
         std.sys.Fs.make_dir_all(PASTA)?
-        std.sys.write_text("$PASTA\\state.json", "{\"agora\":[{\"titulo\":\"A\",\"loja\":\"GOG\",\"quando\":\"SemPrazo\",\"link\":\"https://a\",\"vence\":0}],\"historico\":[],\"ultima\":7,\"ultima_tentativa\":7,\"falhas\":[],\"tentativas\":0}")?
+        std.sys.write_text("$PASTA/state.json", "{\"agora\":[{\"titulo\":\"A\",\"loja\":\"GOG\",\"quando\":\"SemPrazo\",\"link\":\"https://a\",\"vence\":0}],\"historico\":[],\"ultima\":7,\"ultima_tentativa\":7,\"falhas\":[],\"tentativas\":0}")?
         let e = estado()
         assert e.ultima == 7
         assert e.agora[0].titulo == "A" && e.agora[0].tipo.is_none()
@@ -166,7 +172,7 @@ test "painel: abertas ficam marcadas" {
 
 test "painel: o estado gravado serve para os dois idiomas" {
     provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test, RelogioEm(DIA_30, -3) } {
-        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        pasta_de_mentira()
         http.ClientStubCtrl.on_get("/feed/", 200, FEED)
         lojas_no_ar(503)
         let _ = checou(DIA_30)?
@@ -201,7 +207,7 @@ test "painel: com jogo novo a notificacao fica muda, porque o bau ja faz barulho
 
 test "painel: lista da luna sem nomes fica marcada no historico, nos dois idiomas" {
     provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test, LinguaPortuguesa, RelogioEm(DIA_30, -3) } {
-        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        pasta_de_mentira()
         http.ClientStubCtrl.on_get("/feed/", 200, FEED.replace("NO AMAZON LUNA</h2>", "GRATIS</h2>"))
         lojas_no_ar(200)
         let _ = checou(DIA_30)?
@@ -236,7 +242,7 @@ test "painel: tudo que o estado guarda volta igual na leitura" {
 test "painel: dados da 0.5.0, com a falha escrita em dois idiomas, nao perdem o historico" {
     provide { std.sys.MemFs } {
         std.sys.Fs.make_dir_all(PASTA)?
-        std.sys.write_text("$PASTA\\state.json", "{\"agora\":[],\"historico\":[{\"titulo\":\"A\",\"loja\":\"GOG\",\"tipo\":\"Jogo\",\"quando\":{\"Avisado\":{\"0\":\"2026-12-29\"}},\"link\":\"https://a\",\"vence\":0}],\"ultima\":7,\"ultima_tentativa\":9,\"falhas\":[{\"pt\":\"Epic: x\",\"en\":\"Epic: x\"}],\"tentativas\":1}")?
+        std.sys.write_text("$PASTA/state.json", "{\"agora\":[],\"historico\":[{\"titulo\":\"A\",\"loja\":\"GOG\",\"tipo\":\"Jogo\",\"quando\":{\"Avisado\":{\"0\":\"2026-12-29\"}},\"link\":\"https://a\",\"vence\":0}],\"ultima\":7,\"ultima_tentativa\":9,\"falhas\":[{\"pt\":\"Epic: x\",\"en\":\"Epic: x\"}],\"tentativas\":1}")?
         let e = estado()
         assert e.historico[0].titulo == "A"
         assert e.tentativas == 1
@@ -246,11 +252,11 @@ test "painel: dados da 0.5.0, com a falha escrita em dois idiomas, nao perdem o 
 
 test "painel: o arquivo gravado guarda so o nome do que falhou, sem texto de nenhum idioma" {
     provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
-        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        pasta_de_mentira()
         http.ClientStubCtrl.on_get("/feed/", 200, FEED)
         lojas_no_ar(503)
         let _ = checou(DIA_30)?
-        let gravado = std.sys.Fs.read_text("$PASTA\\state.json")?
+        let gravado = std.sys.Fs.read_text("$PASTA/state.json")?
         assert gravado.contains("\"problemas\":[\"Epic\"")
         assert !gravado.contains("consulta") && !gravado.contains("request")
     }

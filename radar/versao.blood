@@ -23,7 +23,7 @@ pub fn procurar_versao(pasta: str) -> Option<Aviso> needs { http.Client, Lingua,
     let nova = mais_nova(v, VERSAO) && vista.avisada != v
     if vista.versao == v && !nova { return .None }
     std.sys.Fs.make_dir_all(pasta)?
-    std.sys.Fs.write_atomic("$pasta\\latest.json", std.json.encode(VersaoVista { versao: v.clone(), avisada: if nova { v.clone() } else { vista.avisada.clone() } }))?
+    std.sys.Fs.write_atomic("$pasta/latest.json", std.json.encode(VersaoVista { versao: v.clone(), avisada: if nova { v.clone() } else { vista.avisada.clone() } }))?
     if nova { .Some(Aviso { titulo: dizer(.SaiuVersaoNova), texto: dizer(.CliqueParaVerAVersao(v)), tesouro: false }) } else { .None }
 }
 
@@ -43,7 +43,7 @@ priv fn consultar_versao() -> str needs { http.Client } fails { FalhaConsulta } 
 }
 
 priv fn carregar_vista(pasta: str) -> VersaoVista needs { std.sys.Fs } {
-    try { std.json.decode<VersaoVista>(std.sys.Fs.read_text("$pasta\\latest.json")?)? } catch {
+    try { std.json.decode<VersaoVista>(std.sys.Fs.read_text("$pasta/latest.json")?)? } catch {
         std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => VersaoVista {},
     }
 }

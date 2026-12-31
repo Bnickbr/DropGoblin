@@ -12,10 +12,10 @@ test "efeitos: comecam ligados, e a escolha fica gravada" {
         trocar_efeito(mut volta, .Sons)
         trocar_efeito(mut volta, .Gestos)
         assert volta.sons && !volta.gestos
-        std.sys.write_text("$PASTA\\effects.json", "{estragado")?
+        std.sys.write_text("$PASTA/effects.json", "{estragado")?
         assert carregar_efeitos(PASTA).sons
         // Gravado antes de haver a caixa das frases.
-        std.sys.write_text("$PASTA\\effects.json", "{\"sons\":false,\"gestos\":true}")?
+        std.sys.write_text("$PASTA/effects.json", "{\"sons\":false,\"gestos\":true}")?
         let antigo = carregar_efeitos(PASTA)
         assert !antigo.sons && antigo.frases
         trocar_efeito(mut antigo, .Frases)

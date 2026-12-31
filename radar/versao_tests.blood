@@ -41,7 +41,7 @@ test "versao: sem versao publicada, ou sem internet, fica quieto e lembra o que 
         http.ClientStubCtrl.on_get(CAMINHO_DA_VERSAO, 404, "{\"message\":\"Not Found\"}")
         assert procurar_versao(PASTA)?.is_none() && versao_nova(PASTA).is_none()
         std.sys.Fs.make_dir_all(PASTA)?
-        std.sys.write_text("$PASTA\\latest.json", "{\"versao\":\"$FUTURA\"}")?
+        std.sys.write_text("$PASTA/latest.json", "{\"versao\":\"$FUTURA\"}")?
         assert procurar_versao(PASTA)?.is_none() && versao_nova(PASTA) is .Some(v) && v == FUTURA
     }
 }
@@ -50,7 +50,7 @@ test "versao: o arquivo gravado tambem e conferido, e a pagina e sempre a do pro
     provide { std.sys.MemFs } {
         std.sys.Fs.make_dir_all(PASTA)?
         for ruim in ["{estragado", "{\"versao\":\"clique aqui\"}", "{\"versao\":\"0.0.1\"}"] {
-            std.sys.write_text("$PASTA\\latest.json", ruim)?
+            std.sys.write_text("$PASTA/latest.json", ruim)?
             assert versao_nova(PASTA).is_none()
         }
         assert link_seguro(PAGINA_DA_VERSAO) && PAGINA_DA_VERSAO.starts_with("https://github.com/Bnickbr/DropGoblin/")

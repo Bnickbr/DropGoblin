@@ -29,3 +29,6 @@ testes/fotos/
 
 # Relatórios da crítica de design
 .impeccable/
+
+# Ponte do Linux compilada
+aplicativo/linux/pronto/

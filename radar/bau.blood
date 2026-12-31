@@ -10,7 +10,7 @@ pub struct Pego { pub titulo: str, pub loja: str, pub dia: str, pub valor: Optio
 priv struct Bau { pegos: Vec<Pego> }
 
 pub fn carregar_bau(pasta: str) -> Vec<Pego> needs { std.sys.Fs } {
-    try { std.json.decode<Bau>(std.sys.Fs.read_text("$pasta\\claimed.json")?)?.pegos } catch {
+    try { std.json.decode<Bau>(std.sys.Fs.read_text("$pasta/claimed.json")?)?.pegos } catch {
         std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => [],
     }
 }
@@ -41,7 +41,7 @@ pub fn por_no_bau(pasta: str, p: Pego, dentro: bool) needs { std.sys.Fs } fails 
     let novo: Vec<Pego> = if dentro { [p.clone()] } else { [] }
     for x in carregar_bau(pasta) { if x.titulo != p.titulo || x.loja != p.loja { novo.push(x.clone()) } }
     std.sys.Fs.make_dir_all(pasta)?
-    std.sys.Fs.write_atomic("$pasta\\claimed.json", std.json.encode(Bau { pegos: move novo }))?
+    std.sys.Fs.write_atomic("$pasta/claimed.json", std.json.encode(Bau { pegos: move novo }))?
 }
 
 // "R$ 126,98", ou quantos jogos são, se nenhum preço é conhecido. Moedas diferentes não se somam.

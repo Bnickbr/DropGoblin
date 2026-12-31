@@ -88,14 +88,14 @@ pub fn trocar_loja(mut l: Lojas, loja: Loja) {
 }
 
 pub fn carregar_lojas(pasta: str) -> Lojas needs { std.sys.Fs } {
-    try { std.json.decode<Lojas>(std.sys.Fs.read_text("$pasta\\stores.json")?)? } catch {
+    try { std.json.decode<Lojas>(std.sys.Fs.read_text("$pasta/stores.json")?)? } catch {
         std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => Lojas {},
     }
 }
 
 pub fn salvar_lojas(pasta: str, l: Lojas) needs { std.sys.Fs } fails { std.sys.IoError } {
     std.sys.Fs.make_dir_all(pasta)?
-    std.sys.Fs.write_atomic("$pasta\\stores.json", std.json.encode(l))?
+    std.sys.Fs.write_atomic("$pasta/stores.json", std.json.encode(l))?
 }
 
 // O que você quer ver. Um item sem tipo informado aparece: pode ser um jogo.

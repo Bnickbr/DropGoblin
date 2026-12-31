@@ -228,18 +228,23 @@ struct Tela {
 
 pub fn main() -> u8 {
     provide { Ponte, Gdi, Dentro, http.Client.Host, tls.awslc.Sys, tls.awslc.Live, radar.User32, radar.Shell32, radar.JanelaWindows, radar.Regiao, radar.LinguaWindows } {
-        let modo = std.sys.Env.arg(0) ?? ""
-        if modo == "--check" { return checar() }
-        if modo == "--search" || modo == "--prices" || modo == "--subs" { return trabalhar(modo) }
-        if modo == "--exit" { let _ = Ponte.chamar_aberto(2); return 0 }
-        let aba: radar.Aba = match modo { "dropgoblin:deals" => .Promocoes, "dropgoblin:subs" => .Assinaturas, _ => .Gratis }
-        if Ponte.chamar_aberto(match aba { .Gratis => 0, .Promocoes => 1, .Assinaturas => 3 }) != 0 { return 0 }
-        let numero = std.num.parse_u64(std.sys.Env.arg(1) ?? "") ?? 0
-        let escala = if modo == "--scale" && numero >= 50 && numero <= 400 { numero.to_i32() } else { 0 }
-        let minuto = if (modo == "--minute" || modo == "--talk") && numero >= 50 && numero < 60000 { numero.to_i32() } else { 60000 }
-        let conversa = if modo == "--talk" { 0 } else { radar.espera_da_conversa(sorte()) }
-        ficar_aberto(modo == "--minimized" || modo == "--minute" || modo == "--talk", aba, escala, minuto, conversa)
+        comecar()
     }
+}
+
+// O Linux entra por aqui, vindo de linux/principal.blood.
+fn comecar() -> u8 needs { Ponte, Gdi, Dentro, http.Client, radar.Janela, radar.Lingua, std.sys.Clock, std.sys.Env, std.sys.Fs } {
+    let modo = std.sys.Env.arg(0) ?? ""
+    if modo == "--check" { return checar() }
+    if modo == "--search" || modo == "--prices" || modo == "--subs" { return trabalhar(modo) }
+    if modo == "--exit" { let _ = Ponte.chamar_aberto(2); return 0 }
+    let aba: radar.Aba = match modo { "dropgoblin:deals" => .Promocoes, "dropgoblin:subs" => .Assinaturas, _ => .Gratis }
+    if Ponte.chamar_aberto(match aba { .Gratis => 0, .Promocoes => 1, .Assinaturas => 3 }) != 0 { return 0 }
+    let numero = std.num.parse_u64(std.sys.Env.arg(1) ?? "") ?? 0
+    let escala = if modo == "--scale" && numero >= 50 && numero <= 400 { numero.to_i32() } else { 0 }
+    let minuto = if (modo == "--minute" || modo == "--talk") && numero >= 50 && numero < 60000 { numero.to_i32() } else { 60000 }
+    let conversa = if modo == "--talk" { 0 } else { radar.espera_da_conversa(sorte()) }
+    ficar_aberto(modo == "--minimized" || modo == "--minute" || modo == "--talk", aba, escala, minuto, conversa)
 }
 
 fn checar() -> u8 needs { Ponte, http.Client, radar.Lingua, std.sys.Clock, std.sys.Env, std.sys.Fs } {

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.bnickbr.DropGoblin</id>
+  <name>DropGoblin</name>
+  <developer id="io.github.bnickbr"><name>Bnickbr</name></developer>
+  <summary>Warns you when paid games become free</summary>
+  <summary xml:lang="pt">Avisa quando jogos pagos ficam grátis</summary>
+  <summary xml:lang="es">Avisa cuando los juegos de pago se vuelven gratis</summary>
+  <summary xml:lang="it">Avvisa quando i giochi a pagamento diventano gratis</summary>
+  <summary xml:lang="fr">Prévient quand des jeux payants deviennent gratuits</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <description>
+    <p>A goblin that lives next to your clock and sniffs out paid games that are free to keep.</p>
+    <p xml:lang="pt">Um goblin que mora perto do relógio e fareja jogos pagos que ficaram grátis para sempre.</p>
+    <p xml:lang="es">Un goblin que vive junto al reloj y olfatea juegos de pago que puedes quedarte gratis.</p>
+    <p xml:lang="it">Un goblin che vive accanto all'orologio e fiuta giochi a pagamento da tenere gratis.</p>
+    <p xml:lang="fr">Un goblin qui vit près de l'horloge et flaire les jeux payants à garder gratuitement.</p>
+  </description>
+  <launchable type="desktop-id">io.github.bnickbr.DropGoblin.desktop</launchable>
+  <url type="homepage">https://github.com/Bnickbr/DropGoblin</url>
+  <content_rating type="oars-1.1"/>
+</component>

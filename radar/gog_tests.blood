@@ -36,7 +36,7 @@ test "gog: aviso diz que o resgate autoriza e-mails de marketing" {
 
 test "gog: prazo que muda no GamerPower nao vira novidade, e o site fora do ar nao apaga o jogo" {
     provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
-        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        pasta_de_mentira()
         lojas_no_ar(200)
         assert checou(DIA_30)?.is_some() && tem(estado().agora, "Anna's Quest")
         http.ClientStubCtrl.clear_routes()

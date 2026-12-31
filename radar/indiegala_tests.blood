@@ -24,7 +24,7 @@ test "indiegala: so entra o que e dela, pelo GamerPower e sem consultar a loja" 
 
 test "indiegala: o GamerPower fora do ar nao apaga o jogo, e desmarcar a loja esconde" {
     provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
-        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        pasta_de_mentira()
         salvar_lojas(PASTA, so_indiegala())?
         http.ClientStubCtrl.on_get("/api/filter", 200, SEM_TRAVA)
         assert checou(DIA_30)?.is_some() && tem(estado().agora, "My Darkest Witch")

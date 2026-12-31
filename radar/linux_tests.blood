@@ -1,0 +1,43 @@
+// O que muda no Linux: pasta de dados, idioma e o nome do sistema nas frases.
+namespace radar
+
+test "no linux os dados ficam na pasta padrao da pessoa" {
+    provide { std.sys.Env.Test } {
+        std.sys.Env.Test.set("HOME", "/home/ana")
+        assert memoria_no(.Posix)? == "/home/ana/.local/share/DropGoblin/seen.json"
+    }
+    provide { std.sys.Env.Test } {
+        std.sys.Env.Test.set("HOME", "/home/ana")
+        std.sys.Env.Test.set("XDG_DATA_HOME", "/dados")
+        assert memoria_no(.Posix)? == "/dados/DropGoblin/seen.json"
+    }
+    // Um caminho relativo dependeria de onde o programa foi aberto.
+    provide { std.sys.Env.Test } {
+        std.sys.Env.Test.set("HOME", "/home/ana")
+        std.sys.Env.Test.set("XDG_DATA_HOME", "dados")
+        assert memoria_no(.Posix)? == "/home/ana/.local/share/DropGoblin/seen.json"
+    }
+}
+
+test "o idioma e o pais saem do que o linux informa" {
+    assert idioma_do_linux("pt_BR.UTF-8") is .Pt
+    assert idioma_do_linux("it") is .It
+    assert idioma_do_linux("fr_CA@euro") is .Fr
+    assert idioma_do_linux("de_DE.UTF-8") is .En
+    assert idioma_do_linux("C") is .En
+    assert pais_do_linux("pt_BR.UTF-8") == "BR"
+    assert pais_do_linux("en_GB") == "GB"
+    assert pais_do_linux("C.UTF-8") == "US"
+    assert pais_do_linux("") == "US"
+}
+
+test "no linux nenhuma frase da janela fala do windows" {
+    for f in [Frase.IniciarComOWindows, .SemRelogio, .WindowsNaoDeixou] {
+        let .Some(g) = frase_do_linux(f) else { assert false; return }
+        for s in [em_portugues(g), em_ingles(g), em_espanhol(g), em_italiano(g), em_frances(g)] {
+            assert !s.contains("Windows")
+            assert !s.is_empty()
+        }
+    }
+    assert frase_do_linux(.Ajustes).is_none()
+}

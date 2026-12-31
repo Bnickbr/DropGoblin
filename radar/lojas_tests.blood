@@ -27,9 +27,9 @@ test "lojas: a escolha fica gravada" {
 test "lojas: arquivo estragado ou de versao antiga cai no padrao" {
     provide { std.sys.MemFs } {
         std.sys.Fs.make_dir_all(PASTA)?
-        std.sys.write_text("$PASTA\\stores.json", "{estragado")?
+        std.sys.write_text("$PASTA/stores.json", "{estragado")?
         assert usa(carregar_lojas(PASTA), .Epic)
-        std.sys.write_text("$PASTA\\stores.json", "{\"gog\":false}")?
+        std.sys.write_text("$PASTA/stores.json", "{\"gog\":false}")?
         let l = carregar_lojas(PASTA)
         assert !usa(l, .Gog) && usa(l, .Ubisoft) && !usa(l, .Itch)
     }
@@ -70,7 +70,7 @@ test "lojas: noticia de loja desmarcada nao entra" {
 
 test "lojas: sem a Luna, nem a lista nem o lembrete" {
     provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
-        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        pasta_de_mentira()
         salvar_lojas(PASTA, Lojas { luna: false })?
         http.ClientStubCtrl.on_get("/feed/", 200, FEED)
         lojas_no_ar(200)
@@ -83,7 +83,7 @@ test "lojas: sem a Luna, nem a lista nem o lembrete" {
 
 test "lojas: desmarcar e marcar de novo traz a lista de volta, sem avisar outra vez" {
     provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
-        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        pasta_de_mentira()
         http.ClientStubCtrl.on_get("/feed/", 200, FEED)
         lojas_no_ar(200)
         let _ = checou(DIA_30)?
@@ -114,7 +114,7 @@ test "lojas: so uma loja recem-marcada pede outra busca" {
 
 test "lojas: sem as DLCs, elas nao aparecem nem viram aviso, e voltam ao marcar" {
     provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
-        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        pasta_de_mentira()
         lojas_no_ar(200)
         let sem = Lojas { dlc: false }
         salvar_lojas(PASTA, sem)?

@@ -56,18 +56,18 @@ pub fn explica_a_assinatura(qual: Assinatura) -> str needs { Lingua } {
 }
 
 pub fn carregar_assinaturas(pasta: str) -> Assinaturas needs { std.sys.Fs } {
-    try { std.json.decode<Assinaturas>(std.sys.Fs.read_text("$pasta\\subscriptions.json")?)? } catch {
+    try { std.json.decode<Assinaturas>(std.sys.Fs.read_text("$pasta/subscriptions.json")?)? } catch {
         std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => Assinaturas {},
     }
 }
 
 pub fn salvar_assinaturas(pasta: str, a: Assinaturas) needs { std.sys.Fs } fails { std.sys.IoError } {
     std.sys.Fs.make_dir_all(pasta)?
-    std.sys.Fs.write_atomic("$pasta\\subscriptions.json", std.json.encode(a))?
+    std.sys.Fs.write_atomic("$pasta/subscriptions.json", std.json.encode(a))?
 }
 
 pub fn carregar_estante(pasta: str) -> Estante needs { std.sys.Fs } {
-    try { std.json.decode<Estante>(std.sys.Fs.read_text("$pasta\\library.json")?)? } catch {
+    try { std.json.decode<Estante>(std.sys.Fs.read_text("$pasta/library.json")?)? } catch {
         std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => Estante {},
     }
 }
@@ -111,7 +111,7 @@ pub fn olhar_assinaturas(pasta: str) -> Option<Aviso> needs { http.Client, Lingu
     let lembrar = a.humble && antes.humble < terca
     if a.humble { e.humble = terca.clone() }
     std.sys.Fs.make_dir_all(pasta)?
-    std.sys.Fs.write_atomic("$pasta\\library.json", std.json.encode(e))?
+    std.sys.Fs.write_atomic("$pasta/library.json", std.json.encode(e))?
     // Na primeira vez de cada uma, a pessoa acabou de marcar e está olhando.
     aviso_das_assinaturas(novas, lembrar && !antes.humble.is_empty())
 }
@@ -209,23 +209,23 @@ pub fn capa_segura(url: str) -> bool {
 
 // Baixa as que faltam e joga fora as que não servem mais. Sem a capa, o jogo aparece do mesmo jeito.
 priv fn baixar_capas(pasta: str, v: Vec<Novidade>) needs { http.Client, std.sys.Fs } {
-    let capas = "$pasta\\covers"
+    let capas = "$pasta/covers"
     try {
         std.sys.Fs.make_dir_all(capas)?
         for x in std.sys.Fs.list(capas)? {
             let usada = false
             for n in v { if n.arquivo == x.name { usada = true } }
-            if !usada { std.sys.Fs.remove("$capas\\${x.name}")? }
+            if !usada { std.sys.Fs.remove("$capas/${x.name}")? }
         }
     } catch { std.sys.IoError { .. } => return }
     let falhas: u64 = 0
     for n in v {
-        if n.arquivo.is_empty() || falhas > 2 || (std.sys.Fs.exists("$capas\\${n.arquivo}") ?? false) { continue }
+        if n.arquivo.is_empty() || falhas > 2 || (std.sys.Fs.exists("$capas/${n.arquivo}") ?? false) { continue }
         try {
             let r = baixar(n.capa)?
             let b = r.bytes()
             // Uma página de erro não é uma figura.
-            if b.len() > 3 && b.len() <= MAIOR_CAPA && b[0] == 0xFF && b[1] == 0xD8 { std.sys.Fs.write_atomic("$capas\\${n.arquivo}", b)? }
+            if b.len() > 3 && b.len() <= MAIOR_CAPA && b[0] == 0xFF && b[1] == 0xD8 { std.sys.Fs.write_atomic("$capas/${n.arquivo}", b)? }
         } catch { FalhaConsulta { .. } | std.sys.IoError { .. } => { falhas = falhas + 1 } }
     }
 }
@@ -278,7 +278,7 @@ pub fn expostos(pasta: str, e: Estante, a: Assinaturas) -> Vec<Exposto> needs { 
     }
     for n in e.novidades {
         if !assina(a, if n.da_ps_plus { .PsPlus } else { .GamePass }) || (a.so_pc && !n.da_ps_plus && !n.pc) || dia_do_calendario(n.dia) < limite { continue }
-        let arquivo = "$pasta\\covers\\${n.arquivo}"
+        let arquivo = "$pasta/covers/${n.arquivo}"
         let tem = !n.arquivo.is_empty() && (std.sys.Fs.exists(arquivo) ?? false)
         r.push((dia_do_calendario(n.dia), Exposto { nome: n.nome.clone(), detalhe: detalhe_da_novidade(n), capa: if tem { arquivo } else { "" }, no_lugar: dizer(.NaoAcheiACapa), botoes: botoes_da_novidade(n) }))
     }
