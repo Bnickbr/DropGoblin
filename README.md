@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-6FDB4C?labelColor=3A2A1E" alt="Windows: 10 | 11">
-  <img src="https://img.shields.io/badge/Version-0.19.0-6FDB4C?labelColor=3A2A1E" alt="Version: 0.19.0">
+  <img src="https://img.shields.io/badge/Version-0.20.0-6FDB4C?labelColor=3A2A1E" alt="Version: 0.20.0">
   <img src="https://img.shields.io/badge/License-MIT-6FDB4C?labelColor=3A2A1E" alt="License: MIT">
   <img src="https://img.shields.io/badge/Languages-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Languages: EN | ES | FR | IT | PT">
 </p>
@@ -91,7 +91,8 @@ In the **Deals** tab, the goblin grabs a magnifying glass and compares the price
 - **When Epic says "not found",** the game may not be there or may have another name. Click its button to search, copy the link to the game's page, click the game here and choose **Paste the game's Epic link**. The app reads what you copied only at that moment.
 - **On GOG, the button just opens the store,** with no price. Its rules forbid programs from looking it up.
 - **The price** is for the country set in Windows. The app looks at it during the daily hunt. A sale that starts and ends between two hunts goes unnoticed.
-- **The lowest price ever seen** comes from [CheapShark](https://www.cheapshark.com) and covers several PC stores in the United States. You see it when you click a game. The app shows how much lower it was than today's price there. The difference in your country may not be the same.
+- **Price history in your currency:** from the day you add a game, the app writes down its lowest price between Steam and Epic. When you click the game, it can say "It's the lowest price in 3 months" or "It was R$ 18,49 on Steam on 12 Jan". It needs at least 7 days and one price change before it says a price is the lowest. The history stays on your PC, and it only knows the days the app looked.
+- **Until there is history,** the lowest price ever seen comes from [CheapShark](https://www.cheapshark.com) and covers several PC stores in the United States. You see it when you click a game. The app shows how much lower it was than today's price there. The difference in your country may not be the same.
 - **The Steam button** opens the offer through CheapShark's address when there is a discount. That is their condition for providing the data.
 - **There is room for 50 games.** You pick them from Steam, so a game sold only on Epic cannot be on the list yet.
 
@@ -125,11 +126,12 @@ The app does not use your accounts. Its data stays in `%LOCALAPPDATA%\DropGoblin
 
 ## What it shows
 
-The app only alerts you about what it has confirmed in the store itself. On Epic, GOG and Steam, it uses the country set in Windows.
+The app only alerts you about what it has confirmed in the store itself. GOG is the exception: its rules forbid programs from looking, so its free games come from GamerPower, and the list says so. On Epic and Steam, it uses the country set in Windows.
 
 | Store | On by default? | Notes |
 |---|---|---|
-| Epic, GOG and Steam | Yes | |
+| Epic and Steam | Yes | |
+| GOG | Yes | Announced by GamerPower and not confirmed in the store. The button opens GamerPower's page, which leads to GOG |
 | Ubisoft | Yes | It gives games away a few times a year. Trials, demos and games that are always free are left out |
 | itch.io | No | It has many small games, almost every day. Only paid games at 100% off are included, because you keep those in your account |
 | Prime Gaming (Luna) | Yes | Only a reminder and a monthly list, as explained below. If you do not have Prime, turn it off |
@@ -140,7 +142,7 @@ The app only alerts you about what it has confirmed in the store itself. On Epic
 
 **What "not confirmed" means:** GamerPower announced it, but the app could not confirm it in the store. It does not appear in the window. It goes to `%LOCALAPPDATA%\DropGoblin\last-check.txt`, together with what is coming soon. It may be a key given away by another site, an item that is always free, or a promotion the store does not list.
 
-**On GOG, claiming signs you up for marketing emails.** The store's button says so, and the window reminds you when you open the page.
+**On GOG, claiming signs you up for marketing emails.** The store's button said so on December 30, 2026, and the window reminds you when you open the page.
 
 **DLC needs the base game.** The app does not check whether you own it.
 
@@ -264,7 +266,7 @@ The app also relies on the work of these people and companies, who were not dire
 | [GamerPower](https://www.gamerpower.com) | News about free games |
 | [CheapShark](https://www.cheapshark.com) | The lowest price ever seen |
 | [Adrenaline](https://www.adrenaline.com.br) | The monthly list of Luna games |
-| Epic, GOG, Steam, Ubisoft and itch.io | Confirming the offers, and the prices |
+| Epic, Steam, Ubisoft and itch.io | Confirming the offers, and the prices |
 | [Blood](https://github.com/anomalyco/blood) | The language the app is written in |
 | [Inno Setup](https://jrsoftware.org/isinfo.php) | The installer |
 | [Impeccable](https://github.com/pbakaus/impeccable) | The guide used for the design review |

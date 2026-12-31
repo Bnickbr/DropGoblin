@@ -66,6 +66,12 @@ priv fn etiqueta(j: Vigiado, a: Option<Anotado>, agora: std.time.Timestamp) -> E
         // A comparação é com o preço de hoje na Steam, que pode não ser a mais barata.
         e.recorde = if recorde.is_empty() || o.loja is .Steam { recorde } else { dizer(.ComRotulo { nome: "Steam", texto: recorde }) }
     }
+    // O que se viu aqui, em dinheiro de verdade, vale mais que o recorde em dólar.
+    if x.historia is .Some(h) {
+        let menos = if x.recorde is .Some(r) && x.preco.situacao is .AVenda { quanto_menos(r) } else { 0 }
+        let nossa = fala_da_historia(h, o, e.moeda, menos)?
+        if !nossa.is_empty() { e.recorde = nossa }
+    }
     e
 }
 

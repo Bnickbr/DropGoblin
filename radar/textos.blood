@@ -166,6 +166,8 @@ pub enum Frase {
     AbriAPagina,
     AgoraEComVoce,
     MarketingDaGog,
+    // Junto do nome da loja, quando ela não confirmou.
+    PeloGamerPower(str),
     EsseEuNaoAbro,
     LinkInseguro(str),
     NaoDeuCerto,
@@ -229,6 +231,13 @@ pub enum Frase {
     MenorJaVisto,
     // Em porcentagem. A comparação é em dólar, e o preço ao lado, na moeda da pessoa.
     JaCustouMenos(i64),
+    // O histórico anotado por aqui, na moeda da pessoa. Os dias são sempre 7 ou mais, e os meses, 2.
+    TantosDias(i64),
+    TantosMeses(i64),
+    MenorEm(str),
+    MenorEmMas { periodo: str, menos: i64 },
+    JaEsteveA { preco: str, dia: str, loja: str },
+    JaFoiDeGraca { dia: str, loja: str },
     SemPreco,
     ForaDaVenda,
     OlhandoOPreco,
@@ -265,8 +274,6 @@ pub enum Frase {
     ListaVazia,
     DataEstranha(str),
     PrazoEstranho(i64),
-    GogVazia,
-    GogInesperada,
     SteamInesperada,
     LunaInesperada,
     SemPastaDeDados,

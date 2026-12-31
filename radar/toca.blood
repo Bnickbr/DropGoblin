@@ -30,7 +30,7 @@ pub fn por_pressa(linhas: Vec<Linha>) -> Vec<Linha> {
 
 pub fn tesouro(l: Linha) -> Tesouro needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
     let dlc = l.titulo.ends_with(" (DLC)")
-    let partes: Vec<str> = [l.loja.clone()]
+    let partes: Vec<str> = [loja_e_origem(l)]
     if l.tipo is .Some(tipo) { partes.push(nome_do_tipo(tipo)) }
     let p = prazo(l)?
     if !p.is_empty() { partes.push(p) }

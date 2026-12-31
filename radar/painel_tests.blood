@@ -8,7 +8,6 @@ fn lojas_no_ar(epic: u16) needs { http.ClientStubCtrl } {
     http.ClientStubCtrl.on_get("/freeGamesPromotions", epic, GRAVADA)
     http.ClientStubCtrl.on_get("/search/results/", 200, BUSCA)
     http.ClientStubCtrl.on_get("/IStoreBrowseService/GetItems/v1/", 200, ITENS)
-    http.ClientStubCtrl.on_get("/v1/pages/2f", 200, PAGINA_GOG.replace("GIVEAWAY_SECTION", "X"))
     http.ClientStubCtrl.on_get("/api/filter", 200, NOTICIAS)
     http.ClientStubCtrl.on_get("/en-us/games/free", 200, UBISOFT)
     http.ClientStubCtrl.on_get("/feed/", 200, "<rss><channel><item><title>Outra</title></item></channel></rss>")

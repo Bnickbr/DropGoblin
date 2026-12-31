@@ -208,7 +208,7 @@ Os dois caminhos acharam o mesmo jogo, Anna's Quest, com o mesmo tipo e prazo. C
 
 O tempo do HTTP foi medido com `curl`, nas mesmas consultas que o programa faz.
 
-**Decisão: o programa usa só HTTP.** O navegador acrescentaria um arquivo de 40 MB e mais 4 segundos para o mesmo resultado. O roteiro da comparação está em [experimentos/gog_navegador](experimentos/gog_navegador/ler.js).
+**Decisão: o programa usa só HTTP.** O navegador acrescentaria um arquivo de 40 MB e mais 4 segundos para o mesmo resultado. O roteiro da comparação saiu do projeto em 31/12/2026, junto com a consulta à GOG.
 
 **Ressalva:** havia um giveaway no ar, então não deu para ver a página inicial real sem nenhum. Esse caso foi testado com uma resposta alterada, no HTTP, e com outra página da GOG, no navegador. Nos dois, nada foi inventado.
 
@@ -676,7 +676,7 @@ Testei 16 jogos conhecidos em 31/12/2026. O nome igual apareceu em 12 na Epic e 
 - **Epic: não está claro.** O [contrato da loja](https://legal.epicgames.com/store/eula?lang=en-US) (15/01/2025) não fala em robôs nem em coleta de dados, mas inclui os [Termos de Serviço](https://legal.epicgames.com/epicgames/tos?lang=en-US) (10/09/2026). Estes proíbem robôs que automatizem o uso dos produtos e, ao mesmo tempo, dizem que não valem para a loja. O [robots.txt](https://store.epicgames.com/robots.txt) não bloqueia o endereço usado. Ele não é documentado e pode mudar.
 - **Se a Epic pedir CAPTCHA,** o programa para de perguntar e avisa. Nunca tenta contornar.
 
-**O programa já consulta a GOG hoje,** na página inicial, para achar jogos grátis. Isso foi feito antes de eu conseguir ler o contrato e tem o mesmo problema. Sem autorização, o certo é tirar essa consulta antes de abrir o repositório. Os jogos grátis da GOG continuariam vindo do GamerPower, só que sem confirmação na loja.
+**Resolvido na 0.20.0: a consulta saiu.** O texto a seguir é de antes. **O programa já consulta a GOG hoje,** na página inicial, para achar jogos grátis. Isso foi feito antes de eu conseguir ler o contrato e tem o mesmo problema. Sem autorização, o certo é tirar essa consulta antes de abrir o repositório. Os jogos grátis da GOG continuariam vindo do GamerPower, só que sem confirmação na loja.
 
 ### Etapas
 
@@ -727,3 +727,17 @@ Feito em 31/12/2026, na versão 0.19.0.
 - **Moeda:** o pedido guarda a moeda das lojas. Quem muda de país precisa pedir de novo.
 - **Corrigido junto:** ao escolher um desconto que o jogo já tinha, o goblin podia prometer um aviso em vez de dizer que o negócio já estava bom.
 - **Não testado:** um jogo de verdade cruzando o preço pedido de um dia para o outro, alto contraste, leitor de telas, outro PC e outras moedas dentro do programa.
+
+## GOG sem consulta e histórico em reais: resultado
+
+Feito em 31/12/2026, na versão 0.20.0.
+
+- **GOG:** o programa não consulta mais nenhum endereço dela. Os jogos grátis vêm do GamerPower e aparecem como "GOG, pelo GamerPower". O botão abre a página do GamerPower. Antes, a janela só mostrava o que a loja confirmava, então essa é a única exceção.
+- **O que se perde:** a hora em que o jogo some, porque o GamerPower só diz o dia, e a certeza de que a oferta ainda está no ar. O preço normal passa a vir da Steam, quando ela vende o jogo.
+- **Prazo corrigido pelo GamerPower** não conta como jogo novo, e o site fora do ar não apaga o que já estava na lista.
+- **Histórico:** a cada rodada, o menor preço entre a Steam e a Epic é anotado em `prices.json`, só quando muda, até 400 mudanças por jogo.
+- **Quando ele fala:** "É o menor preço em 3 meses" precisa de 7 dias e de um preço mais alto antes. Mais de 14 dias sem olhar reiniciam a contagem.
+- **Junto com o recorde dos Estados Unidos:** se o preço é o menor daqui, mas já foi menor lá, a plaquinha diz os dois.
+- **Parar de vigiar** não apaga o histórico. Quem volta a vigiar o jogo continua de onde parou.
+- **A Epic sem resposta** não vira um aumento falso.
+- **Não testado:** semanas de uso de verdade. Os testes e as fotos usam datas inventadas.

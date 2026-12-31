@@ -19,11 +19,11 @@ priv struct Vigia { jogos: Vec<Vigiado> }
 // "avisado" é o desconto do último aviso, ou 0 se a promoção acabou. Sem "epic", a pergunta
 // a ela ainda não foi feita. "avisado_por" é o preço do último aviso de quem pediu um preço.
 @derive(std.Json)
-pub struct Anotado { pub preco: PrecoDoJogo, pub recorde: Option<Recorde>, pub avisado: i64, pub epic: Option<PrecoNaEpic> = .None, pub avisado_por: Option<i64> = .None }
+pub struct Anotado { pub preco: PrecoDoJogo, pub recorde: Option<Recorde>, pub avisado: i64, pub epic: Option<PrecoNaEpic> = .None, pub avisado_por: Option<i64> = .None, pub historia: Option<Historia> = .None }
 
 // "ultima" é a última rodada em que a Steam respondeu.
 @derive(std.Json)
-pub struct Caderno { pub ultima: i64, pub falhou: bool, pub jogos: Vec<Anotado> }
+pub struct Caderno { pub ultima: i64, pub falhou: bool, pub jogos: Vec<Anotado>, pub guardadas: Vec<Historia> = [] }
 
 @derive(std.Json)
 priv struct PedidoDeBusca { texto: str }
@@ -99,16 +99,16 @@ pub fn olhar_precos(pasta: str) -> Option<Aviso> needs { http.Client, Lingua, st
     // Entre a pergunta e a resposta, você pode ter mexido na lista, e outra rodada, no caderno.
     lista = carregar_vigia(pasta)
     let antes = carregar_caderno(pasta)
-    let c = Caderno { ultima: std.sys.Clock.wall().ns, falhou: false, jogos: [] }
+    let c = Caderno { ultima: std.sys.Clock.wall().ns, falhou: false, jogos: [], guardadas: historias_guardadas(antes, lista) }
     for j in lista {
         let anotado = anotacao(antes, j.id)
         let .Some(p) = preco_de(precos, j.id) else {
             if anotado is .Some(a) { c.jogos.push(a.clone()) } else if perguntados.contains(j.id) {
-                c.jogos.push(Anotado { preco: PrecoDoJogo { id: j.id, nome: j.nome.clone(), situacao: .Sumiu, atual: "", cheio: "", desconto: 0, fim: 0, dlc: false }, recorde: .None, avisado: 0 })
+                c.jogos.push(Anotado { preco: PrecoDoJogo { id: j.id, nome: j.nome.clone(), situacao: .Sumiu, atual: "", cheio: "", desconto: 0, fim: 0, dlc: false }, recorde: .None, avisado: 0, historia: historia_guardada(antes, j.id) })
             }
             continue
         }
-        let novo = if anotado is .Some(a) { a.clone() } else { Anotado { preco: p.clone(), recorde: .None, avisado: 0 } }
+        let novo = if anotado is .Some(a) { a.clone() } else { Anotado { preco: p.clone(), recorde: .None, avisado: 0, historia: historia_guardada(antes, j.id) } }
         novo.preco = p.clone()
         c.jogos.push(novo)
     }
@@ -117,7 +117,13 @@ pub fn olhar_precos(pasta: str) -> Option<Aviso> needs { http.Client, Lingua, st
     let baratos: Vec<Barato> = []
     for a in mut c.jogos {
         // O que conta é a loja mais barata.
-        let melhor = escolher(ofertas_de(a, c.ultima)).melhor
+        let ofertas = ofertas_de(a, c.ultima)
+        let melhor = escolher(ofertas).melhor
+        // O preço que a Steam não repetiu agora é velho e não entra no histórico.
+        if melhor is .Some(o) && !preco_de(precos, a.preco.id).is_none() {
+            let calada = if a.epic is .Some(e) { e.situacao is .SemResposta } else { true }
+            a.historia = anotar_preco(a.historia, a.preco.id, o, moeda_das_ofertas(ofertas), calada, c.ultima)
+        }
         for j in lista {
             if j.id != a.preco.id { continue }
             let (sabia, por) = (a.avisado, a.avisado_por)
@@ -127,7 +133,7 @@ pub fn olhar_precos(pasta: str) -> Option<Aviso> needs { http.Client, Lingua, st
             if !chegou(j, o) { continue }
             let novo = if j.ate > 0 { if por is .Some(n) { o.centavos < n } else { true } } else { o.desconto > sabia }
             if j.ate > 0 { a.avisado_por = if novo { .Some(o.centavos) } else { por } } else { a.avisado = if novo { o.desconto } else { sabia } }
-            if novo { baratos.push(Barato { nome: a.preco.nome.clone(), oferta: o.clone(), por_preco: j.ate > 0 }) }
+            if novo { baratos.push(Barato { nome: a.preco.nome.clone(), oferta: o.clone(), por_preco: j.ate > 0, historia: if a.historia is .Some(h) { frase_do_menor(h, o) } else { "" } }) }
         }
     }
     salvar_caderno(pasta, c)?
@@ -170,7 +176,7 @@ priv fn anotar_recordes(mut c: Caderno) needs { http.Client } fails { FalhaConsu
     }
 }
 
-struct Barato { nome: str, oferta: NaLoja, por_preco: bool }
+struct Barato { nome: str, oferta: NaLoja, por_preco: bool, historia: str }
 
 priv fn aviso_dos_baratos(move baratos: Vec<Barato>) -> Option<Aviso> needs { Lingua } {
     if baratos.is_empty() { return .None }
@@ -179,6 +185,7 @@ priv fn aviso_dos_baratos(move baratos: Vec<Barato>) -> Option<Aviso> needs { Li
         let b = baratos[0]
         let (nome, loja) = (b.nome.clone(), nome_curto(b.oferta.loja))
         let texto = if b.oferta.gratis { dizer(.FicouDeGraca { nome, loja }) } else if b.por_preco { dizer(.EstaPorNaLoja { nome, loja, preco: b.oferta.preco.clone() }) } else { dizer(.BaratoNaLoja { nome, loja, desconto: b.oferta.desconto, preco: b.oferta.preco.clone() }) }
+        if !b.historia.is_empty() { texto = "$texto ${b.historia}" }
         return .Some(Aviso { titulo: dizer(.BomNegocio), texto, tesouro: false, promocao: true })
     }
     let partes = os_primeiros(["${b.nome} (${if b.por_preco && !b.oferta.gratis { b.oferta.preco.clone() } else { "-${b.oferta.desconto}%" }})" for b in baratos])

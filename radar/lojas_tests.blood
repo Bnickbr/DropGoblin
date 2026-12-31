@@ -62,9 +62,8 @@ test "lojas: loja desmarcada nao e consultada nem conta como falha" {
 test "lojas: noticia de loja desmarcada nao entra" {
     provide { LinguaPortuguesa, http.Client.Stub(.empty()) } {
         http.ClientStubCtrl.on_get("/api/filter", 200, NOTICIAS)
-        http.ClientStubCtrl.on_get("/v1/pages/2f", 200, PAGINA_GOG.replace("GIVEAWAY_SECTION", "X"))
         let c = consultar_tudo(as_22h()?, Lojas { epic: false, steam: false, ubisoft: false })
-        assert [o.titulo.clone() for o in c.promocoes.nao_confirmadas] == ["Anna's Quest (GOG)"].to_vec()
+        assert c.promocoes.nao_confirmadas.is_empty() && [o.loja.clone() for o in c.promocoes.agora] == ["GOG"].to_vec()
     }
 }
 

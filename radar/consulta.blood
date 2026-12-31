@@ -24,12 +24,6 @@ pub fn consultar_tudo(agora: std.time.Timestamp, lojas: Lojas) -> Consulta needs
         }
     }
     for o in move steam { p.agora.push(move o) }
-    let gog: Vec<Oferta> = if !lojas.gog { [] } else {
-        try { consultar_gog(agora)? } catch {
-            FalhaConsulta { motivo } => { falhas.push(Falha { fonte: "GOG", motivo }); [] },
-        }
-    }
-    for o in move gog { p.agora.push(move o) }
     let ubisoft: Vec<Oferta> = if !lojas.ubisoft { [] } else {
         try { consultar_ubisoft(agora)? } catch {
             FalhaConsulta { motivo } => { falhas.push(Falha { fonte: "Ubisoft", motivo }); [] },
@@ -41,7 +35,13 @@ pub fn consultar_tudo(agora: std.time.Timestamp, lojas: Lojas) -> Consulta needs
     }
     let itch = consultar_itch(move noticias, agora)
     if itch.falha is .Some(motivo) { falhas.push(Falha { fonte: "itch.io", motivo: motivo.clone() }) }
-    p.nao_confirmadas = sem_confirmacao(itch.resto.clone(), p.agora)
+    // A GOG não aceita consultas de programas. Dela, vale o que o GamerPower diz.
+    for o in sem_confirmacao(itch.resto.clone(), p.agora) {
+        if o.loja != "GOG" { p.nao_confirmadas.push(o.clone()); continue }
+        let da_gog = o.clone()
+        da_gog.titulo = o.titulo.replace(" (GOG)", "")
+        p.agora.push(move da_gog)
+    }
     for o in itch.confirmadas { p.agora.push(o.clone()) }
     Consulta { promocoes: move p, falhas: move falhas }
 }

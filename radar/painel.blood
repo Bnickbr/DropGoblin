@@ -80,7 +80,9 @@ pub fn checar_painel() -> Option<Aviso> needs { http.Client, Lingua, std.sys.Clo
     let novas: Vec<Linha> = []
     for o in so_novas(memoria, move c.promocoes).agora {
         let l = linha_da_oferta(o)
-        if !ja_pegou(bau, l) { novas.push(move l) }
+        // O GamerPower corrige prazos, e isso não é um jogo novo.
+        let so_mudou = pelo_gamerpower(l.link) && tem_a_linha(e.agora, l)
+        if !so_mudou && !ja_pegou(bau, l) { novas.push(move l) }
         marcar_uma(mut memoria, o, "agora")
     }
     let aviso = montar_aviso(novas, da_luna)?
@@ -128,8 +130,8 @@ priv fn continua_valendo(l: Linha, falhas: Vec<Falha>, da_luna: Vec<Linha>, loja
         return true
     }
     for f in falhas {
-        // Sem o GamerPower, não dá para saber o que há na itch.io.
-        if f.fonte == l.loja || (f.fonte == "GamerPower" && l.loja == "itch.io") { return true }
+        // Sem o GamerPower, não dá para saber o que há na itch.io nem na GOG.
+        if f.fonte == l.loja || (f.fonte == "GamerPower" && (l.loja == "itch.io" || l.loja == "GOG")) { return true }
     }
     false
 }
@@ -197,7 +199,7 @@ pub fn so_validas(linhas: Vec<Linha>, agora: std.time.Timestamp) -> Vec<Linha> {
 pub fn montar_aviso(novas: Vec<Linha>, da_luna: Vec<Linha>) -> Option<Aviso> needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
     if novas.len() == 1 && da_luna.is_empty() {
         let l = novas[0]
-        return .Some(Aviso { titulo: dizer(.GratisNa(l.loja.clone())), texto: "${l.titulo}, ${texto_do_quando(l)?}", tesouro: true })
+        return .Some(Aviso { titulo: dizer(.GratisNa(loja_e_origem(l))), texto: "${l.titulo}, ${texto_do_quando(l)?}", tesouro: true })
     }
     let jogos = novas.len()
     let ultimo = ""

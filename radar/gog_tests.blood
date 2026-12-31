@@ -1,64 +1,50 @@
-// Respostas gravadas da GOG em 30/12/2026, reduzidas ao que o programa lê.
+// A GOG proíbe programas de consultar o site dela. O que se sabe vem do GamerPower, e a tela diz isso.
 namespace radar
 
-const PAGINA_GOG: str = r#"{"config":{"type":"landing_page"},"sections":[{"sectionId":"9523d474-71fa-4e0f-9a7b-1826d3f013ae","sectionType":"PRODUCTS_SECTION"},{"sectionId":"5fc1d634-cb15-4288-a390-3d4da7d981b6","sectionType":"GIVEAWAY_SECTION"}]}"#
-const SECAO_GOG: str = r#"{"properties":{"endDate":"2027-01-02T16:00:59.000+02:00","product":{"id":"1434460532","title":"Anna\u0027s Quest","slug":"annas_quest","productType":"game","price":{"base":"R$\u00a036,99","final":"R$\u00a03,69","baseMoney":{"amount":"36.99","currency":"BRL"}}}},"colors":[]}"#
-const CAMINHO_SECAO: str = "/v1/pages/2f/sections/5fc1d634-cb15-4288-a390-3d4da7d981b6"
-
-fn motivo_gog(pagina: str) -> str {
-    try { let _ = secoes_de_giveaway(pagina)?; "não falhou" } catch { FalhaConsulta { motivo } => em_portugues(motivo) }
+fn da_gog() -> Consulta needs { http.Client, http.ClientStubCtrl, Lingua } fails { std.Malformed } {
+    http.ClientStubCtrl.on_get("/api/filter", 200, NOTICIAS)
+    consultar_tudo(as_22h()?, Lojas { epic: false, steam: false, ubisoft: false })
 }
 
-test "gog: acha a secao do giveaway" {
-    assert secoes_de_giveaway(PAGINA_GOG)? == ["5fc1d634-cb15-4288-a390-3d4da7d981b6"].to_vec()
-}
-
-test "gog: pagina sem giveaway nao inventa nada" {
-    assert secoes_de_giveaway(PAGINA_GOG.replace("GIVEAWAY_SECTION", "GOG_DROPS_SECTION"))?.is_empty()
-}
-
-test "gog: pagina vazia ou diferente e falha" {
-    assert motivo_gog(r#"{"sections":[]}"#).contains("vazia")
-    assert motivo_gog(r#"{"outra":1}"#).contains("formato")
-}
-
-test "gog: identificador estranho nao entra no endereco da consulta" {
-    assert motivo_gog(PAGINA_GOG.replace("5fc1d634-cb15", "../../x?")).contains("formato")
-}
-
-test "gog: le titulo, tipo, prazo com fuso e o link do resgate" {
-    provide { LinguaPortuguesa } {
-        let .Some(o) = ler_giveaway_gog(SECAO_GOG, as_22h()?)? else { assert false; return }
-        assert o.titulo == "Anna's Quest"
-        assert o.loja == "GOG"
-        assert o.valor is .Some(v) && v.centavos == 3699 && v.moeda == "BRL"
-        assert nome_do_tipo(o.tipo) == "jogo"
-        assert vence_em(o, "2027-01-02T14:00:59Z")
-        // A página do produto vende o jogo. O resgate fica na página inicial.
-        assert o.link == "https://www.gog.com/en/#giveaway"
+test "gog: a noticia do GamerPower entra na lista, sem consultar a loja" {
+    provide { LinguaPortuguesa, http.Client.Stub(.empty()) } {
+        let c = da_gog()?
+        assert c.falhas.is_empty() && c.promocoes.nao_confirmadas.is_empty() && c.promocoes.agora.len() == 1
+        let o = c.promocoes.agora[0]
+        assert o.titulo == "Anna's Quest" && o.loja == "GOG"
+        assert o.link == "https://www.gamerpower.com/annas-quest-gog-giveaway"
+        assert http.ClientStubCtrl.request_count() == 1
     }
 }
 
-test "gog: giveaway vencido nao entra" {
-    assert ler_giveaway_gog(SECAO_GOG, std.time.parse_rfc3339("2027-01-02T14:00:59Z")?)?.is_none()
+test "gog: a tela e o aviso dizem de onde veio" {
+    provide { LinguaPortuguesa, http.Client.Stub(.empty()), RelogioEm(DIA_30, -3) } {
+        let l = linha_da_oferta(da_gog()?.promocoes.agora[0])
+        assert tesouro(l)?.detalhe == "GOG, pelo GamerPower · jogo · até 02/01"
+        let .Some(a) = montar_aviso([l], [])? else { assert false; return }
+        assert a.titulo == "Grátis na GOG, pelo GamerPower"
+        assert tesouro(achado("A", "GOG"))?.detalhe.starts_with("GOG · ")
+    }
 }
 
 test "gog: aviso diz que o resgate autoriza e-mails de marketing" {
-    provide { LinguaPortuguesa, std.sys.Clock.Fixed } {
-        let .Some(o) = ler_giveaway_gog(SECAO_GOG, as_22h()?)? else { assert false; return }
-        assert texto_do_aviso(o)?.contains("e-mails de marketing")
+    provide { LinguaPortuguesa, http.Client.Stub(.empty()), RelogioEm(DIA_30, -3) } {
+        assert texto_do_aviso(da_gog()?.promocoes.agora[0])?.contains("e-mails de marketing")
         assert !texto_do_aviso(gravada()?.agora[0])?.contains("marketing")
     }
 }
 
-test "gog: confirma a noticia do GamerPower" {
-    provide { LinguaPortuguesa, http.Client.Stub(.empty()) } {
-        http.ClientStubCtrl.on_get("/v1/pages/2f", 200, PAGINA_GOG)
-        http.ClientStubCtrl.on_get(CAMINHO_SECAO, 200, SECAO_GOG)
-        http.ClientStubCtrl.on_get("/api/filter", 200, NOTICIAS)
-        let c = consultar_tudo(as_22h()?, so_as_classicas())
-        assert [o.titulo.clone() for o in c.promocoes.agora] == ["Anna's Quest"].to_vec()
-        for n in c.promocoes.nao_confirmadas { assert !n.titulo.contains("Anna") }
-        for f in c.falhas { assert f.fonte != "GOG" }
+test "gog: prazo que muda no GamerPower nao vira novidade, e o site fora do ar nao apaga o jogo" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
+        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        lojas_no_ar(200)
+        assert checou(DIA_30)?.is_some() && tem(estado().agora, "Anna's Quest")
+        http.ClientStubCtrl.clear_routes()
+        http.ClientStubCtrl.on_get("/api/filter", 200, NOTICIAS.replace("2027-01-02 23", "2027-01-03 23"))
+        let a = checou(DIA_30)?
+        if a is .Some(x) { assert !x.texto.contains("Anna") }
+        http.ClientStubCtrl.clear_routes()
+        let _ = checou(DIA_30)?
+        assert tem(estado().agora, "Anna's Quest")
     }
 }

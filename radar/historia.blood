@@ -1,0 +1,101 @@
+// O histórico de cada jogo vigiado: o melhor preço entre as lojas, na moeda da pessoa, anotado
+// quando muda. Fica junto com os preços, em prices.json.
+namespace radar
+
+const MAIS_PONTOS: u64 = 400
+const MAIS_GUARDADAS: u64 = 100
+// Antes disso, "o menor preço" não quer dizer muito.
+const DIAS_PARA_CONTAR: i64 = 7
+// Sem olhar por mais tempo que isto, uma promoção pode ter passado sem ninguém ver.
+const MAIOR_PAUSA: i64 = 14 * NS_POR_DIA
+
+// "quando" é o instante em que este preço apareceu, em nanossegundos. Zero centavos é de graça.
+@derive(std.Json)
+pub struct Ponto { pub quando: i64, pub centavos: i64, pub loja: str }
+
+// "desde" é o começo da contagem sem pausas, e "visto", a última vez que se olhou.
+@derive(std.Json)
+pub struct Historia { pub id: u32, pub moeda: str, pub desde: i64, pub visto: i64, pub pontos: Vec<Ponto> }
+
+// "o" é a oferta da loja mais barata. "epic_calada" é se a Epic não respondeu desta vez.
+pub fn anotar_preco(antes: Option<Historia>, id: u32, o: NaLoja, moeda: str, epic_calada: bool, agora: i64) -> Option<Historia> {
+    let h = Historia { id, moeda: moeda.clone(), desde: agora, visto: agora, pontos: [] }
+    if antes is .Some(a) && (moeda == a.moeda || (o.gratis && moeda.is_empty())) { h = a.clone() }
+    // Sem saber a moeda, os números não se comparam depois.
+    if h.moeda.is_empty() { return antes.clone() }
+    let ultimo = h.pontos.len()
+    if ultimo > 0 {
+        let p = h.pontos[ultimo - 1]
+        // O preço da Epic pode continuar lá. O da Steam, sozinho, pareceria um aumento.
+        if epic_calada && p.loja == "Epic" && o.centavos > p.centavos { return .Some(h) }
+        if agora - h.visto > MAIOR_PAUSA { h.desde = agora }
+    }
+    h.visto = agora
+    let mudou = ultimo == 0 || h.pontos[ultimo - 1].centavos != o.centavos
+    if mudou { h.pontos.push(Ponto { quando: agora, centavos: o.centavos, loja: nome_curto(o.loja) }) }
+    if h.pontos.len() > MAIS_PONTOS {
+        // Sai o mais antigo, menos se for o menor preço.
+        let menor = menor_ponto(h)
+        let sai: u64 = if h.pontos[0].quando == menor.quando { 1 } else { 0 }
+        h.pontos = [h.pontos[i].clone() for i in 0..h.pontos.len() if i != sai]
+    }
+    .Some(h)
+}
+
+// O mais recente, se o menor preço se repetiu.
+priv fn menor_ponto(h: Historia) -> Ponto {
+    let m = h.pontos[0].clone()
+    for p in h.pontos { if p.centavos <= m.centavos { m = p.clone() } }
+    m
+}
+
+// Há quantos dias o preço de agora é o menor, ou 0 se não é ou se ainda não dá para dizer.
+priv fn dias_como_menor(h: Historia, centavos: i64) -> i64 {
+    let ja_foi_maior = false
+    for p in h.pontos {
+        if p.centavos < centavos { return 0 }
+        if p.centavos > centavos { ja_foi_maior = true }
+    }
+    let dias = (h.visto - h.desde) / NS_POR_DIA
+    if ja_foi_maior && dias >= DIAS_PARA_CONTAR { dias } else { 0 }
+}
+
+priv fn periodo(dias: i64) -> str needs { Lingua } { if dias < 60 { dizer(.TantosDias(dias)) } else { dizer(.TantosMeses(dias / 30)) } }
+
+pub fn frase_do_menor(h: Historia, o: NaLoja) -> str needs { Lingua } {
+    let dias = dias_como_menor(h, o.centavos)
+    if o.gratis || dias == 0 { "" } else { dizer(.MenorEm(periodo(dias))) }
+}
+
+// O que o histórico diz do preço de agora, ou "". "menos" é quanto a Steam já custou menos nos
+// Estados Unidos, em porcentagem.
+pub fn fala_da_historia(h: Historia, o: NaLoja, moeda: str, menos: i64) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
+    if o.gratis || h.pontos.is_empty() || moeda != h.moeda { return "" }
+    let m = menor_ponto(h)
+    if m.centavos < o.centavos {
+        let (dia, loja) = (dia_de(m.quando)?, m.loja.clone())
+        return if m.centavos == 0 { dizer(.JaFoiDeGraca { dia, loja }) } else { dizer(.JaEsteveA { preco: valor_escrito(m.centavos, h.moeda), dia, loja }) }
+    }
+    let dias = dias_como_menor(h, o.centavos)
+    if dias > 0 && menos > 0 && o.loja is .Steam { return dizer(.MenorEmMas { periodo: periodo(dias), menos }) }
+    frase_do_menor(h, o)
+}
+
+// As dos jogos que saíram da lista. Quem volta a vigiar não recomeça do zero.
+priv fn historias_guardadas(antes: Caderno, lista: Vec<Vigiado>) -> Vec<Historia> {
+    let r: Vec<Historia> = []
+    for h in antes.guardadas { if !esta_na_lista(lista, h.id) { r.push(h.clone()) } }
+    for a in antes.jogos { if a.historia is .Some(h) && !esta_na_lista(lista, h.id) { r.push(h.clone()) } }
+    let sobram: u64 = if r.len() > MAIS_GUARDADAS { r.len() - MAIS_GUARDADAS } else { 0 }
+    [r[i].clone() for i in sobram..r.len()]
+}
+
+priv fn historia_guardada(c: Caderno, id: u32) -> Option<Historia> {
+    for h in c.guardadas { if h.id == id { return .Some(h.clone()) } }
+    .None
+}
+
+priv fn esta_na_lista(lista: Vec<Vigiado>, id: u32) -> bool {
+    for j in lista { if j.id == id { return true } }
+    false
+}

@@ -1,0 +1,99 @@
+// O histórico de preços na moeda da pessoa, anotado a cada rodada.
+namespace radar
+
+fn no_dia(n: i64) -> i64 { n * NS_POR_DIA }
+
+fn custa(centavos: i64, loja: Loja) -> NaLoja { NaLoja { loja, centavos, moeda: "BRL", preco: "R$$ 1", cheio: "", desconto: 0, fim: 0, gratis: centavos == 0 } }
+
+fn anotado_em(v: Vec<(i64, i64)>) -> Historia {
+    let h: Option<Historia> = .None
+    for (dia, centavos) in v { h = anotar_preco(h, 10, custa(centavos, .Steam), "BRL", false, no_dia(dia)) }
+    h ?? Historia { id: 0, moeda: "", desde: 0, visto: 0, pontos: [] }
+}
+
+fn diz(h: Historia, centavos: i64) -> str needs { Lingua } fails { std.sys.IoError } {
+    provide { RelogioEm(NOITE_30, -3) } { fala_da_historia(h, custa(centavos, .Steam), "BRL", 0)? }
+}
+
+test "historia: anota so quando o preco muda" {
+    let h = anotado_em([(0, 5000), (1, 5000), (2, 3000), (3, 3000), (9, 5000)])
+    assert [p.centavos for p in h.pontos] == [5000i64, 3000i64, 5000i64].to_vec()
+    assert h.desde == 0 && h.visto == no_dia(9) && h.pontos[1].quando == no_dia(2)
+}
+
+test "historia: diz ha quanto tempo o preco e o menor" {
+    provide { LinguaPortuguesa } {
+        assert diz(anotado_em([(0, 5000), (12, 3000)]), 3000)? == "É o menor preço em 12 dias."
+        assert diz(anotado_em([(0, 5000), (10, 5000), (20, 5000), (30, 5000), (40, 5000), (50, 5000), (60, 5000), (70, 5000), (82, 5000), (95, 3000)]), 3000)? == "É o menor preço em 3 meses."
+        // Poucos dias, ou um preço que nunca mudou, não provam nada.
+        assert diz(anotado_em([(0, 5000), (6, 3000)]), 3000)? == ""
+        assert diz(anotado_em([(0, 3000), (12, 3000)]), 3000)? == ""
+    }
+}
+
+test "historia: lembra o dia em que ja foi mais barato" {
+    provide { LinguaPortuguesa } {
+        assert diz(anotado_em([(20_820, 1849), (20_825, 5000)]), 5000)? == "Já esteve a R$ 18,49 na Steam, em 01/01."
+        assert diz(anotado_em([(20_820, 0), (20_825, 5000)]), 5000)? == "Já esteve de graça na Steam, em 01/01."
+        assert diz(anotado_em([(20_820, 1849)]), 0)? == ""
+    }
+}
+
+test "historia: junta com o recorde dos Estados Unidos" {
+    provide { LinguaPortuguesa, RelogioEm(NOITE_30, -3) } {
+        let h = anotado_em([(0, 5000), (12, 3000)])
+        assert fala_da_historia(h, custa(3000, .Steam), "BRL", 60)? == "Menor preço em 12 dias, mas nos EUA já foi 60% menor."
+        assert fala_da_historia(h, custa(3000, .Epic), "BRL", 60)? == "É o menor preço em 12 dias."
+    }
+}
+
+test "historia: outra moeda recomeca, e muito tempo parado reinicia a contagem" {
+    let h = anotado_em([(0, 5000), (1, 3000)])
+    let .Some(d) = anotar_preco(.Some(h.clone()), 10, custa(900, .Steam), "USD", false, no_dia(2)) else { assert false; return }
+    assert d.moeda == "USD" && d.pontos.len() == 1 && d.desde == no_dia(2)
+    let .Some(v) = anotar_preco(.Some(h.clone()), 10, custa(3000, .Steam), "BRL", false, no_dia(60)) else { assert false; return }
+    assert v.desde == no_dia(60) && v.pontos.len() == 2
+    assert anotar_preco(.None, 10, custa(900, .Steam), "", false, 0).is_none()
+}
+
+test "historia: a Epic sem resposta nao vira aumento" {
+    let h = anotar_preco(.None, 10, custa(1800, .Epic), "BRL", false, 0)
+    let .Some(d) = anotar_preco(h, 10, custa(2000, .Steam), "BRL", true, no_dia(1)) else { assert false; return }
+    assert d.pontos.len() == 1 && d.visto == 0
+}
+
+test "historia: o arquivo nao cresce sem fim e guarda o menor preco" {
+    let v: Vec<(i64, i64)> = [(i, if i == 0 { 100i64 } else { 5000 + i }) for i in 0i64..500]
+    let h = anotado_em(v)
+    assert h.pontos.len() == MAIS_PONTOS && h.pontos[0].centavos == 100
+}
+
+test "historia: a rodada anota, e parar de vigiar por engano nao apaga" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()) } {
+        vigiar(PASTA, 1145360, "Hades")?
+        let _ = olhou([HADES])?
+        let .Some(h) = carregar_caderno(PASTA).jogos[0].historia else { assert false; return }
+        assert h.moeda == "BRL" && h.pontos[0].centavos == 1849 && h.pontos[0].loja == "Steam"
+        vigiar(PASTA, 1, "A")?
+        parar_de_vigiar(PASTA, 1145360)?
+        let _ = olhou([a_venda(1, "A", 0)])?
+        assert carregar_caderno(PASTA).guardadas.len() == 1
+        vigiar(PASTA, 1145360, "Hades")?
+        let _ = olhou([a_venda(1, "A", 0), HADES.replace("1849", "2849").replace("18,49", "28,49")])?
+        let c = carregar_caderno(PASTA)
+        assert c.guardadas.is_empty()
+        for a in c.jogos { if a.preco.id == 1145360 && a.historia is .Some(x) { assert x.pontos.len() == 2 } }
+    }
+}
+
+test "historia: o aviso conta que e o menor preco" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()) } {
+        vigiar(PASTA, 1145360, "Hades")?
+        let _ = olhou([HADES.replace("1849", "7399").replace("18,49", "73,99").replace("\"discount_pct\":75", "\"discount_pct\":0")])?
+        let c = carregar_caderno(PASTA)
+        if c.jogos[0].historia is .Some(h) { let x = h.clone(); x.desde = x.desde - no_dia(12); c.jogos[0].historia = .Some(x) }
+        salvar_caderno(PASTA, c)?
+        let .Some(a) = olhou([HADES])? else { assert false; return }
+        assert a.texto == "Hades está com 75% de desconto na Steam: R$ 18,49. É o menor preço em 12 dias."
+    }
+}

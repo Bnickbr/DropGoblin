@@ -74,8 +74,6 @@ test "ingles: relatorio inteiro, sem sobra de portugues" {
 test "lojas: consultadas no pais da pessoa" {
     assert url_epic("DE").contains("locale=en-US&country=DE&allowCountries=DE")
     assert url_busca_steam("DE").contains("&cc=DE&")
-    assert opcoes_gog("DE") == "?countryCode=DE&locale=en-US&currencyCode=EUR"
-    assert opcoes_gog("MX").ends_with("=USD") && opcoes_gog("BR").ends_with("=BRL")
     provide { LinguaInglesa, http.Client.Stub(.empty()) } {
         http.ClientStubCtrl.on_get("/freeGamesPromotions", 200, GRAVADA)
         assert consultar_epic(as_22h()?)?.agora[0].link == "https://store.epicgames.com/en-US/p/another-crabs-treasure-643c46"

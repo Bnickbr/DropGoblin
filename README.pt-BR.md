@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-6FDB4C?labelColor=3A2A1E" alt="Windows: 10 | 11">
-  <img src="https://img.shields.io/badge/Versão-0.19.0-6FDB4C?labelColor=3A2A1E" alt="Versão: 0.19.0">
+  <img src="https://img.shields.io/badge/Versão-0.20.0-6FDB4C?labelColor=3A2A1E" alt="Versão: 0.20.0">
   <img src="https://img.shields.io/badge/Licença-MIT-6FDB4C?labelColor=3A2A1E" alt="Licença: MIT">
   <img src="https://img.shields.io/badge/Idiomas-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Idiomas: EN | ES | FR | IT | PT">
 </p>
@@ -91,7 +91,8 @@ Na aba **Promoções**, o goblin pega uma lupa e compara o preço dos jogos que 
 - **Quando a Epic diz "não achei",** o jogo pode não estar lá ou ter outro nome. Clique no botão dela para procurar, copie o link da página do jogo, clique no jogo aqui e escolha **Colar o link do jogo na Epic**. O programa só lê o que você copiou nesse momento.
 - **Na GOG, o botão só abre a loja,** sem preço. As regras dela proíbem a consulta por programas.
 - **O preço** é o do país configurado no Windows. O programa olha junto com a ronda diária. Uma promoção que comece e acabe entre duas rondas passa sem aviso.
-- **O menor preço já visto** vem do [CheapShark](https://www.cheapshark.com) e considera várias lojas de PC nos Estados Unidos. Aparece quando você clica no jogo. O programa mostra quanto ele foi menor que o preço de hoje lá. No Brasil, a diferença pode ser outra.
+- **Histórico de preços em reais:** desde o dia em que você põe um jogo na lista, o programa anota o menor preço dele entre a Steam e a Epic. Quando você clica no jogo, ele pode dizer "É o menor preço em 3 meses" ou "Já esteve a R$ 18,49 na Steam, em 12/01". Para dizer que um preço é o menor, ele precisa de pelo menos 7 dias e de uma mudança de preço. O histórico fica no seu PC e só conhece os dias em que o programa olhou.
+- **Enquanto não há histórico,** o menor preço já visto vem do [CheapShark](https://www.cheapshark.com) e considera várias lojas de PC nos Estados Unidos. Aparece quando você clica no jogo. O programa mostra quanto ele foi menor que o preço de hoje lá. No Brasil, a diferença pode ser outra.
 - **O botão da Steam** abre a oferta pelo endereço do CheapShark quando há desconto. É a condição deles para fornecer os dados.
 - **Cabem 50 jogos.** Eles são escolhidos na Steam, então um jogo que só a Epic vende ainda não entra na lista.
 
@@ -125,11 +126,12 @@ O programa não usa suas contas. Os dados ficam em `%LOCALAPPDATA%\DropGoblin`, 
 
 ## O que ele mostra
 
-O programa só avisa o que confirmou na própria loja. Na Epic, na GOG e na Steam, vale o país configurado no Windows.
+O programa só avisa o que confirmou na própria loja. A exceção é a GOG: as regras dela proíbem a consulta por programas, então os jogos grátis dela vêm do GamerPower, e a lista diz isso. Na Epic e na Steam, vale o país configurado no Windows.
 
 | Loja | Começa marcada? | Observação |
 |---|---|---|
-| Epic, GOG e Steam | Sim | |
+| Epic e Steam | Sim | |
+| GOG | Sim | Divulgado pelo GamerPower e não confirmado na loja. O botão abre a página do GamerPower, que leva à GOG |
 | Ubisoft | Sim | Dá jogos poucas vezes por ano. Teste, demonstração e jogo que é sempre grátis não entram |
 | itch.io | Não | São muitos jogos pequenos, quase todo dia. Só entra jogo pago com 100% de desconto, que fica na sua conta |
 | Prime Gaming (Luna) | Sim | Só lembrete e lista do mês, como explicado abaixo. Sem assinatura Prime, desmarque |
@@ -140,7 +142,7 @@ O programa só avisa o que confirmou na própria loja. Na Epic, na GOG e na Stea
 
 **O que é "não confirmado":** o GamerPower divulgou a oferta, mas o programa não conseguiu confirmar na loja. Não aparece na janela: fica em `%LOCALAPPDATA%\DropGoblin\last-check.txt`, junto com o que vem em breve. Pode ser uma chave distribuída por outro site, um item sempre gratuito ou uma promoção que a loja não lista.
 
-**Na GOG, resgatar autoriza e-mails de marketing.** Está escrito no botão da loja, e a janela lembra você disso quando você abre a página.
+**Na GOG, resgatar autoriza e-mails de marketing.** Estava escrito no botão da loja em 30/12/2026, e a janela lembra você disso quando você abre a página.
 
 **DLC precisa do jogo.** O programa ainda não verifica se você tem o jogo principal.
 
@@ -262,7 +264,7 @@ O programa também depende do trabalho destas pessoas e empresas, que não parti
 | [GamerPower](https://www.gamerpower.com) | As notícias de jogos grátis |
 | [CheapShark](https://www.cheapshark.com) | O menor preço já visto |
 | [Adrenaline](https://www.adrenaline.com.br) | A lista mensal de jogos da Luna |
-| Epic, GOG, Steam, Ubisoft e itch.io | A confirmação das ofertas e os preços |
+| Epic, Steam, Ubisoft e itch.io | A confirmação das ofertas e os preços |
 | [Blood](https://github.com/anomalyco/blood) | A linguagem do programa |
 | [Inno Setup](https://jrsoftware.org/isinfo.php) | O instalador |
 | [Impeccable](https://github.com/pbakaus/impeccable) | O guia usado na revisão do visual |

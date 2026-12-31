@@ -449,7 +449,7 @@ try {
     Remove-Item $lista, $precos -ErrorAction SilentlyContinue
 
     if ($Fotos) {
-        function Jogo($Titulo, $Loja, $Quando, $Horas, $Tipo = 'Jogo') { @{ titulo = $Titulo; loja = $Loja; tipo = $Tipo; quando = $Quando; link = 'ftp://exemplo'; vence = $(if ($Horas) { [long]($agora + $Horas * $hora) } else { 0 }) } }
+        function Jogo($Titulo, $Loja, $Quando, $Horas, $Tipo = 'Jogo') { @{ titulo = $Titulo; loja = $Loja; tipo = $Tipo; quando = $Quando; link = $(if ($Loja -eq 'GOG') { 'https://www.gamerpower.com/exemplo' } else { 'ftp://exemplo' }); vence = $(if ($Horas) { [long]($agora + $Horas * $hora) } else { 0 }) } }
         $vistos = (Jogo 'Avisado' 'Epic' @{ Avisado = @{ '0' = '2026-12-05' } } 0), (Jogo '' 'Luna' @{ ListaAvisada = @{ '0' = '2026-11-09' } } 0 $null), (Jogo 'Outro (DLC)' 'Steam' @{ Avisado = @{ '0' = '2025-01-31' } } 0)
         $ate = { param($h) Jogo "Em $h h" 'Epic' 'Ate' $h }
         $lembrete = Jogo '' 'Luna' 'Lembrete' 99 $null
@@ -491,7 +491,7 @@ try {
         }
         Remove-Item $guardado -ErrorAction SilentlyContinue
         # As mesmas fotos na aba das promoções, aberta pelo link da notificação.
-        function Preco($Id, $Nome, $Alvo, $Desconto, $Atual, $Cheio, $Horas, $Menor, $Hoje, $Situacao = 'AVenda', $Epic, $EpicCheio, $Ate = 0) {
+        function Preco($Id, $Nome, $Alvo, $Desconto, $Atual, $Cheio, $Horas, $Menor, $Hoje, $Situacao = 'AVenda', $Epic, $EpicCheio, $Ate = 0, $Antes = 0) {
             $recorde = $null
             if ($Hoje) { $recorde = @{ jogo = '1'; menor = $Menor; hoje = $Hoje; negocio = 'x' } }
             $cent = { param($s) [long]($s -replace '\D') }
@@ -501,13 +501,16 @@ try {
                 $e.desconto = [long][Math]::Round(100 - 100 * $Epic / $EpicCheio)
                 if ($e.desconto) { $e.fim = [long]($agora + 170 * $hora) }
             }
+            # Um preço mais alto há 95 dias, e o de agora desde anteontem.
+            $historia = $null
+            if ($Antes) { $historia = @{ id = $Id; moeda = 'BRL'; desde = [long]($agora - 95 * 24 * $hora); visto = [long]$agora; pontos = @(@{ quando = [long]($agora - 95 * 24 * $hora); centavos = $Antes; loja = 'Epic' }, @{ quando = [long]($agora - 48 * $hora); centavos = (& $cent $Atual); loja = 'Steam' }) } }
             @{ vigia = @{ id = $Id; nome = $Nome; alvo = $Alvo; ate = $Ate; moeda = 'BRL' }
-               nota = @{ avisado = 0; recorde = $recorde; epic = $e
+               nota = @{ avisado = 0; recorde = $recorde; epic = $e; historia = $historia
                    preco = @{ id = $Id; nome = $Nome; situacao = $Situacao; atual = $Atual; cheio = $Cheio; desconto = $Desconto; fim = $(if ($Horas) { [long]($agora + $Horas * $hora) } else { 0 }); dlc = $false; centavos = (& $cent $Atual); centavos_cheio = (& $cent $Cheio) } } }
         }
         $bom = Preco 10 'Hades' 50 75 'R$ 18,49' 'R$ 73,99' 90 624 624 'AVenda' 1339 7399
         $promocoes = [ordered]@{
-            'deals'       = @($bom, (Preco 11 'The Witcher 3: Wild Hunt - Complete Edition' 80 80 'R$ 25,99' 'R$ 129,99' 90 999 1999 'AVenda' 2599 12999), (Preco 12 'Hollow Knight' 75 50 'R$ 23,49' 'R$ 46,99' 90 299 749 'AVenda' 2820 4699), (Preco 13 'Hades II' 50 0 'R$ 88,99' 'R$ 88,99' 0 1799 2999 -Ate 5000))
+            'deals'       = @($bom, (Preco 11 'The Witcher 3: Wild Hunt - Complete Edition' 80 80 'R$ 25,99' 'R$ 129,99' 90 999 1999 'AVenda' 2599 12999 -Antes 12999), (Preco 12 'Hollow Knight' 75 50 'R$ 23,49' 'R$ 46,99' 90 299 749 'AVenda' 2820 4699), (Preco 13 'Hades II' 50 0 'R$ 88,99' 'R$ 88,99' 0 1799 2999 -Ate 5000))
             'deals-rola'  = @($bom, (Preco 14 'Agora gratis' 50 0 '' '' 0 0 0 'Gratis'), (Preco 15 'Fora' 50 0 '' '' 0 0 0 'Sumiu' 'x'), (Preco 16 'Sem preco' 50 0 '' '' 0 0 0 'SemPreco'), (Preco 17 'Outro' 50 0 'R$ 1.088,99' 'R$ 1.088,99' 0 0 0 'AVenda' 108899 108899))
             'deals-espera' = @((Preco 12 'Hollow Knight' 75 50 'R$ 23,49' 'R$ 46,99' 90 299 749 'AVenda' 2820 4699), (Preco 13 'Hades II' 50 0 'R$ 88,99' 'R$ 88,99' 0 1799 2999))
             'deals-vazia' = @()
@@ -518,7 +521,7 @@ try {
             foreach ($c in $promocoes.Keys) {
                 Gravar @() $agora $vistos
                 [IO.File]::WriteAllText($lista, (ConvertTo-Json @{ jogos = @($promocoes[$c] | ForEach-Object { $_.vigia }) } -Depth 6 -Compress))
-                [IO.File]::WriteAllText($precos, (ConvertTo-Json @{ ultima = $agora; falhou = $c -eq 'deals-falha'; jogos = @($promocoes[$c] | ForEach-Object { $_.nota }) } -Depth 6 -Compress))
+                [IO.File]::WriteAllText($precos, (ConvertTo-Json @{ ultima = $agora; falhou = $c -eq 'deals-falha'; jogos = @($promocoes[$c] | ForEach-Object { $_.nota }) } -Depth 8 -Compress))
                 $p = Abrir 'dropgoblin:deals'
                 if (Esperar { [J]::Visivel -and [J]::Situacao } 10) { [J]::Foto("$album\$lingua-$c.png"); $n++ }
                 if ($c -eq 'deals') { [J]::Apertar(501); [void](Esperar { [J]::Linhas(620, 7) -eq 7 } 3); Start-Sleep -Milliseconds 300; [J]::Foto("$album\$lingua-desconto.png"); [J]::TeclaEm(620, 0x1B); [void](Esperar { [J]::Linhas(500, 4) -eq 4 } 3) }
