@@ -40,27 +40,38 @@ jobs:
           path: |
             instalador/saida/
             testes/fotos/
-  # O outro instalador, em um Fedora: instala, abre e desinstala.
-  fedora:
+  # Instala, abre, faz uma ronda e desinstala em outros sistemas.
+  outros:
     needs: linux
     runs-on: ubuntu-latest
-    container: fedora:latest
+    container: ${{ matrix.sistema }}
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        sistema: ["fedora:latest", "ubuntu:24.04", "ubuntu:26.04", "debian:12"]
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: linux
-      - run: |
-          dnf install -yq ./instalador/saida/DropGoblin-Linux.rpm xorg-x11-server-Xvfb dbus-daemon procps-ng
+      - name: Instala, usa e desinstala
+        run: |
+          if command -v dnf; then
+            dnf install -yq ./instalador/saida/DropGoblin-Linux.rpm xorg-x11-server-Xvfb dbus-daemon procps-ng
+          else
+            apt-get update -q
+            apt-get install -yq ./instalador/saida/DropGoblin-Linux.deb
+            apt-get install -yq xvfb xauth dbus procps
+          fi
           ! ldd /usr/lib/dropgoblin/DropGoblin | grep "not found"
           cat > /tmp/usar.sh <<'FIM'
           dropgoblin --minimized & p=$!
           sleep 4; kill -0 $p || exit 1
-          dropgoblin --check && echo "ronda: 0" || echo "ronda: $?"
-          ls -l ~/.local/share/DropGoblin; head -c 600 ~/.local/share/DropGoblin/state.json
-          grep -q title ~/.local/share/DropGoblin/state.json || exit 1
-          dropgoblin --exit; wait $p; echo "fechou: $?"
+          # Sai com 1 quando não há quem mostre a notificação, como aqui.
+          dropgoblin --check || true
+          grep -q titulo ~/.local/share/DropGoblin/state.json || exit 1
+          dropgoblin --exit; wait $p; echo "abriu, fez a ronda e fechou"
           FIM
           xvfb-run -a dbus-run-session -- bash -e /tmp/usar.sh
-          dnf remove -yq dropgoblin
+          if command -v dnf; then dnf remove -yq dropgoblin; else apt-get remove -yq dropgoblin; fi
           test ! -e /usr/lib/dropgoblin

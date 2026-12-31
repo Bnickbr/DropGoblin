@@ -892,3 +892,13 @@ Feito em 31/12/2026, na versão 0.29.4.
 **Teste dos gestos.** `testar.ps1` esperava 8 segundos por quatro caras do goblin, mas os gestos são sorteados, e em uma simulação isso falhava à toa em até 15% das vezes. Agora espera até 25.
 
 **Não coberto:** nenhum falante nativo leu o espanhol, o italiano e o francês.
+
+## Versão para Linux: resultado (0.30.0, 31/12/2026)
+
+- **O que é igual:** a lógica, os textos e os desenhos em Blood são os mesmos do Windows. Só mudou a ponte em C: `aplicativo/linux/ponte.c` (GTK 3 e D-Bus) e `aplicativo/linux/desenho.c` (Cairo e Pango no lugar da GDI+).
+- **Instalação por dois cliques:** `.deb` e `.rpm`. O sistema instala sozinho o que faltar. Fontes, vistas em 31/12/2026: [Ubuntu](https://ubuntuhandbook.org/index.php/tag/deb), [Ubuntu e Mint](https://itsfoss.com/install-deb-files-ubuntu/), [Fedora](https://docs.bleachbit.org/doc/install-on-linux.html). O clique duplo em si não foi testado.
+- **Letras:** Selawik no lugar da Segoe UI e TeX Gyre Pagella no da Palatino, com as mesmas larguras. Entram no pacote na hora de gerar.
+- **Início automático:** vem ligado, em `/etc/xdg/autostart`. Desmarcar na janela grava a escolha só para aquela pessoa.
+- **Menu do ícone:** no KDE, o do goblin. Nos outros, os mesmos itens com a aparência do sistema, porque eles não deixam o programa desenhar.
+- **Como foi testado:** no GitHub, com Ubuntu 22.04 e a área de trabalho Xfce, por painel, teclado, mouse e leitor de telas. Em Fedora, Ubuntu 24.04 e 26.04 e Debian 12: instalar, abrir, fazer uma ronda e desinstalar.
+- **Não provado:** uso por uma pessoa, clique duplo no instalador, GNOME e KDE de verdade, Wayland, sons.
