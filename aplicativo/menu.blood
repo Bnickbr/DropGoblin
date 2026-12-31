@@ -1,0 +1,66 @@
+// O desenho do menu do ícone: uma tabuleta de madeira com um pergaminho pregado nela. O que
+// está escrito e onde fica cada linha vem de radar/menu.blood.
+namespace aplicativo
+
+const MADEIRA: u32 = 0xFF3C2718
+const FIGURA_DO_BAU: i32 = 102
+
+fn desenhar_menu(mut d: Desenho, linhas: Vec<radar.LinhaDoMenu>, rosto: i32, ronda: str, comum: u64, aceso: u64) needs { Gdi, Dentro } {
+    let p = abrir_papel(comum, d.dpi)
+    let topo = radar.TOPO_DO_MENU
+    let fim = radar.altura_do_menu()
+    placa(p, em(-10, -10, radar.LARGURA_DO_MENU + 20, fim + 20), 1, 0xFF6B4A2C, MADEIRA, 0, 0)
+    placa(p, em(3, topo.a - 5, radar.LARGURA_DO_MENU - 6, fim - topo.a + 2), 9, 0xFFF3E2B8, 0xFFDFC48C, COBRE, 14)
+    // As mãos do goblin ficam por cima da beirada do pergaminho.
+    por_figura(mut d, p, rosto, em(4, 1, 82, 65))
+    let _ = texto(p, "DropGoblin", em(90, 8, radar.LARGURA_DO_MENU - 96, 26), .Titulo, 180, 0xFFFFD98A, ESQUERDA, false)
+    let _ = texto(p, ronda, em(90, 34, radar.LARGURA_DO_MENU - 96, 20), .Comum, 120, CREME, ESQUERDA, false)
+    let sair = radar.faixa_do_menu(radar.LINHAS_DO_MENU - 1)
+    risco(p, [18, sair.y + 5, radar.LARGURA_DO_MENU - 18, sair.y + 5], 0x907A4A12, 11)
+    for i in 0..linhas.len() { linha_do_menu(mut d, p, linhas[i], radar.botao_do_menu(i)) }
+    let _ = Gdi.fechar_tela(p.g)
+
+    let _ = Dentro.copiar(aceso, 0, 0, px(p, radar.LARGURA_DO_MENU), px(p, fim), comum, 0, 0, COPIA_SIMPLES)
+    let q = abrir_papel(aceso, d.dpi)
+    for i in 0..linhas.len() {
+        let l = radar.botao_do_menu(i)
+        placa(q, em(l.x + 1, l.y + 1, l.l - 2, l.a - 2), 9, 0xFFFFEBA6, 0xFFFFB93C, TINTA, 18)
+        linha_do_menu(mut d, q, linhas[i], l)
+    }
+    let _ = Gdi.fechar_tela(q.g)
+}
+
+fn linha_do_menu(mut d: Desenho, p: Papel, x: radar.LinhaDoMenu, l: radar.Lugar) needs { Gdi, Dentro } {
+    let cor: u32 = if x.parada { 0xFF8A6B45 } else { TINTA }
+    let cx = l.x + 22
+    let cy = l.y + l.a / 2
+    match x.acao {
+        .Abrir => por_figura(mut d, p, FIGURA_DO_BAU, em(cx - 13, cy - 13, 26, 26)),
+        .Farejar => lupa(p, cx, cy, cor),
+        .Ajustes => regua(p, cx, cy, cor),
+        .Sair => porta(p, cx, cy, cor),
+    }
+    let _ = texto(p, x.nome, em(l.x + 44, l.y, l.l - 50, l.a - 1), .Forte, 150, cor, ESQUERDA, false)
+}
+
+fn lupa(p: Papel, x: i32, y: i32, cor: u32) needs { Gdi } {
+    risco(p, [x + 3, y + 3, x + 9, y + 9], cor, 34)
+    placa(p, em(x - 9, y - 9, 14, 14), 7, 0xFFFFF8E6, 0xFFBFE3E0, cor, 20)
+}
+
+// Três riscos com botões que correm: os ajustes.
+fn regua(p: Papel, x: i32, y: i32, cor: u32) needs { Gdi } {
+    let alto = y - 7
+    for onde in [4i32, -4, 2] {
+        risco(p, [x - 9, alto, x + 9, alto], cor, 16)
+        placa(p, em(x + onde - 3, alto - 3, 6, 6), 3, 0xFFFFD25A, 0xFFE8A020, cor, 13)
+        alto = alto + 7
+    }
+}
+
+// Uma porta aberta e a seta de quem sai.
+fn porta(p: Papel, x: i32, y: i32, cor: u32) needs { Gdi } {
+    risco(p, [x + 1, y - 9, x - 8, y - 9, x - 8, y + 9, x + 1, y + 9], cor, 18)
+    risco(p, [x - 3, y, x + 9, y], cor, 18)
+    risco(p, [x + 5, y - 4, x + 9, y, x + 5, y + 4], cor, 18)
+}

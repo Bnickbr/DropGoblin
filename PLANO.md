@@ -741,3 +741,14 @@ Feito em 31/12/2026, na versão 0.20.0.
 - **Parar de vigiar** não apaga o histórico. Quem volta a vigiar o jogo continua de onde parou.
 - **A Epic sem resposta** não vira um aumento falso.
 - **Não testado:** semanas de uso de verdade. Os testes e as fotos usam datas inventadas.
+
+## Menu do ícone no estilo do goblin: resultado
+
+Feito em 31/12/2026, na versão 0.21.0.
+
+- **O que mudou:** o menu do botão direito deixou de ser branco. É uma tabuleta de madeira com um pergaminho, o goblin espiando por cima e a hora da última ronda.
+- **Como funciona:** o menu continua sendo do Windows, que cuida das setas, do Enter, do Esc, de fechar ao clicar fora e de não sair da tela. Só o desenho é nosso, feito em Blood (`aplicativo/menu.blood`). O que há nele e as medidas estão em `radar/menu.blood`.
+- **Enquanto o goblin fareja,** "Farejar agora" vira "Farejando..." e fica apagado.
+- **Alto contraste:** volta o menu comum do Windows. O caminho existe, mas não foi testado.
+- **Testado:** os cinco idiomas, 100% e 150% de escala, setas, Enter, Esc, primeira letra e os nomes que o leitor de telas recebe.
+- **Não testado:** dois monitores com escalas diferentes, Windows 10 e um leitor de telas de verdade.

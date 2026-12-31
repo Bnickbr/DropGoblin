@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-6FDB4C?labelColor=3A2A1E" alt="Windows: 10 | 11">
-  <img src="https://img.shields.io/badge/Version-0.20.0-6FDB4C?labelColor=3A2A1E" alt="Version: 0.20.0">
+  <img src="https://img.shields.io/badge/Version-0.21.0-6FDB4C?labelColor=3A2A1E" alt="Version: 0.21.0">
   <img src="https://img.shields.io/badge/License-MIT-6FDB4C?labelColor=3A2A1E" alt="License: MIT">
   <img src="https://img.shields.io/badge/Languages-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Languages: EN | ES | FR | IT | PT">
 </p>
@@ -57,6 +57,7 @@ It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new
 | Choose the stores | Click **Settings** and tick only the ones you use. It is also in the icon's right-click menu |
 | Choose the time of the daily hunt | Click **Settings**, then **Daily hunt**. Scroll the numbers, drag them or type |
 | Put the window away | Close it with the X. The app stays next to the clock |
+| Open the goblin's menu | Right-click the icon. It has **Open**, **Sniff now**, **Settings** and **Exit**, and shows when the last hunt was |
 | Quit | Right-click the icon, then **Exit** |
 | Turn automatic start on or off | Use **Start with Windows** in the window |
 | Change the language | Run the installer again and pick another one. Your list and history stay |

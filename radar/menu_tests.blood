@@ -1,0 +1,26 @@
+// O menu do ícone perto do relógio.
+namespace radar
+
+test "menu: as linhas se encostam, e cada botão fica dentro da sua" {
+    let acaba = fundo_de(TOPO_DO_MENU)
+    for i in 0..LINHAS_DO_MENU {
+        let faixa = faixa_do_menu(i)
+        let botao = botao_do_menu(i)
+        assert faixa.y == acaba && faixa.x == 0 && faixa.l == LARGURA_DO_MENU
+        assert botao.y >= faixa.y && fundo_de(botao) <= fundo_de(faixa)
+        assert botao.x > 0 && botao.x + botao.l < LARGURA_DO_MENU
+        acaba = fundo_de(faixa)
+    }
+    assert acaba == altura_do_menu()
+}
+
+test "menu: enquanto o goblin fareja, não dá para pedir de novo" {
+    provide { LinguaPortuguesa } {
+        let livre = linhas_do_menu(false)
+        assert [x.nome.clone() for x in livre] == ["Abrir", "Farejar agora", "Ajustes", "Sair"]
+        assert !livre[1].parada
+        let ocupado = linhas_do_menu(true)
+        assert ocupado[1].nome == "Farejando..." && ocupado[1].parada
+        assert !ocupado[0].parada && !ocupado[2].parada && !ocupado[3].parada
+    }
+}

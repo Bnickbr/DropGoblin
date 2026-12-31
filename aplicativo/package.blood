@@ -1,12 +1,12 @@
 Package {
     name: "aplicativo"
-    version: "0.20.0"
+    version: "0.21.0"
     entry: "aplicativo.main"
     ffi: Ffi {
         symbols: ["resgate_*", "GdiplusStartup", "Gdip*", "FindResourceW", "LoadResource", "LockResource", "SizeofResource", "SHCreateMemStream", "IUnknown_AtomicRelease", "BitBlt"]
         windows: Link {
             c_sources: ["ponte.c"]
-            libs: ["user32", "shell32", "gdi32", "comctl32", "advapi32", "runtimeobject", "ole32", "gdiplus", "shlwapi", "dwmapi", "winmm"]
+            libs: ["user32", "shell32", "gdi32", "comctl32", "advapi32", "runtimeobject", "ole32", "gdiplus", "shlwapi", "dwmapi", "shcore", "winmm"]
             // Programa sem terminal.
             ld_flags: ["-Wl,/SUBSYSTEM:WINDOWS"]
         }

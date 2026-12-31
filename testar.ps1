@@ -6,7 +6,7 @@
 # registro do Windows como estava.
 param([switch]$Fotos, [switch]$Completo)
 if ($Completo) { $Fotos = $true }
-$linguas = if ($Completo) { 'pt', 'en', 'es', 'it', 'fr' } else { , 'pt' }
+$linguas = @(if ($Completo) { 'pt', 'en', 'es', 'it', 'fr' } else { 'pt' })
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $relogio = [Diagnostics.Stopwatch]::StartNew()
@@ -36,7 +36,7 @@ Conferir 'compilação' $true
 
 $exe = "$PSScriptRoot\aplicativo\DropGoblin.exe"
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-Add-Type -ReferencedAssemblies System.Drawing @'
+Add-Type -ReferencedAssemblies System.Drawing, Accessibility @'
 using System; using System.Drawing; using System.Runtime.InteropServices; using System.Text;
 public static class J {
     [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr FindWindowW(string c, IntPtr t);
@@ -95,6 +95,28 @@ public static class J {
         PostMessageW(c, 0x201, (IntPtr)1, (IntPtr)((r.b - r.t) / 2 << 16 | (r.r - r.l) / 2));
         for (int i = 1; i <= 4; i++) PostMessageW(H, 0x200, (IntPtr)1, (IntPtr)(y + pontos * d / 96 * i / 4 << 16 | x));
         PostMessageW(H, 0x202, IntPtr.Zero, (IntPtr)(y + pontos * d / 96 << 16 | x));
+    }
+    // O menu do ícone: abre como um clique com o botão direito, onde o mouse estiver.
+    public static void AbrirMenu() { PostMessageW(H, 0x8001, IntPtr.Zero, (IntPtr)0x205); }
+    public static IntPtr Menu { get {
+        int nosso, p; GetWindowThreadProcessId(H, out nosso);
+        for (IntPtr m = IntPtr.Zero; (m = FindWindowExW(IntPtr.Zero, m, "#32768", IntPtr.Zero)) != IntPtr.Zero; ) { GetWindowThreadProcessId(m, out p); if (p == nosso && IsWindowVisible(m)) return m; }
+        return IntPtr.Zero;
+    } }
+    // O que o leitor de telas recebe.
+    [DllImport("oleacc.dll")] static extern int AccessibleObjectFromWindow(IntPtr h, uint i, ref Guid g, [MarshalAs(UnmanagedType.Interface)] out Accessibility.IAccessible o);
+    public static string NomesDoMenu { get {
+        var g = typeof(Accessibility.IAccessible).GUID; Accessibility.IAccessible o; string s = "";
+        if (AccessibleObjectFromWindow(Menu, 0xFFFFFFFC, ref g, out o) == 0) for (int i = 1; i <= o.accChildCount; i++) s += o.get_accName(i) + "|";
+        return s;
+    } }
+    public static void FotoDoMenu(string arquivo) {
+        R r; GetWindowRect(Menu, out r);
+        using (var b = new Bitmap(r.r - r.l, r.b - r.t)) {
+            // Da tela mesmo, só onde o menu está: o contorno é pintado depois, e o PrintWindow não o vê.
+            using (var g = Graphics.FromImage(b)) g.CopyFromScreen(r.l, r.t, 0, 0, b.Size);
+            b.Save(arquivo);
+        }
     }
     public static int Largura { get { R r; GetWindowRect(H, out r); return r.r - r.l; } }
     public static void MudarEscala(int dpi) { PostMessageW(H, 0x8004, (IntPtr)(dpi << 16 | dpi), IntPtr.Zero); }
@@ -344,6 +366,38 @@ try {
         Set-ItemProperty HKCU:\Software\DropGoblin Language $linguas[0]
     }
     Remove-Item $horario -ErrorAction SilentlyContinue
+
+    # O menu do ícone: os nomes para o leitor de telas, as setas, o Esc e a primeira letra.
+    $menuAberto = { [J]::Menu -ne [IntPtr]::Zero }
+    Gravar @() $agora
+    $p = Abrir '--minimized'
+    [void](Esperar { [J]::Existe } 5)
+    [J]::AbrirMenu(); $abriu = Esperar $menuAberto 3
+    $lidos = if ($abriu) { [J]::NomesDoMenu }
+    [J]::Tecla(0x1B); $fechou = Esperar { -not (& $menuAberto) } 2
+    [J]::AbrirMenu(); [void](Esperar $menuAberto 3)
+    [J]::Tecla(0x28); [J]::Tecla(0x0D); $escolheu = Esperar { [J]::Visivel } 3
+    [J]::AbrirMenu(); [void](Esperar $menuAberto 3)
+    [J]::Tecla(0x53); $saiu = $p.WaitForExit(5000)
+    if ($saiu) { $p = $null } else { Fechar $p; $p = $null }
+    Conferir 'menu do ícone' ($abriu -and $lidos -match 'Abrir.*Farejar agora.*Ajustes.*Sair' -and $fechou -and $escolheu -and $saiu) "- $abriu [$lidos] $fechou $escolheu $saiu"
+    if ($Fotos) {
+        foreach ($lingua in $linguas) {
+            Set-ItemProperty HKCU:\Software\DropGoblin Language $lingua
+            $p = Abrir '--minimized'
+            [void](Esperar { [J]::Existe } 5)
+            [J]::AbrirMenu(); [void](Esperar $menuAberto 3)
+            [J]::Tecla(0x28); [J]::Tecla(0x28); Start-Sleep -Milliseconds 300; [J]::FotoDoMenu("$album\$lingua-menu.png")
+            [J]::Tecla(0x1B); [void](Esperar { -not (& $menuAberto) } 2)
+            if ($lingua -eq $linguas[0]) {
+                [J]::Apertar(105); [J]::AbrirMenu(); [void](Esperar $menuAberto 3)
+                Start-Sleep -Milliseconds 300; [J]::FotoDoMenu("$album\menu-farejando.png")
+                [J]::Tecla(0x1B); [void](Esperar { -not (& $menuAberto) } 2)
+            }
+            Fechar $p; $p = $null
+        }
+        Set-ItemProperty HKCU:\Software\DropGoblin Language $linguas[0]
+    }
 
     # A aba das promoções, com a Steam de verdade: procura, escolhe na plaquinha e muda o desconto.
     $lista = "$dados\watched.json"; $precos = "$dados\prices.json"

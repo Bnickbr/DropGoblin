@@ -39,6 +39,9 @@ extern service Ponte {
     fn visivel() -> i32 = "resgate_visivel"
     fn menu_item(id: i32, @ptr texto: [u16]) = "resgate_menu_item"
     fn menu_abrir(onde: i32) -> i32 = "resgate_menu_abrir"
+    fn menu_escala() -> i32 = "resgate_menu_escala"
+    fn menu_tela(qual: i32, largura: i32, altura: i32) -> u64 = "resgate_menu_tela"
+    fn menu_faixa(id: i32, @ptr texto: [u16], y: i32, altura: i32, parada: i32) = "resgate_menu_faixa"
     fn esperar() -> u64 = "resgate_esperar"
     fn trabalhar(qual: i32) -> i32 = "resgate_trabalhar"
     fn encerrar() = "resgate_encerrar"
@@ -298,16 +301,13 @@ fn ficar_aberto(escondido: bool, aba: radar.Aba, escala: i32, minuto: i32) -> u8
             pintar(mut t)
         }
         if evento == EV_MENU {
-            Ponte.menu_item(1, radar.utf16z(radar.dizer(.Abrir)))
-            Ponte.menu_item(2, radar.utf16z(radar.dizer(.FarejarAgora)))
-            Ponte.menu_item(3, radar.utf16z(radar.dizer(.Ajustes)))
-            Ponte.menu_item(0, radar.utf16z(""))
-            Ponte.menu_item(4, radar.utf16z(radar.dizer(.Sair)))
-            let escolha = Ponte.menu_abrir(0)
-            if escolha == 1 { mostrar(mut t) }
-            if escolha == 2 { verificar(mut t) }
-            if escolha == 3 { ajustar(mut t) }
-            if escolha == 4 { break }
+            match abrir_menu(t) {
+                .None => {},
+                .Some(.Abrir) => mostrar(mut t),
+                .Some(.Farejar) => verificar(mut t),
+                .Some(.Ajustes) => ajustar(mut t),
+                .Some(.Sair) => break,
+            }
         }
         if evento == EV_COMANDO { comando(mut t, baixo) }
         if evento == EV_TECLA { tecla(mut t, alto, baixo.to_u32()) }
@@ -455,6 +455,36 @@ fn mostrar(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock,
     t.sorrindo = false
     t.negocio = false
     if t.quadros.is_empty() { Ponte.rosto(radar.repouso(false)) }
+}
+
+// O menu do ícone. No alto contraste, ou sem o desenhista, ele é o comum do Windows.
+fn abrir_menu(t: Tela) -> Option<radar.AcaoDoMenu> needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock } {
+    let linhas = radar.linhas_do_menu(t.verificando)
+    // As figuras são só deste menu, no tamanho do monitor em que ele abre.
+    let d = Desenho { ligado: t.desenho.ligado, dpi: Ponte.menu_escala(), figuras: [] }
+    if Ponte.alto_contraste() == 0 && ligado(mut d) {
+        let p = Papel { g: 0, dpi: d.dpi }
+        let largura = px(p, radar.LARGURA_DO_MENU)
+        let altura = px(p, radar.altura_do_menu())
+        // Só falha se o Windows não informar o fuso horário.
+        let ronda = try { radar.ronda(t.estado)? } catch { std.sys.IoError { .. } => radar.dizer(.SemRelogio) }
+        let rosto = GOBLIN + if t.agora.is_empty() { radar.CALMO } else { radar.SORRISO }
+        desenhar_menu(mut d, linhas, rosto, ronda, Ponte.menu_tela(0, largura, altura), Ponte.menu_tela(1, largura, altura))
+        guardar_tudo(mut d)
+        Ponte.menu_faixa(0, radar.utf16z("DropGoblin"), 0, px(p, radar.TOPO_DO_MENU.a), 0)
+        for i in 0..linhas.len() {
+            let f = radar.faixa_do_menu(i)
+            let y = px(p, f.y)
+            Ponte.menu_faixa(i.to_i32() + 1, radar.utf16z(linhas[i].nome), y, px(p, f.y + f.a) - y, if linhas[i].parada { 1 } else { 0 })
+        }
+    } else {
+        for i in 0..linhas.len() {
+            if i == linhas.len() - 1 { Ponte.menu_item(0, radar.utf16z("")) }
+            Ponte.menu_item(i.to_i32() + 1, radar.utf16z(linhas[i].nome))
+        }
+    }
+    let n = Ponte.menu_abrir(0)
+    if n > 0 { .Some(linhas[n.to_u64() - 1].acao) } else { .None }
 }
 
 fn feliz(t: Tela) -> bool { t.sorrindo || t.negocio }

@@ -85,11 +85,15 @@ fn novo_desenho(dpi: i32) -> Desenho { Desenho { ligado: false, dpi, figuras: []
 // Falso se o desenhista do Windows ou as figuras não estiverem disponíveis: a janela usa
 // então a aparência comum.
 fn pronto(mut d: Desenho) -> bool needs { Gdi, Dentro } {
+    ligado(mut d) && figura(mut d, FUNDO, radar.LARGURA, radar.ALTURA) != 0
+}
+
+fn ligado(mut d: Desenho) -> bool needs { Gdi } {
     if !d.ligado {
         let ficha: u64 = 0
         d.ligado = Gdi.iniciar(mut ficha, [1u64, 0u64, 0u64], 0) == 0
     }
-    d.ligado && figura(mut d, FUNDO, radar.LARGURA, radar.ALTURA) != 0
+    d.ligado
 }
 
 // As figuras só ficam na memória enquanto a janela está aberta.

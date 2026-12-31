@@ -3,7 +3,7 @@
 [Setup]
 AppId={{6B0B1C59-3C0E-4C57-9C39-0E7E6D5B2F41}
 AppName=DropGoblin
-AppVersion=0.20.0
+AppVersion=0.21.0
 AppPublisher=Bnickbr
 PrivilegesRequired=lowest
 DefaultDirName={localappdata}\Programs\DropGoblin

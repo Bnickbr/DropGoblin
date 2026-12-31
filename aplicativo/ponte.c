@@ -10,6 +10,7 @@
 #include <uiautomation.h>
 #include <commctrl.h>
 #include <dwmapi.h>
+#include <shellscalingapi.h>
 #include <mmsystem.h>
 #include <shellapi.h>
 #include <roapi.h>
@@ -132,6 +133,11 @@ static LRESULT CALLBACK proc_campo(HWND h, UINT m, WPARAM w, LPARAM l, UINT_PTR 
     return r;
 }
 
+static void pintar_faixa(DRAWITEMSTRUCT *d);
+static void medir_faixa(MEASUREITEMSTRUCT *d);
+static void contornar_menu(HWND h);
+static LRESULT letra_do_menu(wchar_t letra);
+
 static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     static int roda;
     PAINTSTRUCT p;
@@ -169,7 +175,12 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     case WM_NOTIFY:
         if (tematica && ((NMHDR *)l)->code == NM_CUSTOMDRAW) return pintar_botao((NMCUSTOMDRAW *)l);
         return 0;
-    case WM_DRAWITEM: pintar_texto((DRAWITEMSTRUCT *)l); return TRUE;
+    case WM_DRAWITEM:
+        if (((DRAWITEMSTRUCT *)l)->CtlType == ODT_MENU) pintar_faixa((DRAWITEMSTRUCT *)l); else pintar_texto((DRAWITEMSTRUCT *)l);
+        return TRUE;
+    case WM_MEASUREITEM: medir_faixa((MEASUREITEMSTRUCT *)l); return TRUE;
+    case WM_MENUCHAR: return letra_do_menu(LOWORD(w));
+    case WM_ENTERIDLE: if (w == MSGF_MENU) contornar_menu((HWND)l); return 0;
     case WM_ERASEBKGND: if (tematica) return 1; break;
     case WM_PRINTCLIENT:
         if (!tematica) break;
@@ -462,9 +473,126 @@ int resgate_icone(const wchar_t *dica) {
     return Shell_NotifyIconW(novo ? NIM_ADD : NIM_MODIFY, &icone);
 }
 
-// Um menu é montado item a item e depois aberto. O item 0 é uma linha separadora. "marca" soma
-// 1, com o sinal de marcado; 2, apagado, que serve de título; e 4, no alto de outra coluna.
+// Um menu é montado item a item e depois aberto. O item 0 é uma linha separadora.
 static HMENU menu;
+
+// O menu continua sendo do Windows, que cuida do teclado e de fechar ao clicar fora. No visual
+// do goblin, cada item só copia a sua faixa do desenho: a comum ou a acesa.
+typedef struct { MSAAMENUINFO leitor; wchar_t texto[64]; int y, altura; } Faixa;
+static Faixa faixas[8];
+static int quantas_faixas, largura_do_menu, dpi_do_menu;
+static HWND janela_do_menu;
+static const COLORREF CONTORNO_DO_MENU = RGB(0x2C, 0x1B, 0x0C);
+static HDC telas_do_menu[2];
+static HBITMAP folhas_do_menu[2];
+
+// A escala do monitor em que o menu vai abrir.
+int resgate_menu_escala(void) {
+    POINT p;
+    UINT x = 96, y;
+    GetCursorPos(&p);
+    GetDpiForMonitor(MonitorFromPoint(p, MONITOR_DEFAULTTONEAREST), MDT_EFFECTIVE_DPI, &x, &y);
+    dpi_do_menu = x;
+    return escala_fixa ? dpi : dpi_do_menu;
+}
+
+// Onde o Blood desenha o menu: 0 é o comum, e 1, o das linhas acesas.
+HDC resgate_menu_tela(int qual, int largura, int altura) {
+    BITMAPINFO b = {{sizeof b.bmiHeader, largura, -altura, 1, 32, BI_RGB}};
+    void *pontos;
+    largura_do_menu = largura;
+    telas_do_menu[qual] = CreateCompatibleDC(NULL);
+    folhas_do_menu[qual] = CreateDIBSection(telas_do_menu[qual], &b, DIB_RGB_COLORS, &pontos, NULL, 0);
+    SelectObject(telas_do_menu[qual], folhas_do_menu[qual]);
+    return telas_do_menu[qual];
+}
+
+// Um item desenhado. O de número 0 é só enfeite: o teclado passa por ele.
+void resgate_menu_faixa(int id, const wchar_t *texto, int y, int altura, int parada) {
+    if (!menu) menu = CreatePopupMenu();
+    if (quantas_faixas == ARRAYSIZE(faixas)) return;
+    Faixa *f = &faixas[quantas_faixas++];
+    lstrcpynW(f->texto, texto, ARRAYSIZE(f->texto));
+    f->y = y;
+    f->altura = altura;
+    // É por aqui que o leitor de telas sabe o nome de um item desenhado.
+    f->leitor = (MSAAMENUINFO){MSAA_MENU_SIG, lstrlenW(f->texto), f->texto};
+    MENUITEMINFOW i = {sizeof i, MIIM_ID | MIIM_FTYPE | MIIM_STATE | MIIM_DATA};
+    i.fType = MFT_OWNERDRAW | (id ? 0 : MFT_SEPARATOR);
+    i.fState = parada ? MFS_GRAYED : MFS_ENABLED;
+    i.wID = id;
+    i.dwItemData = (ULONG_PTR)f;
+    InsertMenuItemW(menu, GetMenuItemCount(menu), TRUE, &i);
+}
+
+static void pintar_faixa(DRAWITEMSTRUCT *d) {
+    Faixa *f = (Faixa *)d->itemData;
+    int acesa = (d->itemState & ODS_SELECTED) && !(d->itemState & (ODS_GRAYED | ODS_DISABLED));
+    int cabe = d->rcItem.right - d->rcItem.left;
+    // Se o Windows der menos espaço que o pedido, o desenho encolhe em vez de ser cortado.
+    SetStretchBltMode(d->hDC, HALFTONE);
+    StretchBlt(d->hDC, d->rcItem.left, d->rcItem.top, min(cabe, largura_do_menu), f->altura, telas_do_menu[acesa], 0, f->y, largura_do_menu, f->altura, SRCCOPY);
+}
+
+static void medir_faixa(MEASUREITEMSTRUCT *d) {
+    // O Windows soma o espaço do sinal de marcado, que este menu não usa.
+    d->itemWidth = largura_do_menu - (GetSystemMetricsForDpi(SM_CXMENUCHECK, dpi_do_menu) - 1);
+    d->itemHeight = ((Faixa *)d->itemData)->altura;
+}
+
+// O contorno que o Windows põe no menu é claro. Aqui ele fica da cor da madeira.
+static void pintar_contorno(HWND h, HDC dc) {
+    RECT r;
+    GetWindowRect(h, &r);
+    OffsetRect(&r, -r.left, -r.top);
+    HBRUSH b = CreateSolidBrush(CONTORNO_DO_MENU);
+    FrameRect(dc, &r, b);
+    DeleteObject(b);
+}
+
+// O Windows desenha o contorno de dois jeitos: direto, e em uma cópia, ao animar a abertura.
+static LRESULT CALLBACK proc_menu(HWND h, UINT m, WPARAM w, LPARAM l, UINT_PTR id, DWORD_PTR dado) {
+    LRESULT resposta = DefSubclassProc(h, m, w, l);
+    if (m == WM_PRINT && (l & PRF_NONCLIENT)) pintar_contorno(h, (HDC)w);
+    if (m == WM_NCPAINT) {
+        HDC dc = GetWindowDC(h);
+        pintar_contorno(h, dc);
+        ReleaseDC(h, dc);
+    }
+    return resposta;
+}
+
+static void contornar_menu(HWND h) {
+    if (!quantas_faixas) return;
+    if (h != janela_do_menu) {
+        COLORREF cor = CONTORNO_DO_MENU;
+        janela_do_menu = h;
+        DwmSetWindowAttribute(h, DWMWA_BORDER_COLOR, &cor, sizeof cor);
+        SetWindowSubclass(h, proc_menu, 1, 0);
+    }
+    HDC dc = GetWindowDC(h);
+    pintar_contorno(h, dc);
+    ReleaseDC(h, dc);
+}
+
+// A letra que a pessoa apertou escolhe o item que começa com ela, como nos menus comuns.
+static LRESULT letra_do_menu(wchar_t letra) {
+    for (int i = 0; i < quantas_faixas; i++)
+        if (GetMenuItemID(menu, i) && CompareStringOrdinal(faixas[i].texto, 1, &letra, 1, TRUE) == CSTR_EQUAL) return MAKELRESULT(i, MNC_EXECUTE);
+    return MAKELRESULT(0, MNC_IGNORE);
+}
+
+static void soltar_menu(void) {
+    DestroyMenu(menu);
+    menu = NULL;
+    quantas_faixas = 0;
+    for (int i = 0; i < 2; i++) {
+        if (!telas_do_menu[i]) continue;
+        DeleteDC(telas_do_menu[i]);
+        DeleteObject(folhas_do_menu[i]);
+        telas_do_menu[i] = NULL;
+    }
+}
 
 void resgate_menu_item(int id, const wchar_t *texto) {
     if (!menu) menu = CreatePopupMenu();
@@ -486,9 +614,19 @@ int resgate_menu_abrir(int onde) {
         lado = 0;
     }
     SetForegroundWindow(janela);  // sem isto, o menu não fecha ao clicar fora
-    int n = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY | lado, p.x, p.y, 0, janela, NULL);
-    DestroyMenu(menu);
-    menu = NULL;
+    HBRUSH madeira = NULL;
+    if (quantas_faixas) {
+        // A beirada que o Windows deixa em volta dos itens.
+        madeira = CreateSolidBrush(RGB(0x3C, 0x27, 0x18));
+        MENUINFO m = {sizeof m, MIM_BACKGROUND | MIM_STYLE, MNS_NOCHECK, 0, madeira};
+        SetMenuInfo(menu, &m);
+    }
+    int n = TrackPopupMenu(menu, TPM_RETURNCMD | lado, p.x, p.y, 0, janela, NULL);
+    // O Windows pode guardar a janela do menu para o próximo.
+    if (IsWindow(janela_do_menu)) RemoveWindowSubclass(janela_do_menu, proc_menu, 1);
+    janela_do_menu = NULL;
+    soltar_menu();
+    if (madeira) DeleteObject(madeira);
     return n;
 }
 

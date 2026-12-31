@@ -1,0 +1,42 @@
+// O menu do ícone perto do relógio: o que há nele e onde fica cada coisa.
+namespace radar
+
+@derive(Copy)
+pub enum AcaoDoMenu { Abrir, Farejar, Ajustes, Sair }
+
+// "parada" aparece apagada, e não dá para escolher.
+pub struct LinhaDoMenu { acao: AcaoDoMenu, nome: str, parada: bool }
+
+pub const LINHAS_DO_MENU: u64 = 4
+pub const LARGURA_DO_MENU: i32 = 304
+pub const TOPO_DO_MENU: Lugar = Lugar { x: 0, y: 0, l: 304, a: 66 }
+const ALTURA_DA_LINHA: i32 = 38
+// O risco que separa o Sair do resto.
+const FOLGA_DO_SAIR: i32 = 10
+
+pub fn linhas_do_menu(verificando: bool) -> Vec<LinhaDoMenu> needs { Lingua } {
+    [
+        LinhaDoMenu { acao: .Abrir, nome: dizer(.Abrir), parada: false },
+        LinhaDoMenu { acao: .Farejar, nome: dizer(if verificando { .BotaoFarejando } else { .FarejarAgora }), parada: verificando },
+        LinhaDoMenu { acao: .Ajustes, nome: dizer(.Ajustes), parada: false },
+        LinhaDoMenu { acao: .Sair, nome: dizer(.Sair), parada: false },
+    ]
+}
+
+// A parte do desenho que é da linha, de um lado ao outro. As faixas se encostam.
+pub fn faixa_do_menu(i: u64) -> Lugar {
+    let ultima = i == LINHAS_DO_MENU - 1
+    let y = TOPO_DO_MENU.a + ALTURA_DA_LINHA * i.to_i32()
+    Lugar { x: 0, y, l: LARGURA_DO_MENU, a: if ultima { ALTURA_DA_LINHA + FOLGA_DO_SAIR + 6 } else { ALTURA_DA_LINHA } }
+}
+
+// Onde a linha acende.
+pub fn botao_do_menu(i: u64) -> Lugar {
+    let f = faixa_do_menu(i)
+    Lugar { x: 8, y: if i == LINHAS_DO_MENU - 1 { f.y + FOLGA_DO_SAIR } else { f.y + 1 }, l: LARGURA_DO_MENU - 16, a: ALTURA_DA_LINHA - 2 }
+}
+
+pub fn altura_do_menu() -> i32 {
+    let f = faixa_do_menu(LINHAS_DO_MENU - 1)
+    f.y + f.a
+}
