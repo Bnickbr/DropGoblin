@@ -22,7 +22,7 @@ if [ ! -f $pronto/selawik.zip ]; then
     curl -fsSL -o $pronto/selawik.zip https://github.com/microsoft/Selawik/releases/download/1.01/Selawik_Release.zip
     curl -fsSL -o $pronto/selawik-licenca.txt https://raw.githubusercontent.com/microsoft/Selawik/master/LICENSE.txt
 fi
-echo "${SELAWIK:-SOMA_DA_SELAWIK}  $pronto/selawik.zip" | sha256sum -c -
+echo "3f62c51e05e3b5a1e6241cf92a371f0be2ea1183aa87b30718bbd40832a8d423  $pronto/selawik.zip" | sha256sum -c -
 
 # Sem isto, o programa só abriria em processadores com AVX2, de 2013 para cá.
 export BLOOD_CPU=generic
