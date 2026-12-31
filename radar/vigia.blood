@@ -1,0 +1,188 @@
+// Os jogos que você mandou vigiar. A lista fica em watched.json, gravado só pela janela. Os
+// preços ficam em prices.json, gravado só por quem consulta as lojas.
+namespace radar
+
+pub const ALVO_COMUM: i64 = 50
+pub const ALVOS: [i64; 7] = [25, 33, 50, 60, 75, 80, 90]
+pub const MAIOR_VIGIA: u64 = 50
+const MAIOR_PROCURA: u64 = 5
+
+// "alvo" é o desconto que você espera, em porcentagem.
+@derive(std.Json)
+pub struct Vigiado { pub id: u32, pub nome: str, pub alvo: i64 = ALVO_COMUM }
+
+@derive(std.Json)
+priv struct Vigia { jogos: Vec<Vigiado> }
+
+// "avisado" é o desconto do último aviso, ou 0 se a promoção acabou.
+@derive(std.Json)
+pub struct Anotado { pub preco: PrecoDoJogo, pub recorde: Option<Recorde>, pub avisado: i64 }
+
+// "ultima" é a última rodada em que a Steam respondeu.
+@derive(std.Json)
+pub struct Caderno { pub ultima: i64, pub falhou: bool, pub jogos: Vec<Anotado> }
+
+@derive(std.Json)
+priv struct PedidoDeBusca { texto: str }
+
+pub fn carregar_vigia(pasta: str) -> Vec<Vigiado> needs { std.sys.Fs } {
+    let jogos = try { std.json.decode<Vigia>(std.sys.Fs.read_text("$pasta\\watched.json")?)?.jogos } catch {
+        std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => [],
+    }
+    for j in mut jogos { if j.alvo < 1 || j.alvo > 100 { j.alvo = ALVO_COMUM } }
+    jogos
+}
+
+priv fn salvar_vigia(pasta: str, move jogos: Vec<Vigiado>) needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.make_dir_all(pasta)?
+    std.sys.Fs.write_atomic("$pasta\\watched.json", std.json.encode(Vigia { jogos: move jogos }))?
+}
+
+pub fn vigiar(pasta: str, id: u32, nome: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let jogos = carregar_vigia(pasta)
+    for j in jogos { if j.id == id { return } }
+    jogos.push(Vigiado { id, nome: nome.clone() })
+    salvar_vigia(pasta, move jogos)?
+}
+
+pub fn mudar_alvo(pasta: str, id: u32, alvo: i64) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let jogos = carregar_vigia(pasta)
+    for j in mut jogos { if j.id == id { j.alvo = alvo } }
+    salvar_vigia(pasta, move jogos)?
+}
+
+pub fn parar_de_vigiar(pasta: str, id: u32) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let jogos = carregar_vigia(pasta)
+    jogos.retain({ j => j.id != id })
+    salvar_vigia(pasta, move jogos)?
+}
+
+pub fn carregar_caderno(pasta: str) -> Caderno needs { std.sys.Fs } {
+    try { std.json.decode<Caderno>(std.sys.Fs.read_text("$pasta\\prices.json")?)? } catch {
+        std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => Caderno { ultima: 0, falhou: false, jogos: [] },
+    }
+}
+
+priv fn salvar_caderno(pasta: str, c: Caderno) needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.write_atomic("$pasta\\prices.json", std.json.encode(c))?
+}
+
+// Pergunta os preços, grava e devolve o aviso, se um jogo ficou barato.
+pub fn olhar_precos(pasta: str) -> Option<Aviso> needs { http.Client, Lingua, std.sys.Clock, std.sys.Fs } fails { std.sys.IoError } {
+    let lista = carregar_vigia(pasta)
+    if lista.is_empty() { return .None }
+    let perguntados = [j.id for j in lista]
+    let precos = try { consultar_precos(perguntados)? } catch {
+        FalhaConsulta { .. } => {
+            let c = carregar_caderno(pasta)
+            c.falhou = true
+            salvar_caderno(pasta, c)?
+            return .None
+        },
+    }
+    // Entre a pergunta e a resposta, você pode ter mexido na lista, e outra rodada, no caderno.
+    lista = carregar_vigia(pasta)
+    let antes = carregar_caderno(pasta)
+    let c = Caderno { ultima: std.sys.Clock.wall().ns, falhou: false, jogos: [] }
+    let baratos: Vec<PrecoDoJogo> = []
+    for j in lista {
+        let anotado = anotacao(antes, j.id)
+        let .Some(p) = preco_de(precos, j.id) else {
+            if anotado is .Some(a) { c.jogos.push(a.clone()) } else if perguntados.contains(j.id) {
+                c.jogos.push(Anotado { preco: PrecoDoJogo { id: j.id, nome: j.nome.clone(), situacao: .Sumiu, atual: "", cheio: "", desconto: 0, fim: 0, dlc: false }, recorde: .None, avisado: 0 })
+            }
+            continue
+        }
+        let (recorde, avisado): (Option<Recorde>, i64) = if anotado is .Some(a) { (a.recorde.clone(), a.avisado) } else { (.None, 0) }
+        let bom = desconto_de(p) >= j.alvo
+        if bom && desconto_de(p) > avisado { baratos.push(p.clone()) }
+        c.jogos.push(Anotado { preco: p.clone(), recorde, avisado: if !bom { 0 } else if desconto_de(p) > avisado { desconto_de(p) } else { avisado } })
+    }
+    salvar_caderno(pasta, c)?
+    // O recorde é um enfeite: sem ele, o aviso de preço funciona do mesmo jeito.
+    let anotou = try { anotar_recordes(mut c)?; true } catch { FalhaConsulta { .. } => false }
+    if anotou { salvar_caderno(pasta, c)? }
+    aviso_dos_baratos(move baratos)
+}
+
+pub fn desconto_de(p: PrecoDoJogo) -> i64 { if p.situacao is .Gratis { 100 } else { p.desconto } }
+
+priv fn anotacao(c: Caderno, id: u32) -> Option<Anotado> {
+    for a in c.jogos { if a.preco.id == id { return .Some(a.clone()) } }
+    .None
+}
+
+priv fn preco_de(precos: Vec<PrecoDoJogo>, id: u32) -> Option<PrecoDoJogo> {
+    for p in precos { if p.id == id { return .Some(p.clone()) } }
+    .None
+}
+
+priv fn anotar_recordes(mut c: Caderno) needs { http.Client } fails { FalhaConsulta } {
+    let codigos: Vec<str> = []
+    let procurados: u64 = 0
+    for a in c.jogos {
+        if a.recorde is .Some(r) { codigos.push(r.jogo.clone()); continue }
+        // Eles pedem poucas perguntas por vez. O resto fica para a próxima rodada.
+        procurados = procurados + 1
+        codigos.push(if procurados > MAIOR_PROCURA { "" } else { achar_no_shark(a.preco.id)? })
+    }
+    let conhecidos: Vec<str> = []
+    for x in codigos { if !x.is_empty() { conhecidos.push(x.clone()) } }
+    if conhecidos.is_empty() { return }
+    let recordes = consultar_recordes(conhecidos)?
+    let i: u64 = 0
+    for a in mut c.jogos {
+        for r in recordes { if r.jogo == codigos[i] { a.recorde = .Some(r.clone()) } }
+        i = i + 1
+    }
+}
+
+priv fn aviso_dos_baratos(move baratos: Vec<PrecoDoJogo>) -> Option<Aviso> needs { Lingua } {
+    if baratos.is_empty() { return .None }
+    baratos.sort_by_key({ p => -desconto_de(p) })
+    if baratos.len() == 1 {
+        let p = baratos[0]
+        let texto = if p.situacao is .Gratis { dizer(.FicouDeGraca(p.nome.clone())) } else { dizer(.BaratoNaSteam { nome: p.nome.clone(), desconto: p.desconto, preco: p.atual.clone() }) }
+        return .Some(Aviso { titulo: dizer(.BomNegocio), texto, tesouro: false, promocao: true })
+    }
+    let partes = os_primeiros(["${p.nome} (-${desconto_de(p)}%)" for p in baratos])
+    let ultimo = partes.pop() ?? ""
+    .Some(Aviso { titulo: dizer(.BonsNegocios), texto: "${std.text.join(partes, ", ")} ${dizer(.E(ultimo))}", tesouro: false, promocao: true })
+}
+
+// Verdadeiro se a última rodada boa foi antes da ronda de hoje, ou se um jogo entrou na lista
+// depois dela e ainda não tem preço. "inicio" é o de horario.blood.
+pub fn precos_atrasados(pasta: str, agora: std.time.Timestamp, inicio: i64) -> bool needs { std.sys.Fs } {
+    let c = carregar_caderno(pasta)
+    for j in carregar_vigia(pasta) { if hora_de_checar(c.ultima, agora, inicio) || anotacao(c, j.id).is_none() { return true } }
+    false
+}
+
+pub fn tem_negocio_novo(antes: Caderno, depois: Caderno) -> bool {
+    for a in depois.jogos {
+        let sabia = if anotacao(antes, a.preco.id) is .Some(x) { x.avisado } else { 0 }
+        if a.avisado > sabia { return true }
+    }
+    false
+}
+
+// A janela não consulta a internet: ela travaria. O pedido e a resposta vão por arquivos.
+pub fn pedir_busca(pasta: str, texto: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.make_dir_all(pasta)?
+    std.sys.Fs.write_atomic("$pasta\\found.json", "")?
+    std.sys.Fs.write_atomic("$pasta\\search.json", std.json.encode(PedidoDeBusca { texto: texto.clone() }))?
+}
+
+pub fn atender_busca(pasta: str) needs { http.Client, Lingua, std.sys.Fs } fails { std.sys.IoError } {
+    let r: Procura = try { procurar(std.json.decode<PedidoDeBusca>(std.sys.Fs.read_text("$pasta\\search.json")?)?.texto) } catch {
+        std.Malformed { .. } | std.json.Bad { .. } => .Falhou,
+        e => fail e,
+    }
+    std.sys.Fs.write_atomic("$pasta\\found.json", std.json.encode(r))?
+}
+
+pub fn resultado_da_busca(pasta: str) -> Procura needs { std.sys.Fs } {
+    try { std.json.decode<Procura>(std.sys.Fs.read_text("$pasta\\found.json")?)? } catch {
+        std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => .Falhou,
+    }
+}

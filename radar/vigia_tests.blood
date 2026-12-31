@@ -1,0 +1,188 @@
+// A lista de jogos vigiados e a hora de avisar que um ficou barato.
+namespace radar
+
+fn a_venda(id: u32, nome: str, desconto: i64) -> str {
+    HADES.replace("1145360", "$id").replace("\"Hades\"", "\"$nome\"").replace("\"discount_pct\":75", "\"discount_pct\":$desconto")
+}
+
+fn sem_shark() needs { http.ClientStubCtrl } { http.ClientStubCtrl.on_get("/api/1.0/games", 503, "") }
+
+fn shark_diz(consulta: str, resposta: str) needs { http.ClientStubCtrl } {
+    http.ClientStubCtrl.add_route(http.StubRoute { matcher: .Target { target: "/api/1.0/games?$consulta" }, reply: .Ok { status: 200, body: std.bytes.of_str(resposta) } })
+}
+
+// Uma rodada de preços às 14:00 de 30/12 em Brasília.
+fn olhou(steam: Vec<str>) -> Option<Aviso> needs { http.Client, http.ClientStubCtrl, std.sys.Fs } fails { std.sys.IoError } {
+    http.ClientStubCtrl.clear_routes()
+    steam_diz(steam)
+    sem_shark()
+    provide { LinguaPortuguesa, RelogioEm(DIA_30, -3) } { olhar_precos(PASTA)? }
+}
+
+test "vigia: guarda o jogo, muda o desconto e para de vigiar" {
+    provide { std.sys.MemFs } {
+        assert carregar_vigia(PASTA).is_empty()
+        vigiar(PASTA, 10, "A")?
+        vigiar(PASTA, 20, "B")?
+        // Repetir não duplica nem desfaz o desconto escolhido.
+        mudar_alvo(PASTA, 10, 75)?
+        vigiar(PASTA, 10, "A")?
+        let v = carregar_vigia(PASTA)
+        assert [(j.id, j.alvo) for j in v] == [(10u32, 75i64), (20u32, 50i64)]
+        parar_de_vigiar(PASTA, 10)?
+        assert [j.id for j in carregar_vigia(PASTA)] == [20u32]
+    }
+}
+
+test "vigia: arquivo estragado vira lista vazia, e desconto impossivel vira 50" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all(PASTA)?
+        std.sys.write_text("$PASTA\\watched.json", "{oi")?
+        assert carregar_vigia(PASTA).is_empty()
+        std.sys.write_text("$PASTA\\watched.json", "{\"jogos\":[{\"id\":10,\"nome\":\"A\",\"alvo\":0},{\"id\":20,\"nome\":\"B\"}]}")?
+        assert [j.alvo for j in carregar_vigia(PASTA)] == [50i64, 50i64]
+    }
+}
+
+test "vigia: avisa quando o desconto chega ao pedido, e uma vez so" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()) } {
+        vigiar(PASTA, 10, "A")?
+        vigiar(PASTA, 20, "B")?
+        assert olhou([a_venda(10, "A", 0), a_venda(20, "B", 49)])?.is_none()
+        let .Some(a) = olhou([a_venda(10, "A", 50), a_venda(20, "B", 49)])? else { assert false; return }
+        assert a.titulo == "Bom negócio!"
+        assert a.texto == "A está com 50% de desconto na Steam: R$ 18,49."
+        assert a.promocao && !a.tesouro
+        assert olhou([a_venda(10, "A", 50), a_venda(20, "B", 49)])?.is_none()
+        // Se baixar ainda mais, vale avisar de novo.
+        assert olhou([a_venda(10, "A", 80), a_venda(20, "B", 49)])?.is_some()
+        assert olhou([a_venda(10, "A", 60), a_venda(20, "B", 49)])?.is_none()
+        // A promoção acabou. A próxima avisa outra vez.
+        assert olhou([a_venda(10, "A", 0), a_venda(20, "B", 0)])?.is_none()
+        assert olhou([a_venda(10, "A", 60), a_venda(20, "B", 0)])?.is_some()
+    }
+}
+
+test "vigia: jogo pago que ficou de graca tambem e bom negocio" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()) } {
+        vigiar(PASTA, 570, "Dota 2")?
+        let .Some(a) = olhou([DOTA])? else { assert false; return }
+        assert a.texto == "Dota 2 agora é de graça na Steam."
+    }
+}
+
+test "vigia: varios bons negocios cabem em um aviso" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()) } {
+        let steam: Vec<str> = []
+        for i in 1u32..7 { vigiar(PASTA, i, "J$i")?; steam.push(a_venda(i, "J$i", 50 + i.to_i64())) }
+        let .Some(a) = olhou([steam[0].clone(), steam[1].clone()])? else { assert false; return }
+        assert a.titulo == "Bons negócios!"
+        assert a.texto == "J2 (-52%) e J1 (-51%)"
+        let .Some(b) = olhou(steam)? else { assert false; return }
+        assert b.texto == "J6 (-56%), J5 (-55%), J4 (-54%) e J3 (-53%)"
+    }
+}
+
+test "vigia: steam fora do ar mantem os precos e pede outra tentativa" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()) } {
+        vigiar(PASTA, 10, "A")?
+        let _ = olhou([a_venda(10, "A", 75)])?
+        let antes = carregar_caderno(PASTA)
+        assert antes.ultima == em(DIA_30).ns
+        assert !antes.falhou
+        http.ClientStubCtrl.clear_routes()
+        http.ClientStubCtrl.on_get("/IStoreBrowseService/GetItems/v1/", 503, "")
+        provide { LinguaPortuguesa, RelogioEm(DIA_31, -3) } { assert olhar_precos(PASTA)?.is_none() }
+        let depois = carregar_caderno(PASTA)
+        assert depois.falhou
+        assert depois.ultima == antes.ultima
+        assert depois.jogos[0].preco.desconto == 75
+        // E o que já foi avisado não volta.
+        assert olhou([a_venda(10, "A", 75)])?.is_none()
+    }
+}
+
+test "vigia: o recorde vem do cheapshark e continua valendo quando ele falha" {
+    provide { LinguaPortuguesa, std.sys.MemFs, http.Client.Stub(.empty()), RelogioEm(DIA_30, -3) } {
+        vigiar(PASTA, 1145360, "Hades")?
+        steam_diz([HADES])
+        shark_diz("steamAppID=1145360", SHARK_HADES)
+        shark_diz("ids=196149", SHARK_PRECOS)
+        let _ = olhar_precos(PASTA)?
+        let .Some(r) = carregar_caderno(PASTA).jogos[0].recorde else { assert false; return }
+        assert r.menor == 624
+        assert r.negocio == "%2FRRv%3D"
+        let _ = olhou([HADES])?
+        assert carregar_caderno(PASTA).jogos[0].recorde is .Some(x) && x.menor == 624
+        assert !carregar_caderno(PASTA).falhou
+    }
+}
+
+test "vigia: jogo posto no meio de uma rodada nao perde o preco" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()) } {
+        vigiar(PASTA, 10, "A")?
+        vigiar(PASTA, 20, "B")?
+        let _ = olhou([a_venda(10, "A", 75), a_venda(20, "B", 75)])?
+        // Esta rodada começou antes de o jogo 20 entrar: a Steam só fala do 10.
+        let _ = olhou([a_venda(10, "A", 60)])?
+        assert [j.preco.desconto for j in carregar_caderno(PASTA).jogos] == [60i64, 75i64]
+        parar_de_vigiar(PASTA, 20)?
+        let _ = olhou([a_venda(10, "A", 60)])?
+        assert carregar_caderno(PASTA).jogos.len() == 1
+    }
+}
+
+test "vigia: sem lista, nao pergunta nada a ninguem" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()) } {
+        assert olhou([HADES])?.is_none()
+        assert http.ClientStubCtrl.request_count() == 0
+        assert !precos_atrasados(PASTA, em(DIA_31), 0)
+    }
+}
+
+test "vigia: precos de ontem pedem uma rodada" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()) } {
+        vigiar(PASTA, 10, "A")?
+        assert precos_atrasados(PASTA, em(DIA_30), 0)
+        let _ = olhou([a_venda(10, "A", 0)])?
+        assert !precos_atrasados(PASTA, em(DIA_30), 0)
+        assert precos_atrasados(PASTA, em(DIA_31), 0)
+    }
+}
+
+test "vigia: um jogo que entrou na lista e ficou sem preco pede outra rodada" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()) } {
+        vigiar(PASTA, 10, "A")?
+        let _ = olhou([a_venda(10, "A", 0)])?
+        vigiar(PASTA, 20, "B")?
+        assert precos_atrasados(PASTA, em(DIA_30), 0)
+        // A Steam não disse nada do B: insistir hoje não adianta.
+        let _ = olhou([a_venda(10, "A", 0)])?
+        assert !precos_atrasados(PASTA, em(DIA_30), 0)
+    }
+}
+
+test "vigia: a janela percebe o negocio novo" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()) } {
+        vigiar(PASTA, 10, "A")?
+        let _ = olhou([a_venda(10, "A", 40)])?
+        let antes = carregar_caderno(PASTA)
+        let _ = olhou([a_venda(10, "A", 75)])?
+        let depois = carregar_caderno(PASTA)
+        assert tem_negocio_novo(antes, depois)
+        assert !tem_negocio_novo(depois, depois)
+    }
+}
+
+test "vigia: a janela e a busca conversam por arquivos" {
+    provide { LinguaPortuguesa, std.sys.MemFs, http.Client.Stub(.empty()) } {
+        pedir_busca(PASTA, "Hades")?
+        http.ClientStubCtrl.on_get("/api/storesearch/", 200, BUSCA_HADES)
+        steam_diz([HADES])
+        atender_busca(PASTA)?
+        assert resultado_da_busca(PASTA) is .Jogos(j) && j[0].nome == "Hades"
+        // Um pedido novo apaga a resposta antiga.
+        pedir_busca(PASTA, "Outro")?
+        assert resultado_da_busca(PASTA) is .Falhou
+    }
+}

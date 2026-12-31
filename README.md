@@ -4,7 +4,7 @@
 
 **English** | [Português](README.pt-BR.md)
 
-**The goblin that sniffs out free games.** A small Windows app that sits next to the clock, tells you when a paid game becomes free on Epic, GOG, Steam, Ubisoft or itch.io, and opens the right page so you can claim it. It also reminds you about the Prime games on Luna. Available in English, Spanish, French, Italian and Brazilian Portuguese.
+**The goblin that sniffs out free games.** A small Windows app that sits next to the clock, tells you when a paid game becomes free on Epic, GOG, Steam, Ubisoft or itch.io, and opens the right page so you can claim it. It also watches the price of any Steam games you pick and reminds you about the Prime games on Luna. Available in English, Spanish, French, Italian and Brazilian Portuguese.
 
 It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new language designed to be written by AI.
 
@@ -36,9 +36,30 @@ It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new
 | Turn automatic start on or off | Use **Start with Windows** in the window |
 | Change the language | Run the installer again and pick another one. Your list and history stay |
 
+## Watching for a deal
+
+![Deals tab: the goblin looks through a magnifying glass, and each game has a tag with its discount](aplicativo/deals.png)
+
+In the **Deals** tab, the goblin grabs a magnifying glass and watches the price of the Steam games you pick.
+
+1. Type the name of the game, or paste its Steam link, and click **Watch**.
+2. If more than one game matches, choose from the list that opens.
+3. Done. It tells you when the discount reaches 50%.
+
+**Want a different discount?** Click the game's tag and pick from 25% to 90%. That is also where you stop watching it.
+
+- **The tag turns red** when the discount reaches what you asked for. Good deals move to the top of the list.
+- **You get one alert per sale,** with a notification and the window open on this tab. If the discount grows, it alerts you again.
+- **The price** is Steam's, for the country set in Windows. The app looks at it during the daily hunt. A sale that starts and ends between two hunts goes unnoticed.
+- **The lowest price ever seen** comes from [CheapShark](https://www.cheapshark.com), in US dollars, and covers several PC stores. Use it as a guide: the record in your currency may be different.
+- **The View button** opens the offer through CheapShark's address when there is a discount. That is their condition for providing the data.
+- **There is room for 50 games.** For now, only from Steam.
+
+## The goblin
+
 ![The goblin looks around, then grins when a game shows up](aplicativo/goblin.gif)
 
-**The goblin reacts.** It looks around once a minute. When a new game shows up, it grins and keeps grinning until the window opens. It stays still if animation effects are off in Windows.
+**It reacts.** The goblin looks around once a minute. When a new game shows up, it grins and keeps grinning until the window opens. It stays still if animation effects are off in Windows.
 
 **Is a translation off?** The Spanish, French and Italian texts were written by AI and have not been checked by native speakers yet. Corrections are welcome.
 
@@ -142,7 +163,7 @@ winget install --id JRSoftware.InnoSetup --exact
 powershell -ExecutionPolicy Bypass -File .\empacotar.ps1
 ```
 
-**To check everything at once,** close DropGoblin and run the command below. It tests the logic, builds the app, opens the real thing and checks when the window appears. It takes about 25 seconds, opens windows on your screen and queries the stores. With `-Fotos`, it also takes pictures of the window in all five languages, in `testes\fotos`.
+**To check everything at once,** close DropGoblin and run the command below. It tests the logic, builds the app, opens the real thing and checks when the window appears. It takes about 40 seconds. Leave the PC alone meanwhile: the menus cannot be checked while another window is in use. It opens windows on your screen and queries the stores. With `-Fotos`, it also takes pictures of the window in all five languages, in `testes\fotos`.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\testar.ps1
@@ -189,7 +210,7 @@ The code comments and the two documents below are in Portuguese.
 
 This is a personal, experimental project, not affiliated with the stores mentioned. Blood is pre-alpha and changes almost every day, so the version is pinned to 0.0.28.
 
-Promotion news comes from [GamerPower](https://www.gamerpower.com). The monthly Luna list comes from [Adrenaline](https://www.adrenaline.com.br).
+Promotion news comes from [GamerPower](https://www.gamerpower.com). The lowest price ever seen comes from [CheapShark](https://www.cheapshark.com). The monthly Luna list comes from [Adrenaline](https://www.adrenaline.com.br).
 
 ## License
 

@@ -45,7 +45,7 @@ pub fn fala_do_ultimo(linhas: Vec<Linha>) -> Fala needs { Lingua, std.sys.Clock 
     Fala { titulo: dizer(.UltimoAviso), texto }
 }
 
-priv fn encurtar(s: str, letras: u64) -> str {
+pub fn encurtar(s: str, letras: u64) -> str {
     let i: u64 = 0
     let n: u64 = 0
     let corte: u64 = 0

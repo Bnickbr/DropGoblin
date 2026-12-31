@@ -506,6 +506,20 @@ Pronto em 31/12/2026, na versão 0.10.0. São 171 testes sem acesso às lojas, t
 - **Hora escolhida que já passou:** se a ronda de hoje, contada pela nova hora, ainda não foi feita, ela começa logo.
 - **Conferido no programa de verdade:** a escolha pelo menu, a ronda atrasada ao abrir e a espera quando ela já foi feita. Não foi conferido reiniciando o PC.
 
+## Aba Promoções: resultado
+
+Pronta em 31/12/2026, na versão 0.11.0. São 206 testes sem acesso às lojas, todos passando.
+
+- **O que faz:** vigia o desconto de até 50 jogos da Steam, achados pelo nome ou pelo link. Avisa quando o desconto chega ao pedido, que começa em 50%.
+- **Preço e fim da promoção:** vêm da consulta `IStoreBrowseService/GetItems` da Steam, com todos os jogos de uma vez, na moeda do país. A busca por nome usa `api/storesearch`. Nenhuma das duas pede chave.
+- **Menor preço já visto:** vem do [CheapShark](https://apidocs.cheapshark.com), em dólar. Eles pedem que a oferta seja aberta pelo endereço deles, e o botão **Ver** faz isso quando há desconto. O redirecionamento não foi testado por ferramenta, porque eles recusam acesso automático.
+- **Onde fica guardado:** a lista em `watched.json`, gravada pela janela, e os preços em `prices.json`, gravados pela consulta.
+- **Quando olha:** junto com a ronda diária, e logo depois de um jogo entrar na lista ou mudar de desconto.
+- **Avisa uma vez por promoção.** Avisa de novo se o desconto aumentar, ou em outra promoção.
+- **Um jogo grátis tem prioridade:** se os dois aparecem juntos, a janela abre na aba Grátis. O baú só toca para jogo grátis.
+- **Conferido no programa de verdade, com a Steam:** busca, escolha no menu, mudança do desconto, parar de vigiar, janela e notificação de um bom negócio e a falta de repetição.
+- **Para depois:** GOG e Epic, e o recorde em reais. O [pedido ao Open-SteamDB](https://github.com/LOVAHE/Open-SteamDB/issues/3) foi publicado em 31/12/2026.
+
 ## Projetos de referência
 
 | | [spin311/epic-free-games-claim](https://github.com/spin311/epic-free-games-claim) | [vogler/free-games-claimer](https://github.com/vogler/free-games-claimer) |

@@ -5,6 +5,9 @@ namespace radar
 // Em UTC. A Epic troca de jogo às 16:00 no inverno americano e às 15:00 no verão. Em
 // Brasília, 17:00 em UTC são 14:00.
 const HORA_AUTOMATICA: i64 = 17
+// Minutos até tentar de novo quando uma loja não responde.
+pub const PAUSA: u64 = 15
+
 const NS_POR_HORA: i64 = 3_600_000_000_000
 
 @derive(Copy, std.Json)

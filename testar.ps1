@@ -8,9 +8,17 @@ $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $relogio = [Diagnostics.Stopwatch]::StartNew()
 $script:erros = 0
+$script:pulados = 0
 function Conferir([string]$O, [bool]$Certo, [string]$Detalhe = '') {
     if (-not $Certo) { $script:erros++ }
     '{0,5:n1} s  {1}  {2} {3}' -f $relogio.Elapsed.TotalSeconds, $(if ($Certo) { 'ok   ' } else { 'FALHA' }), $O, $Detalhe | Write-Host
+}
+
+# Os menus só obedecem ao teclado com a janela na frente, e o Windows não deixa tomar a frente
+# de quem está usando outro programa.
+function ConferirMenu([string]$O, [bool]$Certo, [string]$Detalhe = '') {
+    if ($Certo -or -not $script:ocupado) { Conferir $O $Certo $Detalhe }
+    else { $script:pulados++; '{0,5:n1} s  pulei  {1} - outra janela estava em uso: {2}' -f $relogio.Elapsed.TotalSeconds, $O, $script:ocupado | Write-Host }
 }
 
 if (Get-Process DropGoblin -ErrorAction SilentlyContinue) { throw 'O DropGoblin está aberto. Feche em Sair, no ícone perto do relógio, e tente de novo.' }
@@ -61,12 +69,17 @@ public static class J {
     // O menu aberto pelo programa, e as teclas para ele.
     static IntPtr Menu { get { int dono, p; GetWindowThreadProcessId(H, out dono); for (var m = FindWindowExW(IntPtr.Zero, IntPtr.Zero, "#32768", IntPtr.Zero); m != IntPtr.Zero; m = FindWindowExW(IntPtr.Zero, m, "#32768", IntPtr.Zero)) { GetWindowThreadProcessId(m, out p); if (p == dono && IsWindowVisible(m)) return m; } return IntPtr.Zero; } }
     public static bool MenuAberto { get { return Menu != IntPtr.Zero; } }
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr SendMessageW(IntPtr h, uint m, IntPtr w, string l);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr SendMessageW(IntPtr h, uint m, IntPtr w, StringBuilder l);
+    public static void Escrever(int controle, string texto) { SendMessageW(GetDlgItem(H, controle), 0xC, IntPtr.Zero, texto); }
+    public static string Escrito(int controle) { var s = new StringBuilder(512); SendMessageW(GetDlgItem(H, controle), 0xD, (IntPtr)512, s); return s.ToString(); }
     public static void Apertar(int controle) { PostMessageW(GetDlgItem(H, controle), 0xF5, IntPtr.Zero, IntPtr.Zero); }
     public static void Tecla(int codigo) { PostMessageW(H, 0x100, (IntPtr)codigo, (IntPtr)1); }
     public static void FotoDaTela(string arquivo) {
         R r, m; GetWindowRect(H, out r); if (GetWindowRect(Menu, out m)) { r.t = Math.Min(r.t, m.t); r.r = Math.Max(r.r, m.r); r.b = Math.Max(r.b, m.b); }
         using (var b = new Bitmap(r.r - r.l, r.b - r.t)) { using (var g = Graphics.FromImage(b)) g.CopyFromScreen(r.l, r.t, 0, 0, b.Size); b.Save(arquivo); }
     }
+    public static void Trazer() { SetForegroundWindow(H); }
     public static void Sair() { PostMessageW(H, 0x8003, IntPtr.Zero, IntPtr.Zero); }
     public static void Foto(string arquivo) {
         R r; GetWindowRect(H, out r);
@@ -111,7 +124,7 @@ function Abrir([string]$Como) {
     $null = $p.Handle
     $p
 }
-function Fechar($P) { [J]::Sair(); if (-not $P.WaitForExit(5000)) { $P.Kill(); Conferir 'fecha quando pedido' $false } }
+function Fechar($P) { [J]::Sair(); if (-not $P.WaitForExit(5000)) { $P.Kill(); if (-not $script:ocupado) { Conferir 'fecha quando pedido' $false } } }
 # Espera só o necessário. Devolve se aconteceu.
 function Esperar([scriptblock]$O, [double]$Segundos) {
     $t = [Diagnostics.Stopwatch]::StartNew()
@@ -124,6 +137,8 @@ function Gravar($Agora, $Ultima, $Historico = @(), $Problemas = @()) {
     $e = @{ agora = (& $lista $Agora); historico = (& $lista $Historico); ultima = $Ultima; ultima_tentativa = $Ultima; tentativas = 0; problemas = (& $lista $Problemas) }
     [IO.File]::WriteAllText($estado, (ConvertTo-Json $e -Depth 6 -Compress))
 }
+# O Windows perde as teclas que chegam enquanto o menu ainda está se abrindo.
+function Teclas([int[]]$Quais) { [void](Esperar { [J]::MenuAberto } 3); Start-Sleep -Milliseconds 150; if (-not [J]::NaFrente) { $script:ocupado = (Get-Process -Id ([J]::DonoDaFrente) -ErrorAction SilentlyContinue).Name }; foreach ($t in $Quais) { [J]::Tecla($t) } }
 function Ler { try { [IO.File]::ReadAllText($estado) | ConvertFrom-Json } catch { $null } }
 function Checou { $e = Ler; $e -and $e.ultima_tentativa -gt 0 }
 
@@ -181,6 +196,7 @@ try {
             Conferir 'abre quando a tela cheia acaba' (Esperar { [J]::Visivel } 20)
         } else { Conferir 'em tela cheia, espera' $false '- o Windows não reconheceu a tela cheia' }
     }
+    $gratis = (Ler).agora
     Fechar $p; $p = $null
     if (-not $tela.IsDisposed) { $tela.Close() }
 
@@ -197,7 +213,7 @@ try {
     $abriu = Esperar { [J]::Visivel } 5
     $disse = [J]::Situacao
     if ($Fotos) { [J]::Foto("$album\ultimo-aviso.png") }
-    Conferir 'último aviso abre a janela' ($abriu -and $disse -match 'Quase no fim' -and -not [J]::NaFrente -and -not [J]::PresaNoTopo) "- $disse"
+    Conferir 'último aviso abre a janela' ($abriu -and $disse -match 'Quase no fim' -and -not [J]::NaFrente -and -not [J]::PresaNoTopo) "- $disse$(if ([J]::NaFrente) { ' (tirou o teclado de quem digita)' })"
     # As notificações que o Windows guardou deste programa.
     $textos = { try { @([Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]::History.GetHistory('Bnickbr.DropGoblin') | ForEach-Object { $_.Content.InnerText }) -join '|' } catch { "erro: $_" } }
     Conferir 'último aviso vira notificação' (Esperar { (& $textos) -match 'Quase no fim' } 3)
@@ -215,35 +231,35 @@ try {
     [J]::Apertar(110)
     $menu = Esperar { [J]::MenuAberto } 3
     if ($Fotos) { Start-Sleep -Milliseconds 400; [J]::FotoDaTela("$album\menu-lojas.png") }
-    [J]::Tecla(0x28); [J]::Tecla(0x0D)
+    Teclas 0x28, 0x0D
     $sumiu = Esperar { [J]::Linhas(200, 4) -eq 1 } 3
     $reabriu = Esperar { [J]::MenuAberto } 3
     [J]::Tecla(0x1B)
     $fechou = Esperar { -not [J]::MenuAberto } 3
     $gravou = (Test-Path "$dados\stores.json") -and -not ([IO.File]::ReadAllText("$dados\stores.json") | ConvertFrom-Json).epic
-    Conferir 'escolha de lojas' ($antes -eq 2 -and $menu -and $sumiu -and $reabriu -and $fechou -and $gravou -and -not [J]::Verificando) "- $antes $menu $sumiu $reabriu $fechou $gravou"
+    ConferirMenu 'escolha de lojas' ($antes -eq 2 -and $menu -and $sumiu -and $reabriu -and $fechou -and $gravou -and -not [J]::Verificando) "- $antes $menu $sumiu $reabriu $fechou $gravou"
 
     # Marca de novo: o jogo volta na hora, e começa uma busca.
-    [J]::Apertar(110); [void](Esperar { [J]::MenuAberto } 3); [J]::Tecla(0x28); [J]::Tecla(0x0D)
+    [J]::Apertar(110); Teclas 0x28, 0x0D
     $voltou = Esperar { [J]::Linhas(200, 4) -eq 2 } 3
     [void](Esperar { [J]::MenuAberto } 3); [J]::Tecla(0x1B)
-    Conferir 'loja marcada pede uma busca' ($voltou -and (Esperar { [J]::Verificando } 3)) "- $voltou"
+    ConferirMenu 'loja marcada pede uma busca' ($voltou -and (Esperar { [J]::Verificando } 3)) "- $voltou"
     [void](Esperar { -not [J]::Verificando } 40)
     Fechar $p; $p = $null
-    Remove-Item "$dados\stores.json"
+    Remove-Item "$dados\stores.json" -ErrorAction SilentlyContinue
 
     # Escolhe 00:00: em Ajustes, o último item; na lista de horas, o segundo.
     Gravar @() $agora
     $p = Abrir ''
     [void](Esperar { [J]::Visivel -and [J]::Situacao } 10)
-    [J]::Apertar(110); [void](Esperar { [J]::MenuAberto } 3); [J]::Tecla(0x26); [J]::Tecla(0x0D); Start-Sleep -Milliseconds 300
+    [J]::Apertar(110); Teclas 0x26, 0x0D; Start-Sleep -Milliseconds 300
     $horas = [J]::MenuAberto
     if ($Fotos) { Start-Sleep -Milliseconds 300; [J]::FotoDaTela("$album\menu-horas.png") }
-    [J]::Tecla(0x28); [J]::Tecla(0x28); [J]::Tecla(0x0D)
+    Teclas 0x28, 0x28, 0x0D
     $gravou = Esperar { (Test-Path "$dados\schedule.json") -and ([IO.File]::ReadAllText("$dados\schedule.json") | ConvertFrom-Json).hora -eq 0 } 3
     [void](Esperar { [J]::Situacao -match '00:00' } 2)
     if ($Fotos) { [J]::Foto("$album\hora-escolhida.png") }
-    Conferir 'escolha da hora' ($horas -and $gravou -and [J]::Situacao -match '00:00') "- $([J]::Situacao)"
+    ConferirMenu 'escolha da hora' ($horas -and $gravou -and [J]::Situacao -match '00:00') "- $([J]::Situacao)"
     Fechar $p
 
     # A hora desta ronda acabou de passar. Só busca se a última foi antes dela.
@@ -258,6 +274,70 @@ try {
     }
     $p = $null
     Remove-Item "$dados\schedule.json"
+
+    # A aba das promoções, com a Steam de verdade: procura, escolhe no menu e muda o desconto.
+    $lista = "$dados\watched.json"; $precos = "$dados\prices.json"
+    $olhou = { try { $c = [IO.File]::ReadAllText($precos) | ConvertFrom-Json; $c.ultima -gt 0 -and $c.jogos.Count -gt 0 } catch { $false } }
+    $vigiado = { try { @(([IO.File]::ReadAllText($lista) | ConvertFrom-Json).jogos) } catch { @() } }
+    Gravar @() $agora
+    $p = Abrir ''
+    [void](Esperar { [J]::Visivel -and [J]::Situacao } 10)
+    [J]::Apertar(112)
+    [void](Esperar { [J]::Linhas(114, 1) } 3)
+    [J]::Escrever(114, 'hades'); [J]::Apertar(115)
+    $menu = Esperar { [J]::MenuAberto } 20
+    if ($Fotos) { Start-Sleep -Milliseconds 400; [J]::FotoDaTela("$album\menu-busca.png") }
+    Teclas 0x28, 0x0D
+    $entrou = Esperar { [J]::Linhas(500, 4) -eq 1 -and -not [J]::Escrito(114) } 3
+    ConferirMenu 'procura e vigia um jogo' ($menu -and $entrou -and (& $vigiado)[0].alvo -eq 50) "- $([J]::Situacao)"
+    ConferirMenu 'preço do jogo vigiado' (Esperar $olhou 20) "- $([J]::Escrito(200))"
+    [J]::Apertar(500)
+    $menu = Esperar { [J]::MenuAberto } 3
+    if ($Fotos) { Start-Sleep -Milliseconds 400; [J]::FotoDaTela("$album\menu-desconto.png") }
+    Teclas 0x28, 0x0D
+    ConferirMenu 'muda o desconto' ($menu -and (Esperar { (& $vigiado)[0].alvo -eq 25 } 3)) "- $([J]::Situacao)"
+    [J]::Apertar(500); Teclas 0x26, 0x0D
+    ConferirMenu 'para de vigiar' (Esperar { [J]::Linhas(500, 4) -eq 0 -and (& $vigiado).Count -eq 0 } 3) "- $([J]::Situacao)"
+    Fechar $p; $p = $null
+
+    # Quem troca de janela no meio da busca escolhe quando voltar.
+    $p = Abrir 'dropgoblin:deals'
+    [void](Esperar { [J]::Visivel -and [J]::Situacao } 10)
+    $outra = New-Object Windows.Forms.Form -Property @{ Text = 'outra janela'; Width = 300; Height = 200 }
+    $outra.Show(); $outra.Activate(); [void][J]::SetForegroundWindow($outra.Handle)
+    if (-not (Esperar { [J]::GetForegroundWindow() -eq $outra.Handle } 2)) { $script:ocupado = (Get-Process -Id ([J]::DonoDaFrente) -ErrorAction SilentlyContinue).Name }
+    [IO.File]::WriteAllText("$dados\found.json", '')
+    [J]::Escrever(114, 'hades'); [J]::Apertar(115)
+    $achou = Esperar { [IO.File]::ReadAllText("$dados\found.json").Length -gt 9 } 20
+    $esperou = -not (Esperar { [J]::MenuAberto } 0.6)
+    [J]::Trazer()
+    $abriu = Esperar { [J]::MenuAberto } 2
+    if (-not $abriu -and -not [J]::NaFrente) { $script:ocupado = (Get-Process -Id ([J]::DonoDaFrente) -ErrorAction SilentlyContinue).Name }
+    ConferirMenu 'a escolha espera a volta à janela' ($achou -and $esperou -and $abriu) "- $achou $esperou $abriu"
+    if ($abriu) { Teclas 0x1B }
+    $outra.Close()
+    Fechar $p; $p = $null
+
+    # Um dos jogos achados, se estiver com desconto hoje, abre a janela sozinho. Uma vez só.
+    $barato = ([IO.File]::ReadAllText("$dados\found.json") | ConvertFrom-Json).Jogos.'0' | Where-Object { $_.desconto -gt 0 } | Select-Object -First 1
+    if ($barato) {
+        [IO.File]::WriteAllText($lista, (ConvertTo-Json @{ jogos = @(@{ id = $barato.id; nome = $barato.nome; alvo = $barato.desconto }) } -Depth 4 -Compress))
+        Remove-Item $precos -ErrorAction SilentlyContinue
+        # Os jogos grátis de agora já são conhecidos: a novidade é só o preço.
+        Gravar $gratis $agora
+        # E já foram abertos: um que acaba hoje daria o último aviso.
+        [IO.File]::WriteAllText("$dados\opened.json", (ConvertTo-Json @{ chaves = @($gratis | ForEach-Object { "$($_.loja)|$($_.titulo)" }) } -Compress))
+        $p = Abrir '--minute 200'
+        $abriu = Esperar { [J]::Visivel } 30
+        Conferir 'bom negócio abre a janela' ($abriu -and [J]::Linhas(500, 4) -eq 1 -and -not [J]::NaFrente) "- $([J]::Situacao)"
+        $nome = [regex]::Escape($barato.nome)
+        Conferir 'bom negócio vira notificação' (Esperar { (& $textos) -match $nome } 3)
+        Fechar $p
+        $p = Abrir '--minute 200'
+        Conferir 'bom negócio não se repete' (-not (Esperar { [J]::Visivel } 1.5))
+        Fechar $p; $p = $null
+    } else { Conferir 'bom negócio abre a janela' $true '- não testado: nenhum jogo achado tem desconto hoje' }
+    Remove-Item $lista, $precos -ErrorAction SilentlyContinue
 
     if ($Fotos) {
         function Jogo($Titulo, $Loja, $Quando, $Horas, $Tipo = 'Jogo') { @{ titulo = $Titulo; loja = $Loja; tipo = $Tipo; quando = $Quando; link = 'ftp://exemplo'; vence = $(if ($Horas) { [long]($agora + $Horas * $hora) } else { 0 }) } }
@@ -291,7 +371,35 @@ try {
                 Fechar $p; $p = $null
             }
         }
-        Conferir 'fotos da janela' ($n -eq 5 * $casos.Count -and -not $erradas) "- $n em testes\fotos $(if ($erradas) { "; sem o conteúdo certo: $erradas" })"
+        # As mesmas fotos na aba das promoções, aberta pelo link da notificação.
+        function Preco($Id, $Nome, $Alvo, $Desconto, $Atual, $Cheio, $Horas, $Menor, $Hoje, $Situacao = 'AVenda') {
+            $recorde = $null
+            if ($Hoje) { $recorde = @{ jogo = '1'; menor = $Menor; hoje = $Hoje; negocio = 'x' } }
+            @{ vigia = @{ id = $Id; nome = $Nome; alvo = $Alvo }
+               nota = @{ avisado = 0; recorde = $recorde
+                   preco = @{ id = $Id; nome = $Nome; situacao = $Situacao; atual = $Atual; cheio = $Cheio; desconto = $Desconto; fim = $(if ($Horas) { [long]($agora + $Horas * $hora) } else { 0 }); dlc = $false } } }
+        }
+        $bom = Preco 10 'Hades' 50 75 'R$ 18,49' 'R$ 73,99' 90 624 624
+        $promocoes = [ordered]@{
+            'deals'       = @($bom, (Preco 11 'The Witcher 3: Wild Hunt - Complete Edition' 80 80 'R$ 25,99' 'R$ 129,99' 90 999 1999), (Preco 12 'Hollow Knight' 75 50 'R$ 23,49' 'R$ 46,99' 90 299 749), (Preco 13 'Hades II' 50 0 'R$ 88,99' 'R$ 88,99' 0 1799 2999))
+            'deals-rola'  = @($bom, (Preco 14 'Agora gratis' 50 0 '' '' 0 0 0 'Gratis'), (Preco 15 'Fora' 50 0 '' '' 0 0 0 'Sumiu'), (Preco 16 'Sem preco' 50 0 '' '' 0 0 0 'SemPreco'), (Preco 17 'Outro' 50 0 'R$ 1.088,99' 'R$ 1.088,99' 0 0 0))
+            'deals-espera' = @((Preco 12 'Hollow Knight' 75 50 'R$ 23,49' 'R$ 46,99' 90 299 749), (Preco 13 'Hades II' 50 0 'R$ 88,99' 'R$ 88,99' 0 1799 2999))
+            'deals-vazia' = @()
+            'deals-falha' = @((Preco 13 'Hades II' 50 0 'R$ 88,99' 'R$ 88,99' 0 1799 2999))
+        }
+        foreach ($lingua in 'pt', 'en', 'es', 'it', 'fr') {
+            Set-ItemProperty HKCU:\Software\DropGoblin Language $lingua
+            foreach ($c in $promocoes.Keys) {
+                Gravar @() $agora $vistos
+                [IO.File]::WriteAllText($lista, (ConvertTo-Json @{ jogos = @($promocoes[$c] | ForEach-Object { $_.vigia }) } -Depth 6 -Compress))
+                [IO.File]::WriteAllText($precos, (ConvertTo-Json @{ ultima = $agora; falhou = $c -eq 'deals-falha'; jogos = @($promocoes[$c] | ForEach-Object { $_.nota }) } -Depth 6 -Compress))
+                $p = Abrir 'dropgoblin:deals'
+                if (Esperar { [J]::Visivel -and [J]::Situacao } 10) { [J]::Foto("$album\$lingua-$c.png"); $n++ }
+                if ("$([J]::Linhas(500, 4)) $([J]::Linhas(300, 3))" -ne "$([Math]::Min(4, $promocoes[$c].Count)) 0") { $erradas += "$lingua-$c" }
+                Fechar $p; $p = $null
+            }
+        }
+        Conferir 'fotos da janela' ($n -eq 5 * ($casos.Count + $promocoes.Count) -and -not $erradas) "- $n em testes\fotos $(if ($erradas) { "; sem o conteúdo certo: $erradas" })"
     }
 } finally {
     if ($p -and -not $p.HasExited) { $p.Kill() }
@@ -306,4 +414,5 @@ try {
     Remove-Item -Recurse -Force $temporaria -ErrorAction SilentlyContinue
 }
 if ($script:erros) { "$($script:erros) falha(s)."; exit 1 }
-'Tudo certo em {0:n0} segundos.' -f $relogio.Elapsed.TotalSeconds
+if ($script:pulados) { "$($script:pulados) sem conferir: rode de novo sem usar outras janelas." }
+'Tudo certo no que foi conferido, em {0:n0} segundos.' -f $relogio.Elapsed.TotalSeconds

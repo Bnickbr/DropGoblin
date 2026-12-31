@@ -264,6 +264,19 @@ pub fn inicio_no_ponto(l: Lista, y: i32, total: u64) -> u64 {
     inicio_do_curso(y - c.y - MOEDA / 2, total, cabem(l), c.a - MOEDA)
 }
 
+@derive(Copy)
+pub enum Aba { Gratis, Promocoes }
+
+pub fn lugar_da_aba(a: Aba) -> Lugar {
+    match a { .Gratis => Lugar { x: 262, y: 158, l: 92, a: 34 }, .Promocoes => Lugar { x: 354, y: 158, l: 140, a: 34 } }
+}
+
+pub fn lugar_da_etiqueta(i: u64) -> Lugar { Lugar { x: 34, y: lugar_do_tesouro(i).y + 6, l: 62, a: 46 } }
+
+pub fn lugar_do_campo() -> Lugar { Lugar { x: 44, y: 507, l: 352, a: 34 } }
+
+pub fn lugar_do_vigiar() -> Lugar { Lugar { x: 405, y: 504, l: 114, a: 41 } }
+
 pub fn lugar_do_iniciar() -> Lugar { Lugar { x: 20, y: 576, l: 220, a: 24 } }
 
 pub fn lugar_da_ronda() -> Lugar { Lugar { x: 46, y: 599, l: 234, a: 17 } }

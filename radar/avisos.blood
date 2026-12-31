@@ -41,6 +41,25 @@ pub fn link_seguro(link: str) -> bool {
     true
 }
 
+// O caminho de volta. Metade de um caractere, sozinha, vira "�".
+pub fn de_utf16z(letras: Vec<u16>) -> str {
+    let s = ""
+    let i: u64 = 0
+    while i < letras.len() && letras[i] != 0 {
+        let c = letras[i].to_u32()
+        i = i + 1
+        if c >= 0xD800 && c < 0xE000 {
+            let baixo = if i < letras.len() { letras[i].to_u32() } else { 0 }
+            if c < 0xDC00 && baixo >= 0xDC00 && baixo < 0xE000 {
+                c = 0x10000 + (c - 0xD800) * 0x400 + (baixo - 0xDC00)
+                i = i + 1
+            } else { c = 0xFFFD }
+        }
+        s.push_char(std.text.Char(c))
+    }
+    s
+}
+
 // O Windows espera texto em UTF-16 terminado em zero.
 pub fn utf16z(s: str) -> Vec<u16> {
     let out: Vec<u16> = []

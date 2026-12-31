@@ -32,8 +32,9 @@ pub struct Estado {
 @derive(std.Json)
 struct Abertas { chaves: Vec<str>, avisadas: Vec<str> = [] }
 
-// "tesouro" é se há jogo novo. Falha e lembrete também viram aviso.
-pub struct Aviso { pub titulo: str, pub texto: str, pub tesouro: bool }
+// "tesouro" é se há jogo grátis novo, e "promocao", se um jogo vigiado ficou barato. Falha e
+// lembrete também viram aviso.
+pub struct Aviso { pub titulo: str, pub texto: str, pub tesouro: bool, pub promocao: bool = false }
 
 pub fn pasta_dos_dados() -> str needs { std.sys.Env } fails { FalhaMemoria } {
     std.path.parent_in(std.path.host_flavor(), caminho_da_memoria()?) ?? "."
@@ -223,12 +224,15 @@ pub fn montar_aviso(novas: Vec<Linha>, da_luna: Vec<Linha>) -> Option<Aviso> nee
     .Some(Aviso { titulo: if jogos == 1 { dizer(.NovoJogoGratis) } else { dizer(.NovosJogosGratis) }, texto, tesouro: true })
 }
 
-// Com jogos demais, cita três e conta o resto.
 priv fn nomes_dos_jogos(linhas: Vec<Linha>) -> Vec<str> needs { Lingua } {
-    let citados = if linhas.len() > CABEM_NO_AVISO { 3 } else { linhas.len() }
-    let partes: Vec<str> = []
-    for i in 0..citados { partes.push("${linhas[i].titulo} (${linhas[i].loja})") }
-    if citados < linhas.len() { partes.push(dizer(.MaisJogos(linhas.len() - citados))) }
+    os_primeiros(["${l.titulo} (${l.loja})" for l in linhas])
+}
+
+// Com nomes demais, cita três e conta o resto.
+priv fn os_primeiros(nomes: Vec<str>) -> Vec<str> needs { Lingua } {
+    if nomes.len() <= CABEM_NO_AVISO { return nomes.clone() }
+    let partes = nomes[0..3].to_vec()
+    partes.push(dizer(.MaisJogos(nomes.len() - 3)))
     partes
 }
 
@@ -283,11 +287,12 @@ priv fn gravar_lista(pasta: str, c: Consulta) needs { Lingua, std.sys.Clock, std
     std.sys.Fs.write_atomic("$pasta\\last-check.txt", s)?
 }
 
-// Clicar na notificação abre o endereço dropgoblin:, que mostra a janela. Com jogo novo,
+// Clicar na notificação abre o endereço dropgoblin:, que mostra a janela na aba certa. Com jogo novo,
 // quem faz barulho é o baú, e a notificação fica muda.
 pub fn xml_do_aviso(a: Aviso) -> str {
     let audio = if a.tesouro { "<audio silent=\"true\"/>" } else { "" }
-    "<toast activationType=\"protocol\" launch=\"dropgoblin:open\"><visual><binding template=\"ToastGeneric\"><text>${para_xml(a.titulo)}</text><text>${para_xml(a.texto)}</text></binding></visual>$audio</toast>"
+    let onde = if a.promocao { "deals" } else { "open" }
+    "<toast activationType=\"protocol\" launch=\"dropgoblin:$onde\"><visual><binding template=\"ToastGeneric\"><text>${para_xml(a.titulo)}</text><text>${para_xml(a.texto)}</text></binding></visual>$audio</toast>"
 }
 
 priv fn para_xml(s: str) -> str {

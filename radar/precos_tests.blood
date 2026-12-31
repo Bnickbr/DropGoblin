@@ -1,0 +1,123 @@
+// Respostas da Steam e do CheapShark em 31/12/2026, reduzidas ao que o programa lê.
+namespace radar
+
+const BUSCA_HADES: str = r#"{"total":10,"items":[{"type":"app","name":"Hades II","id":1145350,"price":{"currency":"BRL","initial":8890,"final":6667}},{"type":"app","name":"Hades","id":1145360},{"type":"app","name":"Hades Original Soundtrack","id":1206340}]}"#
+const HADES: str = r#"{"item_type":0,"id":1145360,"success":1,"name":"Hades","appid":1145360,"type":0,"best_purchase_option":{"final_price_in_cents":"1849","original_price_in_cents":"7399","formatted_final_price":"R$18,49","formatted_original_price":"R$73,99","discount_pct":75,"active_discounts":[{"discount_amount":"5550","discount_end_date":1799085600}]}}"#
+const HADES_II: str = r#"{"item_type":0,"id":1145350,"success":1,"name":"Hades II","appid":1145350,"type":0,"best_purchase_option":{"final_price_in_cents":"8890","formatted_final_price":"R$88,90"}}"#
+const TRILHA_SONORA: str = r#"{"item_type":0,"id":1206340,"success":1,"name":"Hades Original Soundtrack","appid":1206340,"type":11,"best_purchase_option":{"final_price_in_cents":"1000","formatted_final_price":"R$10,00"}}"#
+const DOTA: str = r#"{"item_type":0,"id":570,"success":1,"name":"Dota 2","appid":570,"type":0,"is_free":true}"#
+const FUTURO: str = r#"{"item_type":0,"id":77,"success":1,"name":"Um Dia","appid":77,"type":0}"#
+const SEM_PAGINA: str = r#"{"item_type":0,"id":1,"success":15,"visible":false,"appid":0}"#
+
+const SHARK_HADES: str = r#"[{"gameID":"196149","steamAppID":"1145360","cheapest":"6.24","cheapestDealID":"abc","external":"Hades"}]"#
+const SHARK_PRECOS: str = r#"{"165363":{"info":{"title":"Hollow Knight"},"cheapestPriceEver":{"price":"2.99","date":1712840581},"deals":[{"storeID":"7","dealID":"outro","price":"8.00","retailPrice":"14.99"},{"storeID":"1","dealID":"vRCy%3D","price":"7.49","retailPrice":"14.99"}]},"196149":{"info":{"title":"Hades"},"cheapestPriceEver":{"price":"6.24","date":1758129350},"deals":[{"storeID":"1","dealID":"%2FRRv%3D","price":"6.24","retailPrice":"24.99"}]}}"#
+
+fn itens(quais: Vec<str>) -> str { "{\"response\":{\"store_items\":[${std.text.join(quais, ",")}]}}" }
+
+fn steam_diz(quais: Vec<str>) needs { http.ClientStubCtrl } {
+    http.ClientStubCtrl.on_get("/IStoreBrowseService/GetItems/v1/", 200, itens(quais))
+}
+
+test "precos: preco, desconto e fim da promocao" {
+    let p = ler_precos(itens([HADES, HADES_II]))?
+    assert p.len() == 2
+    assert p[0].id == 1145360
+    assert p[0].nome == "Hades"
+    assert p[0].situacao is .AVenda
+    // A Steam manda "R$18,49". Em português, o espaço faz falta.
+    assert p[0].atual == "R$ 18,49"
+    assert p[0].cheio == "R$ 73,99"
+    assert p[0].desconto == 75
+    assert p[0].fim == 1_799_085_600_000_000_000
+    assert p[1].atual == "R$ 88,90"
+    assert p[1].cheio == "R$ 88,90"
+    assert p[1].desconto == 0
+    assert p[1].fim == 0
+}
+
+test "precos: gratis, ainda sem preco e fora da loja" {
+    let p = ler_precos(itens([DOTA, FUTURO, SEM_PAGINA]))?
+    assert p[0].situacao is .Gratis
+    assert p[1].situacao is .SemPreco
+    assert p[2].situacao is .Sumiu
+    assert p[2].id == 1
+}
+
+test "precos: resposta vazia ou estranha e falha, e nao jogo sem preco" {
+    for ruim in ["", "<html>", "{\"response\":{}}", itens([])] {
+        let falhou = try { let _ = ler_precos(ruim)?; false } catch { FalhaConsulta { .. } => true }
+        assert falhou
+    }
+}
+
+test "precos: acha o jogo no link, colado de varios jeitos" {
+    for l in ["https://store.steampowered.com/app/1145360/Hades/", "store.steampowered.com/app/1145360", " https://store.steampowered.com/app/1145360?snr=1_7 ", "https://store.steampowered.com/agecheck/app/1145360/", "https://steamcommunity.com/app/1145360/discussions/", "HTTPS://STORE.STEAMPOWERED.COM/APP/1145360/HADES"] {
+        assert entender_pedido(l) is .Codigo(1145360)
+    }
+}
+
+test "precos: nome e nome, e link de outro lugar e recusado" {
+    assert entender_pedido("  Hades II ") is .Nome("Hades II")
+    // Estes nomes de jogo existem.
+    assert entender_pedido("1942") is .Nome("1942")
+    assert entender_pedido("Half-Life 2: Episode One") is .Nome("Half-Life 2: Episode One")
+    for l in ["https://www.gog.com/game/hollow_knight", "https://store.steampowered.com/bundle/232/", "https://mal.example/app/10", "https://store.steampowered.com.mal.example/app/10", "https://store.steampowered.com/app/", "https://store.steampowered.com/app/99999999999", "www.epicgames.com/x"] {
+        assert entender_pedido(l) is .LinkEstranho
+    }
+}
+
+test "precos: a busca por nome so traz jogos e dlc" {
+    provide { LinguaPortuguesa, http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_get("/api/storesearch/", 200, BUSCA_HADES)
+        steam_diz([HADES_II, HADES, TRILHA_SONORA])
+        let r = procurar("Hades & Cia")
+        let .Jogos(jogos) = r else { assert false; return }
+        assert [j.nome.clone() for j in jogos] == ["Hades II", "Hades"]
+        let pedidos = http.ClientStubCtrl.requests()
+        assert pedidos[0].url.contains("term=Hades%20%26%20Cia")
+        assert pedidos[0].url.contains("cc=BR")
+        assert pedidos.len() == 2
+    }
+}
+
+test "precos: o link vai direto ao jogo" {
+    provide { LinguaPortuguesa, http.Client.Stub(.empty()) } {
+        steam_diz([HADES])
+        assert procurar("https://store.steampowered.com/app/1145360/Hades/") is .Jogos(j) && j.len() == 1 && j[0].desconto == 75
+        assert http.ClientStubCtrl.request_count() == 1
+    }
+}
+
+test "precos: nao achar, link estranho e loja fora do ar sao respostas diferentes" {
+    provide { LinguaPortuguesa, http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_get("/api/storesearch/", 200, "{\"total\":0,\"items\":[]}")
+        assert procurar("asdfgh") is .NaoAchei
+        assert procurar("https://www.gog.com/game/x") is .LinkEstranho
+        steam_diz([SEM_PAGINA])
+        assert procurar("https://store.steampowered.com/app/1") is .NaoAchei
+    }
+    provide { LinguaPortuguesa, http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_get("/api/storesearch/", 503, "")
+        assert procurar("Hades") is .Falhou
+    }
+}
+
+test "recorde: o menor preco de sempre e o de hoje na steam" {
+    assert ler_codigo_shark(SHARK_HADES)? == "196149"
+    assert ler_codigo_shark("[]")? == ""
+    let r = ler_recordes(SHARK_PRECOS)?
+    assert r.len() == 2
+    assert r[0].jogo == "165363"
+    assert r[0].menor == 299
+    assert r[0].hoje == 749
+    assert r[0].negocio == "vRCy%3D"
+    assert r[1].menor == 624
+}
+
+test "recorde: um valor estranho nao vira recorde de graca" {
+    assert centavos("2.99") is .Some(299)
+    assert centavos("30") is .Some(3000)
+    assert centavos("4.5") is .Some(450)
+    for ruim in ["", "x", "2,99", "1.2.3", "2.999", "-1.00", "."] { assert centavos(ruim).is_none() }
+    assert ler_recordes(SHARK_PRECOS.replace("\"2.99\"", "\"?\""))?.len() == 1
+}

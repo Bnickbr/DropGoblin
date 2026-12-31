@@ -4,7 +4,7 @@
 
 [English](README.md) | **Português**
 
-**O goblin que fareja jogo grátis.** Um programa pequeno para Windows que fica perto do relógio, avisa quando um jogo pago fica grátis na Epic, na GOG, na Steam, na Ubisoft ou na itch.io e abre a página certa para você resgatar. Também lembra você dos jogos do Prime na Luna. Em português, inglês, espanhol, francês e italiano.
+**O goblin que fareja jogo grátis.** Um programa pequeno para Windows que fica perto do relógio, avisa quando um jogo pago fica grátis na Epic, na GOG, na Steam, na Ubisoft ou na itch.io e abre a página certa para você resgatar. Também vigia o preço dos jogos da Steam que você escolher e lembra você dos jogos do Prime na Luna. Em português, inglês, espanhol, francês e italiano.
 
 Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma linguagem nova, pensada para ser escrita por IA.
 
@@ -36,9 +36,30 @@ Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma l
 | Ligar ou desligar o início automático | Marque ou desmarque **Iniciar com o Windows** na janela |
 | Trocar o idioma | Abra o instalador de novo e escolha outro. A lista e o histórico continuam |
 
+## Vigiar uma promoção
+
+![Aba Promoções: o goblin olha por uma lupa, e cada jogo tem uma etiqueta com o desconto](aplicativo/promocoes.png)
+
+Na aba **Promoções**, o goblin pega uma lupa e vigia o preço dos jogos que você escolher na Steam.
+
+1. Escreva o nome do jogo, ou cole o link da Steam, e clique em **Vigiar**.
+2. Se houver mais de um jogo com esse nome, escolha na lista que se abre.
+3. Pronto. Ele avisa quando o desconto chegar a 50%.
+
+**Quer outro desconto?** Clique na etiqueta do jogo e escolha de 25% a 90%. É também ali que você para de vigiar.
+
+- **A etiqueta fica vermelha** quando o desconto chega ao que você pediu. Os bons negócios sobem para o começo da lista.
+- **O aviso vem uma vez por promoção,** com notificação e a janela aberta nessa aba. Se o desconto aumentar, ele avisa de novo.
+- **O preço** é o da Steam no país configurado no Windows. O programa olha junto com a ronda diária. Uma promoção que comece e acabe entre duas rondas passa sem aviso.
+- **O menor preço já visto** vem do [CheapShark](https://www.cheapshark.com), em dólar, e considera várias lojas de PC. Serve para comparar, porque o recorde em reais pode ser outro.
+- **O botão Ver** abre a oferta pelo endereço do CheapShark quando há desconto. É a condição deles para fornecer os dados.
+- **Cabem 50 jogos.** Por enquanto, só da Steam.
+
+## O goblin
+
 ![O goblin olha em volta e sorri quando aparece um jogo](aplicativo/goblin.gif)
 
-**O goblin reage.** Ele olha em volta uma vez por minuto. Quando aparece um jogo novo, ele abre um sorriso esperto e continua sorrindo até a janela abrir. Se os efeitos de animação do Windows estiverem desligados, ele fica parado.
+**Ele reage.** O goblin olha em volta uma vez por minuto. Quando aparece um jogo novo, ele abre um sorriso esperto e continua sorrindo até a janela abrir. Se os efeitos de animação do Windows estiverem desligados, ele fica parado.
 
 **Achou uma tradução estranha?** Os textos em espanhol, francês e italiano foram escritos por IA e ainda não passaram por quem fala essas línguas. Correções são bem-vindas.
 
@@ -142,7 +163,7 @@ winget install --id JRSoftware.InnoSetup --exact
 powershell -ExecutionPolicy Bypass -File .\empacotar.ps1
 ```
 
-**Para conferir tudo de uma vez,** feche o DropGoblin e rode o comando abaixo. Ele testa a lógica, compila, abre o programa de verdade e confere quando a janela aparece. Leva cerca de 25 segundos, abre janelas na tela e consulta as lojas. Com `-Fotos`, fotografa a janela nos cinco idiomas, em `testes\fotos`.
+**Para conferir tudo de uma vez,** feche o DropGoblin e rode o comando abaixo. Ele testa a lógica, compila, abre o programa de verdade e confere quando a janela aparece. Leva cerca de 40 segundos. Deixe o PC livre enquanto isso: com outra janela em uso, os menus não são conferidos. Ele, abre janelas na tela e consulta as lojas. Com `-Fotos`, fotografa a janela nos cinco idiomas, em `testes\fotos`.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\testar.ps1
@@ -187,7 +208,7 @@ O teste de conexão roda com `blood run`, na pasta `experimentos\ola_https`.
 
 Projeto pessoal e experimental, sem ligação com as lojas citadas. Blood é pré-alfa e muda quase todo dia, por isso a versão está fixada em 0.0.28.
 
-As notícias de promoções vêm do [GamerPower](https://www.gamerpower.com). A lista mensal da Luna vem do [Adrenaline](https://www.adrenaline.com.br).
+As notícias de promoções vêm do [GamerPower](https://www.gamerpower.com). O menor preço já visto vem do [CheapShark](https://www.cheapshark.com). A lista mensal da Luna vem do [Adrenaline](https://www.adrenaline.com.br).
 
 ## Licença
 

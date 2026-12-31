@@ -1,0 +1,212 @@
+// O preço de um jogo. A Steam diz o preço e o desconto no país da pessoa, e o CheapShark
+// (https://www.cheapshark.com) diz o menor preço que ele já teve, em dólar.
+namespace radar
+
+const STEAM: str = "https://store.steampowered.com"
+const SHARK: str = "https://www.cheapshark.com"
+const CABEM_NA_CONSULTA_SHARK: u64 = 25
+const STEAM_NO_SHARK: str = "1"
+
+@derive(Copy, std.Json)
+pub enum Situacao { AVenda, SemPreco, Gratis, Sumiu }
+
+// "atual" e "cheio" vêm escritos pela Steam, na moeda do país. "fim" é quando a promoção
+// acaba, em nanossegundos, ou 0.
+@derive(std.Json)
+pub struct PrecoDoJogo { pub id: u32, pub nome: str, pub situacao: Situacao, pub atual: str, pub cheio: str, pub desconto: i64, pub fim: i64, pub dlc: bool }
+
+// Em centavos de dólar. "jogo" é o número no CheapShark, e "negocio", o da oferta da Steam.
+@derive(std.Json)
+pub struct Recorde { pub jogo: str, pub menor: i64, pub hoje: i64, pub negocio: str }
+
+// O que a pessoa escreveu no campo da janela.
+pub enum Pedido { Codigo(u32), Nome(str), LinkEstranho }
+
+@derive(std.Json)
+pub enum Procura { Jogos(Vec<PrecoDoJogo>), NaoAchei, LinkEstranho, Falhou }
+
+@derive(std.Json)
+priv struct BuscaDaLoja { items: Vec<ItemDaBusca> }
+
+@derive(Copy, std.Json)
+priv struct ItemDaBusca { id: u32 }
+
+@derive(std.Json)
+priv struct PrecosSteam { response: ListaSteam }
+
+@derive(std.Json)
+priv struct ListaSteam { store_items: Vec<JogoSteam> }
+
+@derive(std.Json)
+priv struct JogoSteam {
+    id: u32,
+    success: i64,
+    name: Option<str>,
+    @std.Json(rename: "type") tipo: Option<i64>,
+    is_free: Option<bool>,
+    best_purchase_option: Option<OpcaoSteam>,
+}
+
+@derive(std.Json)
+priv struct OpcaoSteam {
+    formatted_final_price: Option<str>,
+    formatted_original_price: Option<str>,
+    discount_pct: Option<i64>,
+    active_discounts: Option<Vec<DescontoSteam>>,
+}
+
+@derive(Copy, std.Json)
+priv struct DescontoSteam { discount_end_date: Option<i64> }
+
+@derive(std.Json)
+priv struct JogoShark { gameID: str }
+
+@derive(std.Json)
+priv struct PrecosShark { cheapestPriceEver: MenorShark, deals: Vec<OfertaShark> }
+
+@derive(std.Json)
+priv struct MenorShark { price: str }
+
+@derive(std.Json)
+priv struct OfertaShark { storeID: str, dealID: str, price: str }
+
+pub fn entender_pedido(escrito: str) -> Pedido {
+    let s = escrito.trim().clone()
+    if !parece_link(s) { return .Nome(s) }
+    let partes = s.lower().replace("https://", "").replace("http://", "").split("?")[0].split("#")[0].split("/")
+    let site = partes[0].replace("www.", "")
+    if site != "store.steampowered.com" && site != "steamcommunity.com" { return .LinkEstranho }
+    for i in 1..partes.len() - 1 {
+        if partes[i] != "app" { continue }
+        let n = std.num.parse_u64(partes[i + 1]) ?? 0
+        if n > 0 && n <= 0xFFFF_FFFF { return .Codigo(n.to_u32()) }
+    }
+    .LinkEstranho
+}
+
+// "Fate/stay night" é um nome. "gog.com/game/x" é um link.
+priv fn parece_link(s: str) -> bool {
+    if s.contains("://") || s.starts_with("www.") { return true }
+    if !s.contains("/") { return false }
+    let antes = s.split("/")[0]
+    antes.contains(".") && !antes.contains(" ")
+}
+
+// Entende o que foi escrito e pergunta à Steam. Cada jogo já vem com o preço.
+pub fn procurar(escrito: str) -> Procura needs { http.Client, Lingua } {
+    try {
+        let ids: Vec<u32> = match entender_pedido(escrito) {
+            .LinkEstranho => return .LinkEstranho,
+            .Codigo(id) => [id],
+            .Nome(nome) => ler_busca_da_loja(texto_de(baixar(url_da_busca(nome))?)?)?,
+        }
+        if ids.is_empty() { return .NaoAchei }
+        let jogos = consultar_precos(ids)?
+        jogos.retain({ p => !(p.situacao is .Sumiu) })
+        if jogos.is_empty() { .NaoAchei } else { .Jogos(move jogos) }
+    } catch { FalhaConsulta { .. } => .Falhou }
+}
+
+priv fn url_da_busca(nome: str) -> str needs { Lingua } {
+    let url = "$STEAM/api/storesearch/?l=${idioma_na_steam(Lingua.idioma())}&cc=${Lingua.pais()}&term="
+    std.url.encode_component(mut url, nome)
+    url
+}
+
+priv fn ler_busca_da_loja(texto: str) -> Vec<u32> fails { FalhaConsulta } {
+    [i.id for i in decodificar<BuscaDaLoja>(texto)?.items]
+}
+
+pub fn consultar_precos(ids: Vec<u32>) -> Vec<PrecoDoJogo> needs { http.Client, Lingua } fails { FalhaConsulta } {
+    let lista = std.text.join(["{\"appid\":$id}" for id in ids], ",")
+    let url = URL_ITENS_STEAM.clone()
+    std.url.encode_component(mut url, "{\"ids\":[$lista],\"context\":{\"language\":\"${idioma_na_steam(Lingua.idioma())}\",\"country_code\":\"${Lingua.pais()}\"},\"data_request\":{}}")
+    ler_precos(texto_de(baixar(url)?)?)?
+}
+
+// Deixa de fora trilhas sonoras, vídeos e programas.
+pub fn ler_precos(texto: str) -> Vec<PrecoDoJogo> fails { FalhaConsulta } {
+    let itens = decodificar<PrecosSteam>(texto)?.response.store_items
+    if itens.is_empty() { fail FalhaConsulta { motivo: .SteamInesperada } }
+    let r: Vec<PrecoDoJogo> = []
+    for j in itens {
+        let p = PrecoDoJogo { id: j.id, nome: (j.name ?? "").clone(), situacao: .Sumiu, atual: "", cheio: "", desconto: 0, fim: 0, dlc: false }
+        if j.success == 1 && !p.nome.is_empty() {
+            let tipo = tipo_da_steam(j.tipo)
+            if tipo is .NaoInformado { continue }
+            p.dlc = tipo is .Dlc
+            p.situacao = if j.is_free ?? false { .Gratis } else { .SemPreco }
+            if j.best_purchase_option is .Some(o) && o.formatted_final_price is .Some(atual) {
+                p.situacao = .AVenda
+                p.atual = com_espaco(atual)
+                p.cheio = com_espaco(o.formatted_original_price ?? atual)
+                p.desconto = o.discount_pct ?? 0
+                if p.desconto > 0 && o.active_discounts is .Some(d) && !d.is_empty() && d[0].discount_end_date is .Some(fim) { p.fim = de_segundos(fim)?.ns }
+            }
+        }
+        r.push(move p)
+    }
+    r
+}
+
+priv fn com_espaco(preco: str) -> str {
+    if preco.starts_with("R$") { "R$ ${preco[2..preco.len()].trim()}" } else { preco.clone() }
+}
+
+priv fn pedir_ao_shark(consulta: str) -> http.ClientResponse needs { http.Client } fails { FalhaConsulta } {
+    let req = http.ClientRequest.get("$SHARK/api/1.0/games?$consulta").with_timeout(http.ClientTimeout { total_ms: 20_000 })
+    // Eles exigem que o programa se identifique.
+    req = try { req.with_header("User-Agent", "DropGoblin")? } catch { _ => fail FalhaConsulta { motivo: .ConsultaFalhou("User-Agent") } }
+    try { http.Client.execute(req)? } catch { e => fail FalhaConsulta { motivo: .ConsultaFalhou(e.describe()) } }
+}
+
+// O número de um jogo da Steam no CheapShark, ou "" se eles não o conhecem.
+priv fn achar_no_shark(id: u32) -> str needs { http.Client } fails { FalhaConsulta } {
+    let r = pedir_ao_shark("steamAppID=$id")?
+    if r.status == 404 { return "" }
+    if r.status != 200 { fail FalhaConsulta { motivo: .ConsultaFalhou("HTTP ${r.status}") } }
+    ler_codigo_shark(texto_de(r)?)?
+}
+
+pub fn ler_codigo_shark(texto: str) -> str fails { FalhaConsulta } {
+    let jogos = decodificar<Vec<JogoShark>>(texto)?
+    if jogos.is_empty() { "" } else { jogos[0].gameID.clone() }
+}
+
+priv fn consultar_recordes(jogos: Vec<str>) -> Vec<Recorde> needs { http.Client } fails { FalhaConsulta } {
+    let r: Vec<Recorde> = []
+    let i: u64 = 0
+    while i < jogos.len() {
+        let fim = if i + CABEM_NA_CONSULTA_SHARK < jogos.len() { i + CABEM_NA_CONSULTA_SHARK } else { jogos.len() }
+        let resposta = pedir_ao_shark("ids=${std.text.join(jogos[i..fim].to_vec(), ",")}")?
+        if resposta.status != 200 { fail FalhaConsulta { motivo: .ConsultaFalhou("HTTP ${resposta.status}") } }
+        for x in ler_recordes(texto_de(resposta)?)? { r.push(x.clone()) }
+        i = fim
+    }
+    r
+}
+
+pub fn ler_recordes(texto: str) -> Vec<Recorde> fails { FalhaConsulta } {
+    let r: Vec<Recorde> = []
+    let precos = decodificar<std.Map<str, PrecosShark>>(texto)?
+    for (jogo, p) in precos.entries() {
+        let .Some(menor) = centavos(p.cheapestPriceEver.price) else { continue }
+        for o in p.deals {
+            if o.storeID != STEAM_NO_SHARK { continue }
+            if centavos(o.price) is .Some(hoje) { r.push(Recorde { jogo: jogo.clone(), menor, hoje, negocio: o.dealID.clone() }) }
+        }
+    }
+    r
+}
+
+// "2.99" são 299 centavos.
+pub fn centavos(s: str) -> Option<i64> {
+    let p = s.split(".")
+    if p.len() > 2 || (p.len() == 2 && (p[1].is_empty() || p[1].len() > 2)) { return .None }
+    try {
+        let inteiro = std.num.parse_u64(p[0])?
+        let resto = if p.len() == 1 { 0 } else { std.num.parse_u64(p[1])? }
+        if p.len() == 2 && p[1].len() == 1 { resto = resto * 10 }
+        .Some((inteiro * 100 + resto).to_i64())
+    } catch { std.Malformed { .. } | std.Overflow { .. } => .None }
+}

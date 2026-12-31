@@ -1,0 +1,180 @@
+// O que a aba das promoções mostra e o que o goblin diz nela.
+namespace radar
+
+fn dentro(a: Lugar, b: Lugar) -> bool { a.x >= b.x && a.y >= b.y && a.x + a.l <= b.x + b.l && fundo_de(a) <= fundo_de(b) }
+
+fn se_tocam(a: Lugar, b: Lugar) -> bool { a.x < b.x + b.l && b.x < a.x + a.l && a.y < fundo_de(b) && b.y < fundo_de(a) }
+
+fn preco(id: u32, nome: str, desconto: i64) -> PrecoDoJogo {
+    PrecoDoJogo { id, nome: nome.clone(), situacao: .AVenda, atual: if desconto == 0 { "R$ 73,99" } else { "R$ 18,49" }, cheio: "R$ 73,99", desconto, fim: if desconto == 0 { 0 } else { em("2027-01-04T18:00:00Z").ns }, dlc: false }
+}
+
+fn vigiado(id: u32, nome: str, alvo: i64) -> Vigiado { Vigiado { id, nome: nome.clone(), alvo } }
+
+fn anotados(precos: Vec<PrecoDoJogo>) -> Caderno {
+    Caderno { ultima: 1, falhou: false, jogos: [Anotado { preco: p.clone(), recorde: .None, avisado: 0 } for p in precos] }
+}
+
+fn uma(p: PrecoDoJogo, r: Option<Recorde>) -> Etiqueta needs { Lingua } fails { std.sys.IoError } {
+    let c = Caderno { ultima: 1, falhou: false, jogos: [Anotado { preco: p.clone(), recorde: r.clone(), avisado: 0 }] }
+    provide { RelogioEm(NOITE_30, -3) } { vitrine([vigiado(p.id, p.nome, 50)], c)?[0].clone() }
+}
+
+fn recorde(menor: i64, hoje: i64) -> Option<Recorde> { .Some(Recorde { jogo: "1", menor, hoje, negocio: "ab%3D" }) }
+
+test "vitrine: bom negocio mostra os dois precos e ate quando vai" {
+    provide { LinguaPortuguesa } {
+        let e = uma(preco(10, "Hades", 75), .None)?
+        assert e.bom
+        assert e.marca == "-75%"
+        assert e.preco == "R$ 18,49"
+        assert e.cheio == "R$ 73,99"
+        assert e.resto == "até 04/01"
+        assert e.recorde == ""
+        assert e.link == "https://store.steampowered.com/app/10"
+        assert descricao_da_etiqueta(e) == "Ver: Hades. Steam · R$ 18,49 · -75% · até 04/01"
+    }
+}
+
+test "vitrine: longe do desconto pedido, espera" {
+    provide { LinguaPortuguesa } {
+        let e = uma(preco(10, "A", 49), .None)?
+        assert !e.bom
+        assert e.marca == "-49%"
+        assert e.resto == "esperando 50%"
+        let sem = uma(preco(10, "A", 0), .None)?
+        assert sem.marca == "—"
+        assert sem.preco == "R$ 73,99"
+        assert sem.cheio == ""
+        assert sem.resto == "esperando 50%"
+    }
+}
+
+test "vitrine: promocao vencida nao continua na janela" {
+    provide { LinguaPortuguesa } {
+        let p = preco(10, "A", 75)
+        p.fim = em(NOITE_30).ns
+        let e = uma(p, recorde(624, 624))?
+        assert !e.bom
+        assert e.preco == "R$ 73,99"
+        assert e.cheio == ""
+        assert e.recorde.starts_with("Menor preço")
+        assert e.link == "https://store.steampowered.com/app/10"
+    }
+}
+
+test "vitrine: o recorde em dolar, e o link do cheapshark" {
+    provide { LinguaPortuguesa } {
+        let e = uma(preco(10, "Hollow Knight", 50), recorde(299, 749))?
+        assert e.recorde == "Menor preço já visto: US$$ 2,99. Hoje: US$$ 7,49"
+        assert e.link == "https://www.cheapshark.com/redirect?dealID=ab%3D"
+        assert link_seguro(e.link)
+        assert uma(preco(10, "Hades", 75), recorde(624, 624))?.recorde == "É o menor preço já visto!"
+        // Sem desconto na Steam, não há oferta: abre a página da loja.
+        assert uma(preco(10, "Hades", 0), recorde(624, 2499))?.link == "https://store.steampowered.com/app/10"
+    }
+    provide { LinguaInglesa } { assert uma(preco(10, "A", 50), recorde(5, 749))?.recorde == "Lowest ever seen: US$$0.05. Today: US$$7.49" }
+    provide { LinguaFrancesa } { assert uma(preco(10, "A", 50), recorde(300, 749))?.recorde == "Prix le plus bas\u{A0}: 3,00\u{A0}USD. Aujourd'hui\u{A0}: 7,49\u{A0}USD" }
+}
+
+test "vitrine: sem preco, fora da venda, de graca e recem-chegado" {
+    provide { LinguaPortuguesa } {
+        let p = preco(10, "A", 0)
+        p.situacao = .SemPreco
+        assert uma(p, .None)?.resto == "ainda sem preço"
+        assert uma(p, .None)?.preco == ""
+        p.situacao = .Sumiu
+        assert uma(p, .None)?.resto == "não está à venda agora"
+        p.situacao = .Gratis
+        assert uma(p, .None)?.bom
+        assert uma(p, .None)?.marca == "-100%"
+        assert uma(p, .None)?.resto == "agora é de graça"
+        provide { RelogioEm(NOITE_30, -3) } {
+            let nova = vitrine([vigiado(10, "Novo", 50)], anotados([]))?
+            assert nova[0].nome == "Novo"
+            assert nova[0].marca == "…"
+            assert nova[0].resto == "olhando o preço..."
+        }
+    }
+}
+
+test "vitrine: os bons negocios ficam em cima, do maior desconto ao menor" {
+    provide { LinguaPortuguesa, RelogioEm(NOITE_30, -3) } {
+        let lista: Vec<Vigiado> = [vigiado(1, "A", 50), vigiado(2, "B", 90), vigiado(3, "C", 50), vigiado(4, "D", 25)]
+        let v = vitrine(lista, anotados([preco(1, "A", 0), preco(2, "B", 85), preco(3, "C", 75), preco(4, "D", 30)]))?
+        assert [e.nome.clone() for e in v] == ["C", "D", "B", "A"]
+    }
+}
+
+test "vitrine: o que o goblin diz" {
+    provide { LinguaPortuguesa, RelogioEm(NOITE_30, -3) } {
+        let vazio = anotados([])
+        assert fala_das_promocoes([], vazio, false).titulo == "Qual jogo eu vigio?"
+        assert fala_das_promocoes([], vazio, true).titulo == "Farejando..."
+        let lista: Vec<Vigiado> = [vigiado(1, "A", 50), vigiado(2, "B", 50)]
+        let c = anotados([preco(1, "A", 0), preco(2, "B", 40)])
+        assert fala_das_promocoes(vitrine(lista, c)?, c, false).texto == "Nenhum dos 2 jogos chegou ao desconto que você pediu."
+        c.falhou = true
+        assert fala_das_promocoes(vitrine(lista, c)?, c, false).texto == "Tento de novo em 15 minutos."
+        let d = anotados([preco(1, "A", 60), preco(2, "B", 75)])
+        let f = fala_das_promocoes(vitrine(lista, d)?, d, false)
+        assert f.titulo == "Achei 2 bons negócios!"
+        assert f.texto == "B está com 75% de desconto."
+    }
+}
+
+test "vitrine: o italiano muda o artigo antes de vogal" {
+    assert em_italiano(.EstaCom { nome: "A", desconto: 75 }) == "A è scontato del 75%."
+    assert em_italiano(.EstaCom { nome: "A", desconto: 80 }) == "A è scontato dell'80%."
+    assert em_italiano(.Esperando(11)) == "in attesa dell'11%"
+    assert em_italiano(.AvisoEm { nome: "A", alvo: 90 }) == "Ti avviso quando A arriva al 90% di sconto."
+}
+
+test "vitrine: a aba cabe no pergaminho e na prancha" {
+    for i in 0..CABEM_NO_MAPA {
+        for rola in [false, true] {
+            assert dentro(lugar_da_etiqueta(i), MAPA)
+            let e = lugar_da_etiqueta(i)
+            assert e.x + e.l <= lugar_do_pegar(i, rola).x
+        }
+    }
+    for a in [Aba.Gratis, Aba.Promocoes] { assert dentro(lugar_da_aba(a), MAPA) }
+    assert !se_tocam(lugar_da_aba(.Gratis), lugar_da_aba(.Promocoes))
+    assert dentro(lugar_do_campo(), PRANCHA)
+    assert dentro(lugar_do_vigiar(), PRANCHA)
+    assert !se_tocam(lugar_do_campo(), lugar_do_vigiar())
+}
+
+test "vitrine: a escolha entre os jogos achados mostra o preco" {
+    provide { LinguaPortuguesa } {
+        let p = preco(10, "Dungeons & Dragons", 75)
+        // No menu do Windows, um & sozinho some.
+        assert opcao_do_menu(p, 60) == "Dungeons && Dragons · R$ 18,49 (-75%)"
+        p.dlc = true
+        p.desconto = 0
+        assert opcao_do_menu(p, 12) == "Dungeons &&… (DLC) · R$ 18,49"
+        p.situacao = .SemPreco
+        p.atual = ""
+        assert opcao_do_menu(p, 60) == "Dungeons && Dragons (DLC) · ainda sem preço"
+        p.situacao = .Gratis
+        assert opcao_do_menu(p, 60) == "Dungeons && Dragons (DLC) · Grátis"
+    }
+}
+
+test "vitrine: ao vigiar, ele combina o desconto ou ja conta que esta barato" {
+    provide { LinguaPortuguesa, RelogioEm(NOITE_30, -3) } {
+        let v = vitrine([vigiado(1, "A", 75), vigiado(2, "B", 50)], anotados([]))?
+        assert combinado_do_preco(v, preco(1, "A", 60), "A").texto == "Aviso quando A chegar a 75% de desconto."
+        let f = combinado_do_preco(v, preco(2, "B", 60), "B")
+        assert f.titulo == "Bom negócio!"
+        assert f.texto == "B está com 60% de desconto."
+    }
+}
+
+test "vitrine: o texto do campo volta do windows como foi escrito" {
+    for s in ["", "Hades", "Pokémon ✓ 🎮", "ação"] { assert de_utf16z(utf16z(s)) == s }
+    let sobra = utf16z("Oi")
+    sobra.push(65)
+    assert de_utf16z(sobra) == "Oi"
+    assert de_utf16z([0xD83D, 65, 0]) == "�A"
+}

@@ -11,17 +11,23 @@ const VERDE: u32 = 0xFFA6E88B
 const TRILHA: u32 = 0xFF9B3B1E
 const COBRE: u32 = 0xFF7A4A12
 const LUZ: u32 = 0xFFFFF3C9
+const ABA_APAGADA: u32 = 0xFF7A5A32
+const ETIQUETA_BOA: u32 = 0xFFC93A28
+const ETIQUETA_COMUM: u32 = 0xFFC9A66B
+const CONTORNO: u32 = 0xFF2C1B0C
 
 const FUNDO: i32 = 101
 const MOEDA: i32 = 105
 // Os rostos vêm na ordem dos números do ícone.
 const GOBLIN: i32 = 200
+const GOBLIN_DE_LUPA: i32 = 210
 const LUGAR_DO_GOBLIN: radar.Lugar = radar.Lugar { x: 78, y: 24, l: 190, a: 150 }
 
 struct Achado { nome: str, detalhe: str, aberta: bool }
 
 // Tudo que a janela mostra, já em palavras.
 struct Cena {
+    aba: radar.Aba,
     fala: radar.Fala,
     rosto: i32,
     // O recado do mapa quando não há tesouro, e se a busca já terminou.
@@ -29,6 +35,12 @@ struct Cena {
     terminou: bool,
     tesouros: Vec<radar.Tesouro>,
     achados: Vec<Achado>,
+    etiquetas: Vec<radar.Etiqueta>,
+    // Quantos bons negócios há na lista inteira.
+    bons: u64,
+    // Há uma busca de jogo em curso.
+    procurando: bool,
+    // A lista do pergaminho, seja qual for a aba.
     mapa: Rolagem,
     historico: Rolagem,
     iniciar: bool,
@@ -80,10 +92,13 @@ fn em(x: i32, y: i32, l: i32, a: i32) -> radar.Lugar { radar.Lugar { x, y, l, a 
 fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro, radar.Lingua } {
     let p = abrir_papel(comum, d.dpi)
     por_figura(mut d, p, FUNDO, em(0, 0, radar.LARGURA, radar.ALTURA))
-    por_figura(mut d, p, GOBLIN + c.rosto, LUGAR_DO_GOBLIN)
+    por_figura(mut d, p, c.rosto + if c.aba is .Gratis { GOBLIN } else { GOBLIN_DE_LUPA }, LUGAR_DO_GOBLIN)
     balao(p, c.fala)
-    mapa(mut d, p, c)
-    prancha(mut d, p, c)
+    abas(p, c, false)
+    match c.aba {
+        .Gratis => { mapa(mut d, p, c); prancha(mut d, p, c) },
+        .Promocoes => { promocoes(p, c); prancha_de_vigiar(p, c) },
+    }
     caixa_de_marcar(p, c.iniciar, false)
     let _ = texto(p, radar.dizer(.IniciarComOWindows), em(44, 576, 238, 23), .Comum, 135, CREME, ESQUERDA, false)
     let _ = texto(p, c.ronda, em(44, 597, 238, 19), .Comum, 118, CREME_APAGADO, ESQUERDA, false)
@@ -94,6 +109,7 @@ fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro
     let _ = Dentro.copiar(aceso, 0, 0, px(p, radar.LARGURA), px(p, radar.ALTURA), comum, 0, 0, COPIA_SIMPLES)
     let q = abrir_papel(aceso, d.dpi)
     let rola = c.mapa.total > radar.CABEM_NO_MAPA
+    abas(q, c, true)
     let i: u64 = 0
     for x in c.tesouros { botao_pegar(q, x.botao, radar.lugar_do_pegar(i, rola), true); i = i + 1 }
     i = 0
@@ -102,6 +118,13 @@ fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro
         placa(q, em(l.x + 2, l.y + 1, largura_do_achado(c) - 4, l.a - 2), 6, 0x30FFE2A8, 0x30FFE2A8, LUZ, 12)
         i = i + 1
     }
+    i = 0
+    for e in c.etiquetas {
+        etiqueta(q, e, i, true)
+        botao_pegar(q, radar.dizer(.Ver), radar.lugar_do_pegar(i, rola), true)
+        i = i + 1
+    }
+    if c.aba is .Promocoes && !c.procurando { botao_pegar(q, radar.dizer(.Vigiar), radar.lugar_do_vigiar(), true) }
     setas(q, .Mapa, c.mapa, true)
     setas(q, .Historico, c.historico, true)
     caixa_de_marcar(q, c.iniciar, true)
@@ -124,7 +147,6 @@ fn balao(p: Papel, f: radar.Fala) needs { Gdi } {
 }
 
 fn mapa(mut d: Desenho, p: Papel, c: Cena) needs { Gdi, Dentro, radar.Lingua } {
-    let _ = texto(p, radar.dizer(.TesourosDeAgora), em(266, 163, 226, 26), .Titulo, 185, TINTA, ESQUERDA, false)
     if c.tesouros.is_empty() { sem_tesouro(p, c); return }
     let rola = c.mapa.total > radar.CABEM_NO_MAPA
     trilha(p, c.tesouros.len())
@@ -140,6 +162,76 @@ fn mapa(mut d: Desenho, p: Papel, c: Cena) needs { Gdi, Dentro, radar.Lingua } {
     }
     setas(p, .Mapa, c.mapa, false)
     let _ = texto(p, radar.dizer(.ComoPegar), em(98, 429, 390, 20), .Inclinada, 120, TINTA_CLARA, ESQUERDA, false)
+}
+
+fn nome_da_aba(c: Cena, a: radar.Aba) -> str needs { radar.Lingua } {
+    if a is .Gratis { return radar.dizer(.AbaGratis) }
+    if c.bons == 0 { radar.dizer(.AbaPromocoes) } else { "${radar.dizer(.AbaPromocoes)} (${c.bons})" }
+}
+
+fn mesma_aba(a: radar.Aba, b: radar.Aba) -> bool { (a is .Gratis) == (b is .Gratis) }
+
+fn abas(p: Papel, c: Cena, acesas: bool) needs { Gdi, radar.Lingua } {
+    for a in [radar.Aba.Gratis, radar.Aba.Promocoes] {
+        let l = radar.lugar_da_aba(a)
+        let aberta = mesma_aba(a, c.aba)
+        if acesas { placa(p, em(l.x + 2, l.y + 2, l.l - 4, l.a - 4), 7, 0x50FFFFFF, 0x50FFFFFF, COBRE, 12) }
+        let m = escrever(p, nome_da_aba(c, a), em(l.x, l.y + 2, l.l, 26), .Titulo, 175, if aberta { TINTA } else { ABA_APAGADA }, CENTRO, false)
+        if aberta {
+            let meio = l.x + l.l / 2
+            risco(p, [meio - m.largura / 2, l.y + 29, meio + m.largura / 2, l.y + 29], PRESSA, 30)
+        }
+    }
+}
+
+fn promocoes(p: Papel, c: Cena) needs { Gdi, radar.Lingua } {
+    if c.etiquetas.is_empty() { sem_tesouro(p, c); return }
+    let rola = c.mapa.total > radar.CABEM_NO_MAPA
+    let i: u64 = 0
+    for e in c.etiquetas {
+        let l = radar.lugar_do_tesouro(i)
+        let b = radar.lugar_do_pegar(i, rola)
+        let largura = b.x - 104
+        // Com o recorde, são três linhas.
+        let y = if e.recorde.is_empty() { l.y + 7 } else { l.y + 1 }
+        etiqueta(p, e, i, false)
+        let _ = texto(p, e.nome, em(100, y, largura, 22), .Forte, 150, TINTA, ESQUERDA, false)
+        let resto = trecho(p, "Steam", em(100, y + 20, largura, 19), .Comum, 125, TINTA_CLARA)
+        for (s, letra, cor) in [(e.preco.clone(), Letra.Forte, if e.bom { PRESSA } else { TINTA_CLARA }), (e.cheio.clone(), Letra.Riscada, TINTA_CLARA), (e.resto.clone(), Letra.Comum, TINTA_CLARA)] {
+            if s.is_empty() { continue }
+            // A medida do Windows não conta os espaços das pontas.
+            resto = trecho(p, "·", radar.Lugar { x: resto.x + 5, y: resto.y, l: resto.l - 5, a: resto.a }, .Comum, 125, TINTA_CLARA)
+            resto = radar.Lugar { x: resto.x + 5, y: resto.y, l: resto.l - 5, a: resto.a }
+            resto = trecho(p, s, resto, letra, 125, cor)
+        }
+        let _ = texto(p, e.recorde, em(100, y + 37, largura, 18), .Inclinada, 115, TINTA_CLARA, ESQUERDA, false)
+        botao_pegar(p, radar.dizer(.Ver), b, false)
+        i = i + 1
+    }
+    setas(p, .Mapa, c.mapa, false)
+    let _ = texto(p, radar.dizer(.DicaDaEtiqueta), em(60, 429, 450, 20), .Inclinada, 120, TINTA_CLARA, ESQUERDA, false)
+}
+
+// Uma etiqueta de preço, um pouco torta. Vermelha quando o desconto chegou ao que você pediu.
+fn etiqueta(p: Papel, e: radar.Etiqueta, i: u64, acesa: bool) needs { Gdi } {
+    let l = radar.lugar_da_etiqueta(i)
+    let _ = Gdi.mover(p.g, px(p, l.x + 30).to_f32(), px(p, l.y + 23).to_f32(), 0)
+    let _ = Gdi.girar(p.g, -14.0, 0)
+    let corpo: Vec<i32> = [-26, 0, -14, -14, 24, -14, 27, -11, 27, 11, 24, 14, -14, 14, -26, 0, -14, -14]
+    if acesa { risco(p, corpo, LUZ, 60) }
+    forma(p, corpo, if e.bom { ETIQUETA_BOA } else { ETIQUETA_COMUM })
+    risco(p, corpo, CONTORNO, 22)
+    placa(p, em(-17, -3, 6, 6), 3, 0xFFF3E2B8, 0xFFF3E2B8, CONTORNO, 15)
+    // "-100%" precisa de letra menor para não encostar no furo.
+    let _ = texto(p, e.marca, em(-12, -12, 40, 24), .Forte, if e.desconto > 99 { 100 } else { 120 }, if e.bom { 0xFFFFFFFF } else { TINTA }, CENTRO, false)
+    let _ = Gdi.endireitar(p.g)
+}
+
+fn prancha_de_vigiar(p: Papel, c: Cena) needs { Gdi, radar.Lingua } {
+    let _ = texto(p, radar.dizer(.VigiarUmJogo), em(50, 472, 400, 24), .Titulo, 160, CREME, ESQUERDA, false)
+    placa(p, radar.lugar_do_campo(), 7, 0xFF1D130D, 0xFF1D130D, 0xFFA07F48, 14)
+    let nome = if c.procurando { "..." } else { radar.dizer(.Vigiar) }
+    botao_pegar(p, nome, radar.lugar_do_vigiar(), false)
 }
 
 // O caminho sai da mão do goblin e passa por cada tesouro.

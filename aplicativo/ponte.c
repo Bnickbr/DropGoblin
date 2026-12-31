@@ -25,7 +25,7 @@ enum { ROSTOS = 8 };
 enum { MSG_ICONE = WM_APP + 1, MSG_MOSTRAR, MSG_SAIR };
 // Os mesmos números estão em main.blood.
 enum { EV_MOSTRAR = 1, EV_MENU, EV_COMANDO, EV_RELOGIO, EV_CHECOU, EV_SAIR, EV_ESCONDEU, EV_QUADRO,
-       EV_TECLA, EV_RODA, EV_APERTOU, EV_ARRASTOU, EV_APARENCIA };
+       EV_TECLA, EV_RODA, EV_APERTOU, EV_ARRASTOU, EV_APARENCIA, EV_PROCUROU, EV_VOLTOU };
 
 // Fila própria: enquanto um menu está aberto, o Windows entrega mensagens direto à
 // janela, e elas se perderiam se dependessem da fila dele.
@@ -33,7 +33,11 @@ static struct { unsigned evento, dado; } fila[32];
 static int primeiro, quantos;
 static HWND janela;
 static HFONT fonte;
-static HANDLE checagem;
+// Os trabalhos em segundo plano: a checagem das lojas e, na aba das promoções, a busca de
+// um jogo ou dos preços.
+static HANDLE trabalhos[2];
+static HWND campo;
+static wchar_t dica[128];
 static UINT msg_barra_recriada;
 static NOTIFYICONDATAW icone;
 
@@ -87,6 +91,25 @@ static void pintar_texto(DRAWITEMSTRUCT *d) {
     DrawTextW(d->hDC, s, -1, &d->rcItem, DT_NOPREFIX | DT_WORDBREAK);
 }
 
+// Com o campo vazio, mostra dentro dele o que dá para escrever. O texto de dica do próprio
+// Windows é cinza e não se lê no fundo escuro.
+static LRESULT CALLBACK proc_campo(HWND h, UINT m, WPARAM w, LPARAM l, UINT_PTR id, DWORD_PTR dado) {
+    LRESULT r = DefSubclassProc(h, m, w, l);
+    if (m != WM_PAINT || GetWindowTextLengthW(h)) return r;
+    RECT c;
+    HideCaret(h);
+    HDC dc = GetDC(h);
+    HGDIOBJ antes = SelectObject(dc, fonte);
+    SendMessageW(h, EM_GETRECT, 0, (LPARAM)&c);
+    SetBkMode(dc, TRANSPARENT);
+    SetTextColor(dc, tematica ? RGB(0xD0, 0xB7, 0x91) : GetSysColor(COLOR_GRAYTEXT));
+    DrawTextW(dc, dica, -1, &c, DT_NOPREFIX | DT_SINGLELINE | DT_END_ELLIPSIS);
+    SelectObject(dc, antes);
+    ReleaseDC(h, dc);
+    ShowCaret(h);
+    return r;
+}
+
 static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     static int roda;
     PAINTSTRUCT p;
@@ -95,9 +118,20 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
         if (l == WM_LBUTTONUP) anotar(EV_MOSTRAR, 0);
         if (l == WM_RBUTTONUP) anotar(EV_MENU, 0);
         return 0;
-    case MSG_MOSTRAR: anotar(EV_MOSTRAR, 0); return 0;
+    case MSG_MOSTRAR: anotar(EV_MOSTRAR, (unsigned)w); return 0;
     case MSG_SAIR: anotar(EV_SAIR, 0); return 0;
-    case WM_COMMAND: if (HIWORD(w) == BN_CLICKED) anotar(EV_COMANDO, LOWORD(w)); return 0;
+    case WM_COMMAND:
+        if (campo && (HWND)l == campo) { if (HIWORD(w) == EN_CHANGE) InvalidateRect(campo, NULL, TRUE); return 0; }
+        if (HIWORD(w) == BN_CLICKED) anotar(EV_COMANDO, LOWORD(w));
+        return 0;
+    case WM_CTLCOLOREDIT: {
+        if (!tematica) break;
+        static HBRUSH fundo;
+        if (!fundo) fundo = CreateSolidBrush(RGB(0x1D, 0x13, 0x0D));
+        SetTextColor((HDC)w, RGB(0xF6, 0xE7, 0xC8));
+        SetBkColor((HDC)w, RGB(0x1D, 0x13, 0x0D));
+        return (LRESULT)fundo;
+    }
     case WM_TIMER:
         if (w == QUADRO) KillTimer(h, QUADRO);
         anotar(w == QUADRO ? EV_QUADRO : EV_RELOGIO, 0);
@@ -131,7 +165,10 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     case WM_MOUSEMOVE: if (GetCapture() == h) anotar(EV_ARRASTOU, ponto(l)); return 0;
     case WM_LBUTTONUP: ReleaseCapture(); return 0;
     // Voltar para a janela devolve o foco ao botão em que você estava.
-    case WM_ACTIVATE: if (LOWORD(w) == WA_INACTIVE) ultimo_foco = GetFocus(); break;
+    case WM_ACTIVATE:
+        if (LOWORD(w) == WA_INACTIVE) ultimo_foco = GetFocus();
+        else anotar(EV_VOLTOU, 0);
+        break;
     case WM_SETFOCUS: if (IsChild(h, ultimo_foco) && IsWindowVisible(ultimo_foco)) SetFocus(ultimo_foco); return 0;
     case WM_SETTINGCHANGE: if (w == SPI_SETHIGHCONTRAST) anotar(EV_APARENCIA, 0); break;
     }
@@ -177,12 +214,18 @@ int resgate_criar_janela(int largura, int altura, int porcento) {
 // De quanto em quanto tempo o programa olha o relógio.
 void resgate_minuto(int ms) { SetTimer(janela, RELOGIO, ms, NULL); }
 
-// tipo: 0 texto, 1 botão, 2 caixa de marcar, 3 botão que o Tab pula
+// tipo: 0 texto, 1 botão, 2 caixa de marcar, 3 botão que o Tab pula, 4 campo de escrever
 int resgate_controle(int tipo, int id) {
-    static const DWORD estilos[] = {SS_OWNERDRAW, WS_TABSTOP | BS_PUSHBUTTON, WS_TABSTOP | BS_AUTOCHECKBOX, BS_PUSHBUTTON};
-    HWND h = CreateWindowExW(0, tipo ? WC_BUTTONW : WC_STATICW, L"", WS_CHILD | WS_CLIPSIBLINGS | estilos[tipo],
+    static const DWORD estilos[] = {SS_OWNERDRAW, WS_TABSTOP | BS_PUSHBUTTON, WS_TABSTOP | BS_AUTOCHECKBOX, BS_PUSHBUTTON,
+                                    WS_TABSTOP | ES_AUTOHSCROLL};
+    HWND h = CreateWindowExW(tipo == 4 ? WS_EX_CLIENTEDGE : 0, tipo == 4 ? WC_EDITW : tipo ? WC_BUTTONW : WC_STATICW, L"", WS_CHILD | WS_CLIPSIBLINGS | estilos[tipo],
                              0, 0, 0, 0, janela, (HMENU)(INT_PTR)id, NULL, NULL);
     if (h) SendMessageW(h, WM_SETFONT, (WPARAM)fonte, 0);
+    if (h && tipo == 4) {
+        campo = h;
+        SendMessageW(h, EM_SETLIMITTEXT, 300, 0);
+        SetWindowSubclass(h, proc_campo, 1, 0);
+    }
     return h != NULL;
 }
 
@@ -202,7 +245,12 @@ void resgate_texto(int id, const wchar_t *texto) {
     if (lstrcmpW(antes, texto)) SetWindowTextW(h, texto);
 }
 
+void resgate_dica(const wchar_t *texto) { lstrcpynW(dica, texto, ARRAYSIZE(dica)); }
+
+void resgate_ler_campo(wchar_t *texto, int tamanho) { GetWindowTextW(campo, texto, tamanho); }
+
 void resgate_ativar(int id, int sim) { EnableWindow(GetDlgItem(janela, id), sim); }
+int resgate_na_frente(void) { return GetForegroundWindow() == janela; }
 int resgate_marcada(int id) { return IsDlgButtonChecked(janela, id) == BST_CHECKED; }
 void resgate_marcar(int id, int sim) { CheckDlgButton(janela, id, sim ? BST_CHECKED : BST_UNCHECKED); }
 
@@ -231,6 +279,9 @@ HDC resgate_tela(int qual) {
 // Mostra o que foi desenhado. Com 0, usa a aparência comum do Windows.
 void resgate_pintar(int sim) {
     if (tematica != sim) {
+        // O contorno do campo faz parte do desenho.
+        SetWindowLongPtrW(campo, GWL_EXSTYLE, sim ? 0 : WS_EX_CLIENTEDGE);
+        SetWindowPos(campo, NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
         // Barra de título na cor da toca, no Windows 11. O 10 só escurece.
         BOOL escura = sim;
         COLORREF fundo = sim ? RGB(0x12, 0x0E, 0x18) : DWMWA_COLOR_DEFAULT, letra = sim ? RGB(0xF6, 0xE7, 0xC8) : DWMWA_COLOR_DEFAULT;
@@ -344,11 +395,15 @@ int resgate_menu_abrir(int onde) {
 
 // Setas, Home, End e páginas andam pelas listas. Quem decide para onde é o Blood.
 static int tecla(MSG *m) {
-    // Enter aperta o botão em que você está, mesmo que tenha chegado a ele pelas setas.
+    // Enter aperta o botão em que você está, mesmo que tenha chegado a ele pelas setas. No
+    // campo, é como apertar o botão ao lado dele.
     if (m->message == WM_KEYDOWN && m->wParam == VK_RETURN && IsChild(janela, m->hwnd)) {
-        if (!(m->lParam & 1 << 30)) SendMessageW(m->hwnd, BM_CLICK, 0, 0);
+        if (m->lParam & 1 << 30) return 1;
+        if (m->hwnd == campo) anotar(EV_COMANDO, GetDlgCtrlID(campo));
+        else SendMessageW(m->hwnd, BM_CLICK, 0, 0);
         return 1;
     }
+    if (m->hwnd == campo) return 0;
     if (m->message != WM_KEYDOWN || m->wParam < VK_PRIOR || m->wParam > VK_DOWN || m->wParam == VK_LEFT || m->wParam == VK_RIGHT) return 0;
     if (m->hwnd != janela && !IsChild(janela, m->hwnd)) return 0;
     anotar(EV_TECLA, (m->hwnd == janela ? 0 : GetDlgCtrlID(m->hwnd)) << 16 | (unsigned)m->wParam);
@@ -370,27 +425,34 @@ unsigned long long resgate_esperar(void) {
             quantos--;
             return r;
         }
-        DWORD n = checagem ? 1 : 0;
-        if (MsgWaitForMultipleObjectsEx(n, &checagem, INFINITE, QS_ALLINPUT, MWMO_INPUTAVAILABLE) == WAIT_OBJECT_0 && n) {
+        HANDLE ativos[2];
+        int quais[2];
+        DWORD n = 0;
+        for (int i = 0; i < 2; i++) if (trabalhos[i]) { ativos[n] = trabalhos[i]; quais[n++] = i; }
+        DWORD acabou = MsgWaitForMultipleObjectsEx(n, ativos, INFINITE, QS_ALLINPUT, MWMO_INPUTAVAILABLE) - WAIT_OBJECT_0;
+        if (acabou < n) {
             DWORD codigo = 1;
-            GetExitCodeProcess(checagem, &codigo);
-            CloseHandle(checagem);
-            checagem = NULL;
-            anotar(EV_CHECOU, codigo ? 1 : 0);
+            GetExitCodeProcess(ativos[acabou], &codigo);
+            CloseHandle(ativos[acabou]);
+            trabalhos[quais[acabou]] = NULL;
+            anotar(quais[acabou] ? EV_PROCUROU : EV_CHECOU, codigo ? 1 : 0);
         }
     }
 }
 
-// A checagem roda em outro processo: a janela não trava e a memória da consulta é devolvida.
-int resgate_iniciar_checagem(void) {
+// O que usa a internet roda em outro processo: a janela não trava e a memória da consulta é
+// devolvida. 0: checa as lojas. 1: procura um jogo. 2: olha os preços.
+int resgate_trabalhar(int qual) {
+    static const wchar_t *modos[] = {L"--check", L"--search", L"--prices"};
+    HANDLE *vaga = &trabalhos[qual > 0];
     wchar_t eu[MAX_PATH], linha[MAX_PATH + 32];
-    if (checagem || !GetModuleFileNameW(NULL, eu, MAX_PATH)) return 0;
-    wsprintfW(linha, L"\"%s\" --check", eu);
+    if (*vaga || !GetModuleFileNameW(NULL, eu, MAX_PATH)) return 0;
+    wsprintfW(linha, L"\"%s\" %s", eu, modos[qual]);
     STARTUPINFOW s = {sizeof s};
     PROCESS_INFORMATION p;
     if (!CreateProcessW(eu, linha, NULL, NULL, FALSE, 0, NULL, NULL, &s, &p)) return 0;
     CloseHandle(p.hThread);
-    checagem = p.hProcess;
+    *vaga = p.hProcess;
     return 1;
 }
 
@@ -399,12 +461,14 @@ void resgate_encerrar(void) {
     DestroyWindow(janela);
 }
 
-// Fala com o programa que já está aberto. Devolve 0 se não há nenhum.
-int resgate_chamar_aberto(int sair) {
+// Fala com o programa que já está aberto. 0: mostrar. 1: mostrar as promoções. 2: sair.
+// Devolve 0 se não há nenhum.
+int resgate_chamar_aberto(int pedido) {
+    int sair = pedido == 2;
     HWND h = FindWindowW(CLASSE, NULL);
     if (!h) return 0;
     AllowSetForegroundWindow(ASFW_ANY);
-    PostMessageW(h, sair ? MSG_SAIR : MSG_MOSTRAR, 0, 0);
+    PostMessageW(h, sair ? MSG_SAIR : MSG_MOSTRAR, pedido, 0);
     for (int i = 0; sair && i < 50 && FindWindowW(CLASSE, NULL); i++) Sleep(100);
     return 1;
 }

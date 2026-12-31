@@ -1,0 +1,109 @@
+// A aba das promoções, já em palavras: uma etiqueta por jogo vigiado e a fala do goblin.
+namespace radar
+
+// "marca" é o que vai escrito na etiqueta. "cheio" fica vazio sem desconto, e "preco", sem
+// preço nenhum. "bom" é se chegou ao que você pediu.
+pub struct Etiqueta {
+    pub id: u32,
+    pub nome: str,
+    pub alvo: i64,
+    pub desconto: i64,
+    pub bom: bool,
+    pub marca: str,
+    pub preco: str,
+    pub cheio: str,
+    pub resto: str,
+    pub recorde: str,
+    pub link: str,
+}
+
+// Primeiro os bons negócios. Em cada grupo, do maior desconto ao menor.
+pub fn vitrine(lista: Vec<Vigiado>, c: Caderno) -> Vec<Etiqueta> needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
+    let agora = std.sys.Clock.wall()
+    let r: Vec<Etiqueta> = []
+    for j in lista { r.push(etiqueta(j, anotacao(c, j.id), agora)?) }
+    r.sort_by_key({ e => if e.bom { -1000 - e.desconto } else { -e.desconto } })
+    r
+}
+
+priv fn etiqueta(j: Vigiado, a: Option<Anotado>, agora: std.time.Timestamp) -> Etiqueta needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
+    let e = Etiqueta { id: j.id, nome: j.nome.clone(), alvo: j.alvo, desconto: 0, bom: false, marca: "…", preco: "", cheio: "", resto: dizer(.OlhandoOPreco), recorde: "", link: "$STEAM/app/${j.id}" }
+    let .Some(x) = a else { return e }
+    let p = x.preco
+    // Com o PC desligado, a promoção pode ter acabado depois da última rodada.
+    let vale = p.fim == 0 || p.fim > agora.ns
+    e.desconto = if vale { desconto_de(p) } else { 0 }
+    e.bom = e.desconto >= j.alvo
+    e.marca = if e.desconto > 0 { "-${e.desconto}%" } else { "—" }
+    e.resto = match p.situacao {
+        .AVenda => if !e.bom { dizer(.Esperando(j.alvo)) } else if p.fim > 0 { dizer(.Ate(dia_de(p.fim)?)) } else { "" },
+        .SemPreco => dizer(.SemPreco),
+        .Gratis => dizer(.AgoraDeGraca),
+        .Sumiu => dizer(.ForaDaVenda),
+    }
+    if !(p.situacao is .AVenda) { return e }
+    e.preco = if e.desconto > 0 { p.atual.clone() } else { p.cheio.clone() }
+    if e.desconto > 0 { e.cheio = p.cheio.clone() }
+    if x.recorde is .Some(r) {
+        e.recorde = if e.desconto > 0 && r.hoje <= r.menor { dizer(.MenorJaVisto) } else { dizer(.RecordeEHoje { menor: em_dolares(r.menor), hoje: em_dolares(r.hoje) }) }
+        // Em troca dos dados, o CheapShark pede que a oferta seja aberta por ele.
+        if e.desconto > 0 && !r.negocio.is_empty() { e.link = "$SHARK/redirect?dealID=${r.negocio}" }
+    }
+    e
+}
+
+priv fn dia_de(ns: i64) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
+    data_curta(std.time.format_date(std.time.local(std.time.Timestamp { ns })?.date), false)
+}
+
+priv fn em_dolares(centavos: i64) -> str needs { Lingua } { dizer(.Dolares("${centavos / 100}.${dois(centavos % 100)}")) }
+
+// O que o leitor de telas fala no botão, que na tela só mostra "Ver".
+pub fn descricao_da_etiqueta(e: Etiqueta) -> str needs { Lingua } {
+    let partes: Vec<str> = ["Steam"]
+    for x in [e.preco.clone(), if e.desconto > 0 { e.marca.clone() } else { "" }, e.resto.clone()] { if !x.is_empty() { partes.push(x.clone()) } }
+    let recorde = if e.recorde.is_empty() { "" } else { ". ${e.recorde}" }
+    dizer(.ComRotulo { nome: dizer(.Ver), texto: "${e.nome}. ${std.text.join(partes, " · ")}$recorde" })
+}
+
+pub fn fala_das_promocoes(v: Vec<Etiqueta>, c: Caderno, verificando: bool) -> Fala needs { Lingua } {
+    if verificando { return Fala { titulo: dizer(.Farejando), texto: dizer(.UmInstante) } }
+    if v.is_empty() { return Fala { titulo: dizer(.QualJogoVigio), texto: dizer(.AvisoQuandoBarato) } }
+    let bons = bons_negocios(v)
+    if bons > 0 {
+        let nome = encurtar(v[0].nome, LETRAS_NO_BALAO)
+        return Fala {
+            titulo: if bons == 1 { dizer(.AcheiUmNegocio) } else { dizer(.AcheiNegocios(bons)) },
+            texto: if v[0].preco.is_empty() { dizer(.FicouDeGraca(nome)) } else { dizer(.EstaCom { nome, desconto: v[0].desconto }) },
+        }
+    }
+    if c.falhou { return Fala { titulo: dizer(.PrecosPorVir), texto: dizer(.TentoDeNovo(PAUSA)) } }
+    Fala { titulo: dizer(.DeOlho), texto: dizer(.NenhumChegou(v.len())) }
+}
+
+pub fn bons_negocios(v: Vec<Etiqueta>) -> u64 {
+    let n: u64 = 0
+    for e in v { if e.bom { n = n + 1 } }
+    n
+}
+
+// Um jogo achado pela busca, com o preço. "letras" é quantas cabem do nome.
+pub fn opcao_do_menu(p: PrecoDoJogo, letras: u64) -> str needs { Lingua } {
+    // No menu do Windows, & sublinha a letra seguinte, e && é um & de verdade.
+    let nome = encurtar(p.nome, letras).replace("&", "&&")
+    let preco = match p.situacao {
+        .AVenda => if p.desconto > 0 { "${p.atual} (-${p.desconto}%)" } else { p.atual.clone() },
+        .SemPreco => dizer(.SemPreco),
+        .Gratis => dizer(.AbaGratis),
+        .Sumiu => dizer(.ForaDaVenda),
+    }
+    "$nome${if p.dlc { " (DLC)" } else { "" }} · $preco"
+}
+
+// A resposta do goblin a quem acaba de pôr um jogo na lista.
+pub fn combinado_do_preco(v: Vec<Etiqueta>, p: PrecoDoJogo, nome: str) -> Fala needs { Lingua } {
+    let alvo = ALVO_COMUM
+    for e in v { if e.id == p.id { alvo = e.alvo } }
+    if p.desconto >= alvo { return Fala { titulo: dizer(.BomNegocio), texto: dizer(.EstaCom { nome: nome.clone(), desconto: p.desconto }) } }
+    Fala { titulo: dizer(.Combinado), texto: dizer(.AvisoEm { nome: nome.clone(), alvo }) }
+}

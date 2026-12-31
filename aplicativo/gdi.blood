@@ -4,6 +4,9 @@ namespace aplicativo
 
 extern service Gdi {
     fn iniciar(mut ficha: u64, @ptr entrada: [u64], saida: u64) -> i32 = "GdiplusStartup"
+    fn mover(g: u64, x: f32, y: f32, ordem: i32) -> i32 = "GdipTranslateWorldTransform"
+    fn girar(g: u64, graus: f32, ordem: i32) -> i32 = "GdipRotateWorldTransform"
+    fn endireitar(g: u64) -> i32 = "GdipResetWorldTransform"
     fn abrir_tela(dc: u64, mut g: u64) -> i32 = "GdipCreateFromHDC"
     fn fechar_tela(g: u64) -> i32 = "GdipDeleteGraphics"
     fn suavizar(g: u64, modo: i32) -> i32 = "GdipSetSmoothingMode"
@@ -115,7 +118,10 @@ fn placa(p: Papel, l: radar.Lugar, raio: i32, de: u32, ate: u32, borda: u32, gro
     let y = px(p, l.y)
     let largura = px(p, l.x + l.l) - x
     let altura = px(p, l.y + l.a) - y
+    // Um arredondamento pode deixar o canto maior que a placa, e o contorno ganharia espinhos.
     let d = px(p, raio * 2)
+    if d > largura { d = largura }
+    if d > altura { d = altura }
     let _ = Gdi.caminho(0, mut c)
     let _ = Gdi.arco(c, x, y, d, d, 180.0, 90.0)
     let _ = Gdi.arco(c, x + largura - d, y, d, d, 270.0, 90.0)
@@ -157,19 +163,23 @@ fn forma(p: Papel, v: Vec<i32>, cor: u32) needs { Gdi } {
 }
 
 @derive(Copy)
-enum Letra { Titulo, Comum, Forte, Inclinada }
+enum Letra { Titulo, Comum, Forte, Inclinada, Riscada }
 
 const ESQUERDA: i32 = 0
 const CENTRO: i32 = 1
 
+@derive(Copy)
+struct Medida { linhas: i32, largura: i32 }
+
 // Escreve em uma linha, com reticências se não couber, ou em várias. O tamanho vem em
-// décimos de ponto. Devolve quantas linhas o texto ocupa.
-fn texto(p: Papel, s: str, l: radar.Lugar, letra: Letra, tamanho: i32, cor: u32, lado: i32, varias: bool) -> i32 needs { Gdi } {
+// décimos de ponto.
+fn escrever(p: Papel, s: str, l: radar.Lugar, letra: Letra, tamanho: i32, cor: u32, lado: i32, varias: bool) -> Medida needs { Gdi } {
     let (nome, estilo): (str, i32) = match letra {
         .Titulo => ("Palatino Linotype", 1),
         .Comum => ("Segoe UI", 0),
         .Forte => ("Segoe UI Semibold", 0),
         .Inclinada => ("Segoe UI", 2),
+        .Riscada => ("Segoe UI", 8),
     }
     let familia: u64 = 0
     let fonte: u64 = 0
@@ -193,5 +203,18 @@ fn texto(p: Papel, s: str, l: radar.Lugar, letra: Letra, tamanho: i32, cor: u32,
     let _ = Gdi.soltar_formato(formato)
     let _ = Gdi.soltar_fonte(fonte)
     let _ = Gdi.soltar_familia(familia)
-    linhas
+    // O Windows soma uma folga de um terço da letra.
+    Medida { linhas, largura: (caixa[2] * 96.0 / p.dpi.to_f32()).to_i32() - tamanho / 30 }
+}
+
+// Devolve quantas linhas o texto ocupa.
+fn texto(p: Papel, s: str, l: radar.Lugar, letra: Letra, tamanho: i32, cor: u32, lado: i32, varias: bool) -> i32 needs { Gdi } {
+    escrever(p, s, l, letra, tamanho, cor, lado, varias).linhas
+}
+
+// Um pedaço de uma linha que muda de letra ou de cor no meio. Devolve onde ele acaba.
+fn trecho(p: Papel, s: str, l: radar.Lugar, letra: Letra, tamanho: i32, cor: u32) -> radar.Lugar needs { Gdi } {
+    if s.is_empty() || l.l <= 0 { return l }
+    let largura = escrever(p, s, l, letra, tamanho, cor, ESQUERDA, false).largura
+    radar.Lugar { x: l.x + largura, y: l.y, l: l.l - largura, a: l.a }
 }
