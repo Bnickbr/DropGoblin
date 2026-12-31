@@ -17,9 +17,9 @@ function Conferir([string]$O, [bool]$Certo, [string]$Detalhe = '') {
     '{0,5:n1} s  {1}  {2} {3}' -f $relogio.Elapsed.TotalSeconds, $(if ($Certo) { 'ok   ' } else { 'FALHA' }), $O, $Detalhe | Write-Host
 }
 
-# Os menus só obedecem ao teclado com a janela na frente, e o Windows não deixa tomar a frente
-# de quem está usando outro programa.
-function ConferirMenu([string]$O, [bool]$Certo, [string]$Detalhe = '') {
+# Alguns testes dependem da janela que está na frente, e o Windows não deixa tomar a frente de
+# quem está usando outro programa.
+function ConferirNaFrente([string]$O, [bool]$Certo, [string]$Detalhe = '') {
     if ($Certo -or -not $script:ocupado) { Conferir $O $Certo $Detalhe }
     else { $script:pulados++; '{0,5:n1} s  pulei  {1} - outra janela estava em uso: {2}' -f $relogio.Elapsed.TotalSeconds, $O, $script:ocupado | Write-Host }
 }
@@ -69,14 +69,12 @@ public static class J {
     public static bool Verificando { get { return Escrito(105).EndsWith("..."); } }
     // Quantas linhas aparecem no mapa e no histórico.
     public static int Linhas(int primeira, int n) { int v = 0; for (int i = 0; i < n; i++) if (IsWindowVisible(GetDlgItem(H, primeira + i))) v++; return v; }
-    // O menu aberto pelo programa, e as teclas para ele.
-    static IntPtr Menu { get { int dono, p; GetWindowThreadProcessId(H, out dono); for (var m = FindWindowExW(IntPtr.Zero, IntPtr.Zero, "#32768", IntPtr.Zero); m != IntPtr.Zero; m = FindWindowExW(IntPtr.Zero, m, "#32768", IntPtr.Zero)) { GetWindowThreadProcessId(m, out p); if (p == dono && IsWindowVisible(m)) return m; } return IntPtr.Zero; } }
-    public static bool MenuAberto { get { return Menu != IntPtr.Zero; } }
     [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr SendMessageW(IntPtr h, uint m, IntPtr w, string l);
     [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr SendMessageW(IntPtr h, uint m, IntPtr w, StringBuilder l);
     public static void Escrever(int controle, string texto) { SendMessageW(GetDlgItem(H, controle), 0xC, IntPtr.Zero, texto); }
     public static string Escrito(int controle) { var s = new StringBuilder(512); SendMessageW(GetDlgItem(H, controle), 0xD, (IntPtr)512, s); return s.ToString(); }
-    public static void Apertar(int controle) { PostMessageW(GetDlgItem(H, controle), 0xF5, IntPtr.Zero, IntPtr.Zero); }
+    // O aviso de clique que o botão manda à janela. O BM_CLICK às vezes se perde atrás de outra janela.
+    public static void Apertar(int controle) { PostMessageW(H, 0x111, (IntPtr)controle, GetDlgItem(H, controle)); }
     public static void Tecla(int codigo) { PostMessageW(H, 0x100, (IntPtr)codigo, (IntPtr)1); }
     public static void TeclaEm(int controle, int codigo) { PostMessageW(GetDlgItem(H, controle), 0x100, (IntPtr)codigo, (IntPtr)1); }
     // Em pontos da janela, com a tela na escala em que ela estiver.
@@ -93,10 +91,6 @@ public static class J {
         PostMessageW(c, 0x201, (IntPtr)1, (IntPtr)((r.b - r.t) / 2 << 16 | (r.r - r.l) / 2));
         for (int i = 1; i <= 4; i++) PostMessageW(H, 0x200, (IntPtr)1, (IntPtr)(y + pontos * d / 96 * i / 4 << 16 | x));
         PostMessageW(H, 0x202, IntPtr.Zero, (IntPtr)(y + pontos * d / 96 << 16 | x));
-    }
-    public static void FotoDaTela(string arquivo) {
-        R r, m; GetWindowRect(H, out r); if (GetWindowRect(Menu, out m)) { r.t = Math.Min(r.t, m.t); r.r = Math.Max(r.r, m.r); r.b = Math.Max(r.b, m.b); }
-        using (var b = new Bitmap(r.r - r.l, r.b - r.t)) { using (var g = Graphics.FromImage(b)) g.CopyFromScreen(r.l, r.t, 0, 0, b.Size); b.Save(arquivo); }
     }
     public static int Largura { get { R r; GetWindowRect(H, out r); return r.r - r.l; } }
     public static void MudarEscala(int dpi) { PostMessageW(H, 0x8004, (IntPtr)(dpi << 16 | dpi), IntPtr.Zero); }
@@ -158,8 +152,6 @@ function Gravar($Agora, $Ultima, $Historico = @(), $Problemas = @()) {
     $e = @{ agora = (& $lista $Agora); historico = (& $lista $Historico); ultima = $Ultima; ultima_tentativa = $Ultima; tentativas = 0; problemas = (& $lista $Problemas) }
     [IO.File]::WriteAllText($estado, (ConvertTo-Json $e -Depth 6 -Compress))
 }
-# O Windows perde as teclas que chegam enquanto o menu ainda está se abrindo.
-function Teclas([int[]]$Quais) { [void](Esperar { [J]::MenuAberto } 3); Start-Sleep -Milliseconds 150; if (-not [J]::NaFrente) { $script:ocupado = (Get-Process -Id ([J]::DonoDaFrente) -ErrorAction SilentlyContinue).Name }; foreach ($t in $Quais) { [J]::Tecla($t) } }
 function Ler { try { [IO.File]::ReadAllText($estado) | ConvertFrom-Json } catch { $null } }
 function Checou { $e = Ler; $e -and $e.ultima_tentativa -gt 0 }
 
@@ -247,7 +239,7 @@ try {
         Conferir 'último aviso não se repete' (-not (Esperar { [J]::Visivel } 1.5))
         Fechar $p; $p = $null
 
-        # Desmarca a primeira loja, a Epic, pelo menu, e confere que o jogo dela some da janela.
+        # Desmarca a primeira loja, a Epic, na plaquinha, e confere que o jogo dela some da janela.
         $um = { param($t, $l) @{ titulo = $t; loja = $l; tipo = 'Jogo'; quando = 'Ate'; link = 'ftp://exemplo'; vence = [long]($agora + 80 * $hora) } }
         Gravar @((& $um 'Da Epic' 'Epic'), (& $um 'Da GOG' 'GOG')) $agora
         $p = Abrir ''
@@ -324,7 +316,7 @@ try {
     }
     Remove-Item $horario -ErrorAction SilentlyContinue
 
-    # A aba das promoções, com a Steam de verdade: procura, escolhe no menu e muda o desconto.
+    # A aba das promoções, com a Steam de verdade: procura, escolhe na plaquinha e muda o desconto.
     $lista = "$dados\watched.json"; $precos = "$dados\prices.json"
     $olhou = { try { $c = [IO.File]::ReadAllText($precos) | ConvertFrom-Json; $c.ultima -gt 0 -and $c.jogos.Count -gt 0 } catch { $false } }
     $vigiado = { try { @(([IO.File]::ReadAllText($lista) | ConvertFrom-Json).jogos) } catch { @() } }
@@ -334,19 +326,28 @@ try {
     [J]::Apertar(112)
     [void](Esperar { [J]::Linhas(114, 1) } 3)
     [J]::Escrever(114, 'hades'); [J]::Apertar(115)
-    $menu = Esperar { [J]::MenuAberto } 20
-    if ($Fotos) { Start-Sleep -Milliseconds 400; [J]::FotoDaTela("$album\menu-busca.png") }
-    Teclas 0x28, 0x0D
+    $achou = Esperar { [J]::Linhas(630, 5) -ge 2 } 20
+    if ($Fotos) { Start-Sleep -Milliseconds 300; [J]::Foto("$album\busca.png") }
+    # Com mais de cinco jogos, a lista rola. Esc desiste e deixa o nome no campo.
+    $rola = [J]::Linhas(630, 5) -eq 5
+    if ($rola) {
+        [J]::TeclaEm(630, 0x23); $rola = Esperar { [J]::Linhas(404, 1) -eq 1 } 2
+        if ($Fotos) { Start-Sleep -Milliseconds 300; [J]::Foto("$album\busca-fim.png") }
+    }
+    [J]::TeclaEm(630, 0x1B)
+    $desistiu = Esperar { [J]::Linhas(630, 5) -eq 0 -and [J]::Escrito(114) -eq 'hades' -and (& $vigiado).Count -eq 0 } 3
+    Conferir 'a busca rola, e Esc desiste' ($achou -and $rola -and $desistiu) "- $achou $rola $desistiu"
+    [J]::Apertar(115); [void](Esperar { [J]::Linhas(630, 5) -ge 2 } 20); [J]::Apertar(631)
     $entrou = Esperar { [J]::Linhas(500, 4) -eq 1 -and -not [J]::Escrito(114) } 3
-    ConferirMenu 'procura e vigia um jogo' ($menu -and $entrou -and (& $vigiado)[0].alvo -eq 50) "- $([J]::Situacao)"
-    ConferirMenu 'preço do jogo vigiado' (Esperar $olhou 20) "- $([J]::Escrito(200))"
+    ConferirNaFrente 'procura e vigia um jogo' ($achou -and $entrou -and (& $vigiado)[0].alvo -eq 50) "- $([J]::Situacao)"
+    ConferirNaFrente 'preço do jogo vigiado' (Esperar $olhou 20) "- $([J]::Escrito(200))"
     $abrirDesconto = { [J]::Apertar(500); Esperar { [J]::Linhas(620, 7) -eq 7 } 3 }
     $abriu = & $abrirDesconto
     if ($Fotos) { Start-Sleep -Milliseconds 300; [J]::Foto("$album\desconto.png") }
     [J]::Apertar(620)
-    ConferirMenu 'muda o desconto' ($abriu -and (Esperar { (& $vigiado)[0].alvo -eq 25 -and [J]::Linhas(620, 7) -eq 0 } 3)) "- $([J]::Situacao)"
+    ConferirNaFrente 'muda o desconto' ($abriu -and (Esperar { (& $vigiado)[0].alvo -eq 25 -and [J]::Linhas(620, 7) -eq 0 } 3)) "- $([J]::Situacao)"
     [void](& $abrirDesconto); [J]::Apertar(606)
-    ConferirMenu 'para de vigiar' (Esperar { [J]::Linhas(500, 4) -eq 0 -and (& $vigiado).Count -eq 0 -and [J]::Escrito(114) } 3) "- $([J]::Situacao)"
+    ConferirNaFrente 'para de vigiar' (Esperar { [J]::Linhas(500, 4) -eq 0 -and (& $vigiado).Count -eq 0 -and [J]::Escrito(114) } 3) "- $([J]::Situacao)"
     # Como se a janela fosse levada a um monitor em 150%.
     $antes = [J]::Largura
     [J]::MudarEscala(144)
@@ -357,24 +358,17 @@ try {
     Fechar $p; $p = $null
 
     if ($Completo) {
-        # Quem troca de janela no meio da busca escolhe quando voltar.
+        # Quem troca de janela no meio da busca acha a plaquinha pronta, e o teclado continua com a outra.
         $p = Abrir 'dropgoblin:deals'
         [void](Esperar { [J]::Visivel -and [J]::Situacao } 10)
         $outra = New-Object Windows.Forms.Form -Property @{ Text = 'outra janela'; Width = 300; Height = 200 }
-        # O clique vem antes: com a janela atrás, ele a deixaria ativa sem ninguém ter voltado.
-        [IO.File]::WriteAllText("$dados\found.json", '')
         [J]::Escrever(114, 'hades'); [J]::Apertar(115)
         [void](Esperar { [J]::Situacao -match 'olhando na Steam' } 2)
         $outra.Show(); $outra.Activate(); [void][J]::SetForegroundWindow($outra.Handle)
-        if (-not (Esperar { [J]::GetForegroundWindow() -eq $outra.Handle } 2)) { $script:ocupado = (Get-Process -Id ([J]::DonoDaFrente) -ErrorAction SilentlyContinue).Name }
-        # O programa pode estar gravando o arquivo neste instante.
-        $achou = Esperar { try { [IO.File]::ReadAllText("$dados\found.json").Length -gt 9 } catch { $false } } 20
-        $esperou = -not (Esperar { [J]::MenuAberto } 0.6)
-        [J]::Trazer()
-        $abriu = Esperar { [J]::MenuAberto } 2
-        if (-not $abriu -and -not [J]::NaFrente) { $script:ocupado = (Get-Process -Id ([J]::DonoDaFrente) -ErrorAction SilentlyContinue).Name }
-        ConferirMenu 'a escolha espera a volta à janela' ($achou -and $esperou -and $abriu) "- $achou $esperou $abriu"
-        if ($abriu) { Teclas 0x1B }
+        $atras = Esperar { [J]::GetForegroundWindow() -eq $outra.Handle } 2
+        if (-not $atras) { $script:ocupado = (Get-Process -Id ([J]::DonoDaFrente) -ErrorAction SilentlyContinue).Name }
+        $abriu = Esperar { [J]::Linhas(630, 5) -ge 2 } 20
+        ConferirNaFrente 'a busca não toma o teclado de outra janela' ($atras -and $abriu -and -not [J]::NaFrente) "- $atras $abriu"
         $outra.Close()
         Fechar $p; $p = $null
 
@@ -457,6 +451,7 @@ try {
                 $p = Abrir 'dropgoblin:deals'
                 if (Esperar { [J]::Visivel -and [J]::Situacao } 10) { [J]::Foto("$album\$lingua-$c.png"); $n++ }
                 if ($c -eq 'deals') { [J]::Apertar(501); [void](Esperar { [J]::Linhas(620, 7) -eq 7 } 3); Start-Sleep -Milliseconds 300; [J]::Foto("$album\$lingua-desconto.png"); [J]::TeclaEm(620, 0x1B); [void](Esperar { [J]::Linhas(500, 4) -eq 4 } 3) }
+                if ($c -eq 'deals-vazia') { [J]::Escrever(114, 'witcher'); [J]::Apertar(115); [void](Esperar { [J]::Linhas(630, 5) -ge 2 } 20); Start-Sleep -Milliseconds 300; [J]::Foto("$album\$lingua-busca.png"); [J]::TeclaEm(630, 0x1B); [void](Esperar { [J]::Linhas(105, 1) -eq 1 } 3) }
                 if ("$([J]::Linhas(500, 4)) $([J]::Linhas(300, 3))" -ne "$([Math]::Min(4, $promocoes[$c].Count)) 0") { $erradas += "$lingua-$c" }
                 Fechar $p; $p = $null
             }

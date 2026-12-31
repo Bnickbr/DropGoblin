@@ -248,17 +248,18 @@ pub fn lugar_do_pegar(i: u64, rola: bool) -> Lugar {
 }
 
 @derive(Copy)
-pub enum Lista { Mapa, Historico }
+pub enum Lista { Mapa, Historico, Achados }
 
 pub const MOEDA: i32 = 16
 
-pub fn cabem(l: Lista) -> u64 { match l { .Mapa => CABEM_NO_MAPA, .Historico => CABEM_NO_HISTORICO } }
+pub fn cabem(l: Lista) -> u64 { match l { .Mapa => CABEM_NO_MAPA, .Historico => CABEM_NO_HISTORICO, .Achados => CABEM_NA_BUSCA } }
 
 // As duas setas da rolagem e, entre elas, o curso por onde a moeda anda.
 pub fn seta(l: Lista, baixo: bool) -> Lugar {
     match l {
         .Mapa => Lugar { x: 505, y: if baixo { 401 } else { 197 }, l: 24, a: 24 },
         .Historico => Lugar { x: 491, y: if baixo { 545 } else { 495 }, l: 24, a: 24 },
+        .Achados => Lugar { x: 448, y: if baixo { 360 } else { 178 }, l: 24, a: 24 },
     }
 }
 
@@ -267,10 +268,14 @@ pub fn curso(l: Lista) -> Lugar {
     Lugar { x: cima.x, y: fundo_de(cima), l: cima.l, a: seta(l, true).y - fundo_de(cima) }
 }
 
+pub fn no_curso(l: Lista, x: i32, y: i32) -> bool {
+    let c = curso(l)
+    x >= c.x && x < c.x + c.l && y >= c.y && y < fundo_de(c)
+}
+
 pub fn lista_no_ponto(x: i32, y: i32) -> Option<Lista> {
     for l in [Lista.Mapa, Lista.Historico] {
-        let c = curso(l)
-        if x >= c.x && x < c.x + c.l && y >= c.y && y < fundo_de(c) { return .Some(l) }
+        if no_curso(l, x, y) { return .Some(l) }
     }
     .None
 }

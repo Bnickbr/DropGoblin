@@ -28,10 +28,10 @@ enum { ROSTOS = 8 };
 // A última é o WM_DPICHANGED dos testes: o Windows não entrega o de verdade vindo de outro programa.
 enum { MSG_ICONE = WM_APP + 1, MSG_MOSTRAR, MSG_SAIR, MSG_ESCALA };
 // Os mesmos números estão em main.blood.
-enum { FAREJAR = 105, FALA = 106, OUTRA_ABA = 116, ROLO_HORA = 600, ROLO_MINUTO, COMBINAR = 604, CANCELAR };
+enum { FAREJAR = 105, FALA = 106, OUTRA_ABA = 116, ROLO_HORA = 600, ROLO_MINUTO, COMBINAR = 604, CANCELAR, JOGO_ACHADO = 630, FIM_DOS_ACHADOS = 635 };
 // Toda plaquinha tem o botão CANCELAR, mesmo com outro nome escrito.
 enum { EV_MOSTRAR = 1, EV_MENU, EV_COMANDO, EV_RELOGIO, EV_CHECOU, EV_SAIR, EV_ESCONDEU, EV_QUADRO,
-       EV_TECLA, EV_RODA, EV_APERTOU, EV_ARRASTOU, EV_APARENCIA, EV_PROCUROU, EV_VOLTOU, EV_ESCALA, EV_SOLTOU };
+       EV_TECLA, EV_RODA, EV_APERTOU, EV_ARRASTOU, EV_APARENCIA, EV_PROCUROU, EV_ESCALA, EV_SOLTOU };
 
 // Fila própria: enquanto um menu está aberto, o Windows entrega mensagens direto à
 // janela, e elas se perderiam se dependessem da fila dele.
@@ -70,6 +70,8 @@ static void anotar(unsigned evento, unsigned dado) {
 static int placa_aberta(void) { return (GetWindowLongPtrW(GetDlgItem(janela, CANCELAR), GWL_STYLE) & WS_VISIBLE) != 0; }
 
 static int e_rolo(HWND h) { int id = GetDlgCtrlID(h); return id == ROLO_HORA || id == ROLO_MINUTO; }
+
+static int e_achado(HWND h) { int id = GetDlgCtrlID(h); return id >= JOGO_ACHADO && id < FIM_DOS_ACHADOS; }
 
 static const DWORD ESTILO = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN;
 
@@ -195,7 +197,6 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     // Voltar para a janela devolve o foco ao botão em que você estava.
     case WM_ACTIVATE:
         if (LOWORD(w) == WA_INACTIVE) ultimo_foco = GetFocus();
-        else anotar(EV_VOLTOU, 0);
         break;
     case WM_SETFOCUS: if (IsChild(h, ultimo_foco) && IsWindowVisible(ultimo_foco)) SetFocus(ultimo_foco); return 0;
     // A janela foi para outro monitor, ou a escala do Windows mudou. No meio de um arrasto não dá
@@ -318,7 +319,6 @@ void resgate_ler_campo(wchar_t *texto, int tamanho) { GetWindowTextW(campo, text
 
 int resgate_x_da_roda(void) { return x_da_roda; }
 int resgate_com_foco(int id) { return GetFocus() == GetDlgItem(janela, id); }
-int resgate_na_frente(void) { return GetForegroundWindow() == janela; }
 int resgate_marcada(int id) { return IsDlgButtonChecked(janela, id) == BST_CHECKED; }
 void resgate_marcar(int id, int sim) { CheckDlgButton(janela, id, sim ? BST_CHECKED : BST_UNCHECKED); }
 
@@ -326,8 +326,7 @@ void resgate_marcar(int id, int sim) { CheckDlgButton(janela, id, sim ? BST_CHEC
 void resgate_focar(int id) {
     SendMessageW(janela, WM_CHANGEUISTATE, MAKEWPARAM(UIS_CLEAR, UISF_HIDEFOCUS), 0);
     HWND h = GetDlgItem(janela, id);
-    // Atrás de outra janela, o foco espera. Pedido agora, o Windows daria o programa como ativo, e
-    // o aviso de que você voltou nunca chegaria.
+    // Atrás de outra janela, o foco espera você voltar.
     if (GetForegroundWindow() == janela) SetFocus(h); else ultimo_foco = h;
     if (h == campo) SendMessageW(h, EM_SETSEL, 0, -1);
 }
@@ -483,7 +482,7 @@ static int tecla(MSG *m) {
         if (t == VK_ESCAPE) { anotar(EV_COMANDO, CANCELAR); return 1; }
         if (t == VK_F5 || t == VK_TAB && GetKeyState(VK_CONTROL) < 0) return 1;
         if (t == VK_RETURN && solto) { if (!(m->lParam & 1 << 30)) anotar(EV_COMANDO, COMBINAR); return 1; }
-        if (solto && (t >= '0' && t <= '9' || t >= VK_PRIOR && t <= VK_DOWN)) {
+        if (solto && (t >= '0' && t <= '9' || t >= VK_PRIOR && t <= VK_DOWN) || e_achado(m->hwnd) && t >= VK_PRIOR && t <= VK_DOWN && t != VK_LEFT && t != VK_RIGHT) {
             anotar(EV_TECLA, (m->hwnd == janela ? 0 : GetDlgCtrlID(m->hwnd)) << 16 | t);
             return 1;
         }

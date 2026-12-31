@@ -1,4 +1,4 @@
-// As plaquinhas das lojas e do desconto. O tamanho é o da plaquinha da hora, em relogio.blood.
+// As plaquinhas das lojas, do desconto e dos jogos achados na busca. O tamanho é o da plaquinha da hora, em relogio.blood.
 namespace radar
 
 pub fn pergunta_das_lojas() -> Fala needs { Lingua } { Fala { titulo: dizer(.OndeEuFarejo), texto: dizer(.MarqueAsLojas) } }
@@ -29,3 +29,10 @@ pub fn lugar_do_alvo(i: u64) -> Lugar {
 pub fn lugar_do_parar() -> Lugar { Lugar { x: 104, y: 396, l: 180, a: 42 } }
 
 pub fn lugar_do_desistir() -> Lugar { Lugar { x: 296, y: 396, l: 160, a: 42 } }
+
+pub const CABEM_NA_BUSCA: u64 = 5
+
+// Quando a lista rola, a linha abre espaço para as setas.
+pub fn lugar_do_jogo_achado(i: u64, rola: bool) -> Lugar { Lugar { x: 88, y: 176 + 42 * i.to_i32(), l: if rola { 356 } else { 384 }, a: 42 } }
+
+pub fn qual_dos_achados(quantos: u64) -> Fala needs { Lingua } { Fala { titulo: dizer(.QualDeles), texto: dizer(.AcheiJogos(quantos)) } }

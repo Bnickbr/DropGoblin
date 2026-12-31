@@ -69,6 +69,8 @@ pub fn em_ingles(f: Frase) -> str {
         .Pronto => "Done",
         .ComQueDesconto => "How big a discount?",
         .SoDesconto(alvo) => "$alvo%",
+        .QualDeles => "Which one should I watch?",
+        .AcheiJogos(n) => "I found $n games. Click the right one.",
         .Atual(nome) => "$nome (current)",
         .TesourosDeAgora => "Treasures right now",
         .JaFarejados => "Past finds",

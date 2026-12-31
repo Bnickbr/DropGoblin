@@ -20,6 +20,12 @@ test "placas: tudo cabe, e nada encosta em nada" {
     let alvos: Vec<Lugar> = [lugar_do_parar(), lugar_do_desistir()]
     for i in 0..ALVOS.len() { alvos.push(lugar_do_alvo(i)) }
     assert separados(alvos)
+    let jogos: Vec<Lugar> = [lugar_do_pronto(), seta(.Achados, false), seta(.Achados, true), curso(.Achados)]
+    for i in 0..CABEM_NA_BUSCA { jogos.push(lugar_do_jogo_achado(i, true)) }
+    assert separados(jogos)
+    assert na_placa(lugar_do_jogo_achado(0, false))
+    let c = curso(.Achados)
+    assert no_curso(.Achados, c.x + 2, c.y + 2) && !no_curso(.Achados, c.x - 2, c.y + 2)
 }
 
 test "placas: o goblin pergunta, e cada lingua escreve o desconto do seu jeito" {

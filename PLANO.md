@@ -579,6 +579,16 @@ Prontas em 31/12/2026, na versão 0.14.0. São 227 testes sem acesso às lojas, 
 - **Desconto:** clicar em um jogo vigiado abre sete etiquetas de preço, e a vermelha é a que vale. Um clique escolhe e fecha. **Parar de vigiar** fica embaixo.
 - **Teclado:** Tab e setas andam, espaço ou Enter escolhe, Esc fecha.
 - **Busca de jogo que termina com uma plaquinha aberta:** espera ela fechar para mostrar o resultado.
-- **Continuam como menus do Windows:** o do ícone perto do relógio e a lista de jogos achados na busca.
+- **Continuava como menu do Windows:** o do ícone perto do relógio e a lista de jogos achados na busca. A lista mudou na 0.15.0.
 - **Conferido no programa de verdade:** marcar e desmarcar loja, mudar o desconto e parar de vigiar, com fotos.
 - **Não conferido:** as plaquinhas no alto contraste do Windows e com um leitor de telas.
+
+## Plaquinha dos jogos achados: resultado
+
+Pronta em 31/12/2026, na versão 0.15.0. São 227 testes sem acesso às lojas, todos passando.
+
+- **Busca:** quando a Steam acha mais de um jogo, a lista abre em uma plaquinha, com nome, preço, preço cheio riscado e desconto. Um clique escolhe.
+- **Lista comprida:** mostra cinco por vez e rola com a roda do mouse, as setas ou o teclado. Esc desiste e deixa o nome no campo.
+- **DLC:** o tipo fica antes do preço, porque no fim de um nome comprido seria cortado.
+- **Com outra janela em uso:** a plaquinha abre atrás e não toma o teclado. Foi visto em duas buscas à parte. O teste automático disso costuma ser pulado, porque o Windows nem sempre deixa o teste trocar a janela da frente.
+- **Continua como menu do Windows:** só o do ícone perto do relógio.

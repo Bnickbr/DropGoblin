@@ -165,7 +165,7 @@ winget install --id JRSoftware.InnoSetup --exact
 powershell -ExecutionPolicy Bypass -File .\empacotar.ps1
 ```
 
-**To check the app,** close DropGoblin and run the command below. It tests the logic, builds the app, opens the real thing and checks when the window appears. It takes about 25 seconds. Leave the PC alone meanwhile: the menus cannot be checked while another window is in use. It opens windows on your screen and queries the stores. With `-Fotos`, it also takes pictures of the window in Portuguese, in `testes\fotos`. With `-Completo`, it checks everything in all five languages, including the wait while another program is full screen, which turns the screen black for a few seconds. Use it before publishing a version.
+**To check the app,** close DropGoblin and run the command below. It tests the logic, builds the app, opens the real thing and checks when the window appears. It takes about 25 seconds. Leave the PC alone meanwhile: some checks are skipped while another window is in use. It opens windows on your screen and queries the stores. With `-Fotos`, it also takes pictures of the window in Portuguese, in `testes\fotos`. With `-Completo`, it checks everything in all five languages, including the wait while another program is full screen, which turns the screen black for a few seconds. Use it before publishing a version.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\testar.ps1

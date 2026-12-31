@@ -91,6 +91,9 @@ pub enum Frase {
     Pronto,
     ComQueDesconto,
     SoDesconto(i64),
+    QualDeles,
+    // Sempre dois ou mais.
+    AcheiJogos(u64),
     // A escolha que já vale, para o leitor de telas.
     Atual(str),
     TesourosDeAgora,

@@ -69,6 +69,8 @@ pub fn em_italiano(f: Frase) -> str {
         .Pronto => "Fatto",
         .ComQueDesconto => "Con che sconto?",
         .SoDesconto(alvo) => "$alvo%",
+        .QualDeles => "Quale seguo?",
+        .AcheiJogos(n) => "Ho trovato $n giochi. Clicca su quello giusto.",
         .Atual(nome) => "$nome (attuale)",
         .TesourosDeAgora => "Tesori del momento",
         .JaFarejados => "Già fiutati",

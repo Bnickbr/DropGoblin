@@ -94,17 +94,23 @@ pub fn bons_negocios(v: Vec<Etiqueta>) -> u64 {
     n
 }
 
-// Um jogo achado pela busca, com o preço. "letras" é quantas cabem do nome.
-pub fn opcao_do_menu(p: PrecoDoJogo, letras: u64) -> str needs { Lingua } {
-    // No menu do Windows, & sublinha a letra seguinte, e && é um & de verdade.
-    let nome = encurtar(p.nome, letras).replace("&", "&&")
+// Um jogo achado pela busca. O preço cheio e a marca só aparecem com desconto, e "lida" é o
+// que o leitor de telas fala.
+pub struct JogoAchado { pub nome: str, pub preco: str, pub cheio: str, pub marca: str, pub lida: str }
+
+pub fn jogo_achado(p: PrecoDoJogo) -> JogoAchado needs { Lingua } {
+    let nome = p.nome.clone()
     let preco = match p.situacao {
-        .AVenda => if p.desconto > 0 { "${p.atual} (-${p.desconto}%)" } else { p.atual.clone() },
+        .AVenda => p.atual.clone(),
         .SemPreco => dizer(.SemPreco),
         .Gratis => dizer(.AbaGratis),
         .Sumiu => dizer(.ForaDaVenda),
     }
-    "$nome${if p.dlc { " (DLC)" } else { "" }} · $preco"
+    // No fim de um nome comprido, o tipo seria cortado.
+    if p.dlc { preco = "DLC · $preco" }
+    if !(p.situacao is .AVenda) || p.desconto <= 0 { return JogoAchado { nome: nome.clone(), preco: preco.clone(), cheio: "", marca: "", lida: "$nome. $preco" } }
+    let marca = "-${p.desconto}%"
+    JogoAchado { nome: nome.clone(), preco: preco.clone(), cheio: p.cheio.clone(), marca: marca.clone(), lida: "$nome. $preco ($marca)" }
 }
 
 // A resposta do goblin a quem acaba de pôr um jogo na lista.

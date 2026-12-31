@@ -165,7 +165,7 @@ winget install --id JRSoftware.InnoSetup --exact
 powershell -ExecutionPolicy Bypass -File .\empacotar.ps1
 ```
 
-**Para conferir o programa,** feche o DropGoblin e rode o comando abaixo. Ele testa a lógica, compila, abre o programa de verdade e confere quando a janela aparece. Leva cerca de 25 segundos. Deixe o PC livre enquanto isso: com outra janela em uso, os menus não são conferidos. Ele abre janelas na tela e consulta as lojas. Com `-Fotos`, fotografa a janela em português, em `testes\fotos`. Com `-Completo`, confere tudo nos cinco idiomas, inclusive a espera com um programa em tela cheia, que deixa a tela preta por alguns segundos. Use antes de publicar uma versão.
+**Para conferir o programa,** feche o DropGoblin e rode o comando abaixo. Ele testa a lógica, compila, abre o programa de verdade e confere quando a janela aparece. Leva cerca de 25 segundos. Deixe o PC livre enquanto isso: com outra janela em uso, alguns testes são pulados. Ele abre janelas na tela e consulta as lojas. Com `-Fotos`, fotografa a janela em português, em `testes\fotos`. Com `-Completo`, confere tudo nos cinco idiomas, inclusive a espera com um programa em tela cheia, que deixa a tela preta por alguns segundos. Use antes de publicar uma versão.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\testar.ps1

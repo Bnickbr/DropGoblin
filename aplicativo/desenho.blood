@@ -34,10 +34,13 @@ struct Opcao { nome: str, lida: str, marcada: bool }
 
 struct PlacaDeOpcoes { lojas: bool, opcoes: Vec<Opcao>, extra: str, fechar: str }
 
+struct PlacaDaBusca { jogos: Vec<radar.JogoAchado>, rolagem: Rolagem }
+
 // Tudo que a janela mostra, já em palavras.
 struct Cena {
     relogio: Option<PlacaDaHora>,
     opcoes: Option<PlacaDeOpcoes>,
+    busca: Option<PlacaDaBusca>,
     aba: radar.Aba,
     fala: radar.Fala,
     rosto: i32,
@@ -126,6 +129,7 @@ fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro
         moldura(p)
         if c.relogio is .Some(h) { placa_da_hora_comum(p, h) }
         if c.opcoes is .Some(o) { opcoes_comuns(p, o) }
+        if c.busca is .Some(b) { achados_comuns(p, b) }
         por_figura(mut d, p, GOBLIN + radar.CALMO, LUGAR_DO_GOBLIN)
         balao(p, c.fala)
     }
@@ -136,6 +140,7 @@ fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro
     if com_placa(c) {
         if c.relogio is .Some(h) { placa_da_hora_acesa(q, h) }
         if c.opcoes is .Some(o) { opcoes_acesas(q, o) }
+        if c.busca is .Some(b) { achados_acesos(q, b) }
         let _ = Gdi.fechar_tela(q.g)
         return
     }
@@ -166,7 +171,7 @@ fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro
     let _ = Gdi.fechar_tela(q.g)
 }
 
-fn com_placa(c: Cena) -> bool { !c.relogio.is_none() || !c.opcoes.is_none() }
+fn com_placa(c: Cena) -> bool { !c.relogio.is_none() || !c.opcoes.is_none() || !c.busca.is_none() }
 
 fn moldura(p: Papel) needs { Gdi } {
     let l = radar.PLACA
@@ -248,6 +253,36 @@ fn opcoes_acesas(p: Papel, o: PlacaDeOpcoes) needs { Gdi } {
 priv fn loja(p: Papel, o: Opcao, l: radar.Lugar, acesa: bool) needs { Gdi } {
     marca(p, l.x + 4, l.y + 10, o.marcada, acesa)
     let _ = texto(p, o.nome, em(l.x + 30, l.y, l.l - 30, l.a), .Forte, 150, TINTA, ESQUERDA, false)
+}
+
+fn achados_comuns(p: Papel, b: PlacaDaBusca) needs { Gdi, radar.Lingua } {
+    let rola = b.rolagem.total > radar.CABEM_NA_BUSCA
+    for i in 0..b.jogos.len() {
+        let l = radar.lugar_do_jogo_achado(i, rola)
+        jogo_na_busca(p, b.jogos[i], l)
+        if i + 1 < b.jogos.len() { risco(p, [l.x + 8, l.y + l.a, l.x + l.l - 8, l.y + l.a], 0x507A4A12, 10) }
+    }
+    setas(p, .Achados, b.rolagem, false)
+    botao_pegar(p, radar.dizer(.Cancelar), radar.lugar_do_pronto(), .Discreto)
+}
+
+fn achados_acesos(p: Papel, b: PlacaDaBusca) needs { Gdi, radar.Lingua } {
+    let rola = b.rolagem.total > radar.CABEM_NA_BUSCA
+    for i in 0..b.jogos.len() {
+        let l = radar.lugar_do_jogo_achado(i, rola)
+        placa(p, em(l.x + 1, l.y + 1, l.l - 2, l.a - 2), 7, 0xFFFFF8E6, 0xFFF7E9C6, COBRE, 14)
+        jogo_na_busca(p, b.jogos[i], l)
+    }
+    setas(p, .Achados, b.rolagem, true)
+    botao_pegar(p, radar.dizer(.Cancelar), radar.lugar_do_pronto(), .Aceso)
+}
+
+// O nome em cima e o preço embaixo, como na lista dos vigiados.
+priv fn jogo_na_busca(p: Papel, j: radar.JogoAchado, l: radar.Lugar) needs { Gdi } {
+    let _ = texto(p, j.nome, em(l.x + 10, l.y + 2, l.l - 18, 21), .Forte, 150, TINTA, ESQUERDA, false)
+    let resto = trecho(p, j.preco, em(l.x + 10, l.y + 21, l.l - 18, 18), .Comum, 130, if j.marca.is_empty() { TINTA_CLARA } else { TINTA })
+    resto = trecho(p, j.cheio, depois(resto, 8), .Riscada, 130, TINTA_CLARA)
+    let _ = trecho(p, j.marca, depois(resto, 8), .Forte, 130, PRESSA)
 }
 
 // Uma etiqueta de preço para cada desconto. A vermelha é a que vale agora.

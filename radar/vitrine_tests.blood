@@ -158,16 +158,20 @@ test "vitrine: a aba cabe no pergaminho e na prancha" {
 test "vitrine: a escolha entre os jogos achados mostra o preco" {
     provide { LinguaPortuguesa } {
         let p = preco(10, "Dungeons & Dragons", 75)
-        // No menu do Windows, um & sozinho some.
-        assert opcao_do_menu(p, 60) == "Dungeons && Dragons · R$ 18,49 (-75%)"
+        let a = jogo_achado(p)
+        assert a.nome == "Dungeons & Dragons" && a.preco == "R$ 18,49" && a.cheio == p.cheio && a.marca == "-75%"
+        assert a.lida == "Dungeons & Dragons. R$ 18,49 (-75%)"
         p.dlc = true
         p.desconto = 0
-        assert opcao_do_menu(p, 12) == "Dungeons &&… (DLC) · R$ 18,49"
+        a = jogo_achado(p)
+        assert a.nome == "Dungeons & Dragons" && a.preco == "DLC · R$ 18,49" && a.cheio == "" && a.marca == ""
+        assert a.lida == "Dungeons & Dragons. DLC · R$ 18,49"
         p.situacao = .SemPreco
         p.atual = ""
-        assert opcao_do_menu(p, 60) == "Dungeons && Dragons (DLC) · ainda sem preço"
+        assert jogo_achado(p).lida == "Dungeons & Dragons. DLC · ainda sem preço"
         p.situacao = .Gratis
-        assert opcao_do_menu(p, 60) == "Dungeons && Dragons (DLC) · Grátis"
+        assert jogo_achado(p).preco == "DLC · Grátis"
+        assert qual_dos_achados(7).texto == "Achei 7 jogos. Clique no certo."
     }
 }
 
