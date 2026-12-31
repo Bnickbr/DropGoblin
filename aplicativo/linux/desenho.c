@@ -27,11 +27,7 @@ static void por_cor(cairo_t *c, uint32_t cor) {
     cairo_set_source_rgba(c, (cor >> 16 & 255) / 255.0, (cor >> 8 & 255) / 255.0, (cor & 255) / 255.0, (cor >> 24) / 255.0);
 }
 
-// As letras vão com o programa: as do Windows não existem no Linux, e outras teriam outra largura.
 int GdiplusStartup(Alca *ficha, const uint64_t *entrada, Alca saida) {
-    char *pasta = no_programa("letras");
-    FcConfigAppFontAddDir(NULL, (const FcChar8 *)pasta);
-    g_free(pasta);
     *ficha = 1;
     return CERTO;
 }

@@ -40,3 +40,26 @@ jobs:
           path: |
             instalador/saida/
             testes/fotos/
+  # O outro instalador, em um Fedora: instala, abre e desinstala.
+  fedora:
+    needs: linux
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux
+      - run: |
+          dnf install -yq ./instalador/saida/DropGoblin-Linux.rpm xorg-x11-server-Xvfb dbus-daemon procps-ng
+          ! ldd /usr/lib/dropgoblin/DropGoblin | grep "not found"
+          cat > /tmp/usar.sh <<'FIM'
+          dropgoblin --minimized & p=$!
+          sleep 4; kill -0 $p || exit 1
+          dropgoblin --check; echo "ronda: $?"
+          ls -l ~/.local/share/DropGoblin; grep -q title ~/.local/share/DropGoblin/state.json || exit 1
+          dropgoblin --exit; wait $p; echo "fechou: $?"
+          FIM
+          xvfb-run -a dbus-run-session -- bash -e /tmp/usar.sh
+          dnf remove -yq dropgoblin
+          test ! -e /usr/lib/dropgoblin

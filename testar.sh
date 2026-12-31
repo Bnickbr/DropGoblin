@@ -6,6 +6,8 @@ cd "$(dirname "$0")"
 sudo apt-get install -yq ./instalador/saida/DropGoblin-Linux.deb
 desktop-file-validate /usr/share/applications/io.github.bnickbr.DropGoblin.desktop
 appstreamcli validate --no-net /usr/share/metainfo/io.github.bnickbr.DropGoblin.metainfo.xml || true
+# O programa tem que usar as letras que vão com ele, e não as deste computador.
+sudo apt-get remove -yq fonts-texgyre
 mkdir -p testes/fotos
 export HOME=$(mktemp -d) LANG=pt_BR.UTF-8 XDG_CURRENT_DESKTOP=XFCE NO_AT_BRIDGE=0
 unset XDG_CONFIG_HOME XDG_DATA_HOME

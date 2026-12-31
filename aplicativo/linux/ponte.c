@@ -3,6 +3,7 @@
 // desenho que ele deixou pronto.
 #include "ponte.h"
 #include <dlfcn.h>
+#include <fontconfig/fontconfig.h>
 #include <gdk/gdkkeysyms.h>
 #include <gio/gdesktopappinfo.h>
 #include <gtk/gtk.h>
@@ -113,6 +114,8 @@ static int placa_aberta(void) { Controle *c = controle(CANCELAR); return c && gt
 static void copiar_tela(cairo_t *c, const Controle *k, int acesa, int desvio) {
     if (!telas[acesa]) return;
     cairo_save(c);
+    // A sombra do tema passa do tamanho do botão, e sem isto ele cobriria a borda do vizinho.
+    if (k) { cairo_rectangle(c, 0, 0, gtk_widget_get_allocated_width(k->w), gtk_widget_get_allocated_height(k->w)); cairo_clip(c); }
     cairo_scale(c, 1.0 / fator, 1.0 / fator);
     cairo_set_source_surface(c, telas[acesa], k ? -gtk_de(k->x) * fator : 0, k ? -gtk_de(k->y) * fator + desvio : 0);
     cairo_paint(c);
@@ -333,7 +336,7 @@ static void vestir(void) {
 static void medir(int nova) {
     GdkRectangle util, tudo;
     area_util(&util, &tudo);
-    int cabe = MAX(util.height - 48, 200) * fator * 96 / altura_em_pontos;
+    int cabe = MAX(util.height - 60, 200) * fator * 96 / altura_em_pontos;
     dpi = MIN(nova, cabe);
     gtk_widget_set_size_request(area, gtk_de(largura_em_pontos), gtk_de(altura_em_pontos));
     vestir();
@@ -1106,6 +1109,11 @@ static int pedir_nome(void) {
     gdk_set_allowed_backends("x11,*");
     g_set_prgname(ID_APP);
     g_set_application_name(NOME);
+    // As letras vão com o programa: as do Windows não existem no Linux, e outras teriam outra
+    // largura. Isto vem antes do GTK, que só olha a lista de letras uma vez.
+    char *letras = no_programa("letras");
+    FcConfigAppFontAddDir(NULL, (const FcChar8 *)letras);
+    g_free(letras);
     if (!gtk_init_check(NULL, NULL)) return 0;
     ligar_barramento();
     if (!barramento) return 1;
