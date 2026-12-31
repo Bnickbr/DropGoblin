@@ -7,6 +7,7 @@
 //   --exit                          fecha o programa que está aberto
 //   --scale 150                     abre a janela em outra escala, para testar
 //   --minute 200                    como --minimized, com minutos de 200 ms, para testar
+//   --talk 200                      o mesmo, e o goblin logo diz a frase do dia
 namespace aplicativo
 
 extern service Ponte {
@@ -42,6 +43,13 @@ extern service Ponte {
     fn menu_escala() -> i32 = "resgate_menu_escala"
     fn menu_tela(qual: i32, largura: i32, altura: i32) -> u64 = "resgate_menu_tela"
     fn menu_faixa(id: i32, @ptr texto: [u16], y: i32, altura: i32, parada: i32) = "resgate_menu_faixa"
+    fn balao_escala() -> i32 = "resgate_balao_escala"
+    fn balao_tela(largura: i32, altura: i32) -> u64 = "resgate_balao_tela"
+    fn balao_bico() -> i32 = "resgate_balao_bico"
+    fn balao_mostrar(@ptr texto: [u16], ms: i32) = "resgate_balao_mostrar"
+    fn balao_fechar() = "resgate_balao_fechar"
+    fn cor_do_sistema(qual: i32) -> u32 = "resgate_cor_do_sistema"
+    fn tem_gente() -> i32 = "resgate_tem_gente"
     fn esperar() -> u64 = "resgate_esperar"
     fn trabalhar(qual: i32) -> i32 = "resgate_trabalhar"
     fn encerrar() = "resgate_encerrar"
@@ -188,6 +196,8 @@ struct Tela {
     olhadas: u64,
     // Quantos milissegundos dura um minuto. Só muda nos testes.
     minuto: i32,
+    // Quantos minutos faltam para ele tentar dizer a frase do dia.
+    conversa: u64,
     // Um recado no lugar da fala de sempre, por alguns minutos.
     recado: Option<radar.Fala>,
     minutos_do_recado: u64,
@@ -209,8 +219,9 @@ pub fn main() -> u8 {
         if Ponte.chamar_aberto(if promocoes { 1 } else { 0 }) != 0 { return 0 }
         let numero = std.num.parse_u64(std.sys.Env.arg(1) ?? "") ?? 0
         let escala = if modo == "--scale" && numero >= 50 && numero <= 400 { numero.to_i32() } else { 0 }
-        let minuto = if modo == "--minute" && numero >= 50 && numero < 60000 { numero.to_i32() } else { 60000 }
-        ficar_aberto(modo == "--minimized" || modo == "--minute", if promocoes { .Promocoes } else { .Gratis }, escala, minuto)
+        let minuto = if (modo == "--minute" || modo == "--talk") && numero >= 50 && numero < 60000 { numero.to_i32() } else { 60000 }
+        let conversa = if modo == "--talk" { 0 } else { radar.espera_da_conversa(sorte()) }
+        ficar_aberto(modo == "--minimized" || modo == "--minute" || modo == "--talk", if promocoes { .Promocoes } else { .Gratis }, escala, minuto, conversa)
     }
 }
 
@@ -238,7 +249,7 @@ fn trabalhar_nas_promocoes(busca: bool) -> u8 needs { http.Client, radar.Lingua,
     } catch { radar.FalhaMemoria { .. } | std.sys.IoError { .. } => 1 }
 }
 
-fn ficar_aberto(escondido: bool, aba: radar.Aba, escala: i32, minuto: i32) -> u8 needs { Ponte, Gdi, Dentro, radar.Janela, radar.Lingua, std.sys.Clock, std.sys.Env, std.sys.Fs } {
+fn ficar_aberto(escondido: bool, aba: radar.Aba, escala: i32, minuto: i32, conversa: u64) -> u8 needs { Ponte, Gdi, Dentro, radar.Janela, radar.Lingua, std.sys.Clock, std.sys.Env, std.sys.Fs } {
     let pasta = try { radar.pasta_dos_dados()? } catch { radar.FalhaMemoria { .. } => return 1 }
     let dpi = Ponte.criar_janela(radar.LARGURA, radar.ALTURA, escala)
     if dpi == 0 { return 1 }
@@ -279,6 +290,7 @@ fn ficar_aberto(escondido: bool, aba: radar.Aba, escala: i32, minuto: i32) -> u8
         quadro: 0,
         olhadas: 0,
         minuto,
+        conversa,
         recado: .None,
         minutos_do_recado: 0,
         mapa: 0,
@@ -317,6 +329,7 @@ fn ficar_aberto(escondido: bool, aba: radar.Aba, escala: i32, minuto: i32) -> u8
             pintar(mut t)
         }
         if evento == EV_MENU {
+            Ponte.balao_fechar()
             match abrir_menu(t) {
                 .None => {},
                 .Some(.Abrir) => mostrar(mut t),
@@ -348,6 +361,7 @@ fn ficar_aberto(escondido: bool, aba: radar.Aba, escala: i32, minuto: i32) -> u8
             checar_se_for_hora(mut t)
             aparecer(mut t)
             ultimo_aviso(mut t)
+            conversar(mut t)
         }
         if evento == EV_CHECOU {
             t.verificando = false
@@ -467,6 +481,7 @@ fn tecla(mut t: Tela, botao: i32, codigo: u32) needs { Ponte, Gdi, Dentro, radar
 fn mostrar(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
     ler(mut t)
     desenhar_janela(mut t)
+    Ponte.balao_fechar()
     Ponte.mostrar()
     t.sorrindo = false
     t.negocio = false
@@ -518,6 +533,7 @@ fn aparecer(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock
     // Quem já está com a janela aberta continua onde estava.
     if Ponte.visivel() == 0 { t.aba = if jogo { .Gratis } else { .Promocoes }; t.vigias = 0 }
     desenhar_janela(mut t)
+    Ponte.balao_fechar()
     Ponte.aparecer()
     if jogo && t.efeitos.sons && radar.faz_barulho(quem) { Ponte.som(SOM_DO_BAU) }
     t.sorrindo = false
@@ -541,9 +557,23 @@ fn ultimo_aviso(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.C
         // Quem acaba antes fica no alto da lista.
         t.mapa = 0
         desenhar_janela(mut t)
+        Ponte.balao_fechar()
         Ponte.aparecer()
         let _ = Ponte.notificar(radar.utf16z(radar.xml_do_aviso(radar.ultimo_aviso(quais)?, t.efeitos.sons)))
     } catch { std.sys.IoError { .. } => return }
+}
+
+// A frase do dia, em um balão que some sozinho. Só quando ele não tem nada mais importante para
+// contar e tem alguém por perto, sem tela cheia e sem "Não perturbe". Senão, tenta no minuto seguinte.
+fn conversar(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    if t.conversa > 0 { t.conversa = t.conversa - 1; return }
+    if !t.efeitos.frases || feliz(t) || t.verificando || Ponte.visivel() != 0 { return }
+    // Nos testes, com os minutos curtos, só a tela cheia cala o goblin.
+    let teste = t.minuto != 60000
+    if Ponte.atencao() > (if teste { 1 } else { 0 }) || !teste && Ponte.tem_gente() == 0 { return }
+    t.conversa = radar.espera_da_conversa(sorte())
+    let f = try { radar.frase_do_dia(t.pasta, sorte())? } catch { std.sys.IoError { .. } => return }
+    if f is .Some(x) && mostrar_balao(mut t.desenho, x) { animar(mut t, radar.gesto(5, false)) }
 }
 
 fn olhar_em_volta(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {

@@ -50,7 +50,7 @@ pub fn total_do_bau(b: Vec<Pego>) -> str needs { Lingua } {
     if somas.is_empty() { dizer(.QuantosJogos(b.len())) } else { std.text.join([dinheiro(v) for v in somas], " + ") }
 }
 
-priv fn somar(b: Vec<Pego>) -> Vec<Valor> {
+fn somar(b: Vec<Pego>) -> Vec<Valor> {
     let somas: Vec<Valor> = []
     for p in b {
         let .Some(v) = p.valor else { continue }

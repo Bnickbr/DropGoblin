@@ -1,0 +1,506 @@
+// As piadas do goblin em inglês, uma por linha. A mesma linha é a mesma piada nos cinco idiomas.
+namespace radar
+
+pub const PIADAS_EN: str = r#"Isn't the game called The Legend of Zelda? Then who is this Link guy?
+Link smashes every pot in the house and he's still the hero?
+Link wakes up from a hundred-year nap and starts running. I need coffee first.
+Hyrule is in danger and Link is fishing. Now that's staying calm!
+Never hit a chicken in Hyrule. They have a lot of friends.
+Link found a piece of heart. Just three more to go, plus a cardiologist.
+It's dangerous to go alone! Take this. And a jacket, it's cold out.
+The Water Temple: the only place where a hero misses having a plumber.
+Navi has been saying "Hey, listen!" for decades. Nobody ever listened.
+Link cuts the grass for free and still finds money. I want that job!
+Mario is a plumber, and I've never seen him fix a pipe.
+Thank you, Mario! But your princess is in another castle. Ever thought of calling ahead?
+Bowser has kidnapped Peach so often that she must keep a toothbrush there.
+By day, Bowser kidnaps Peach. By night, they all go karting together.
+The blue shell has no friends. It only cares about whoever is in first.
+Mario Kart: ruining friendships since 1992.
+Luigi only wins when he does nothing. My hero!
+Mario eats a mushroom and grows. My grandma just wanted me to eat my greens.
+Mario has been a doctor, a boxing referee and a racer. The sink still drips.
+Yoshi carries Mario through the whole level and then gets used as a step over the pit.
+Mario tried going left. It was wrong on every level.
+The turtle loses its shell and walks off in its undies. Welcome to the Mushroom Kingdom!
+The Toads guard Peach's castle. That explains a lot.
+A hundred coins for a life. Health insurance is cheap in the Mushroom Kingdom.
+Wario is Mario turned upside down. So are his finances.
+Sonic runs all game long to save little animals, and not one sends a card.
+How does Sonic knock on a door? With Knuckles.
+Sonic is the fastest thing alive, and all it takes to stop him is a pool.
+Sonic drops every ring with one bump. Good luck insuring that.
+Tails has two tails, flies and fixes planes. And they call him the sidekick!
+Sonic's drowning music gets me moving faster than any alarm clock.
+Dr. Eggman has a doctorate and loses to a hedgehog every single week.
+Sonic has worn the same shoes since 1991. I want to know the brand!
+Knuckles guards an emerald alone on a flying island. His rent must be sky-high.
+Ten years old, left home to catch wild creatures. And mom just said "take a jacket!"
+Magikarp does nothing. Just wait until he grows up!
+Snorlax naps in the middle of the road and nobody complains. That's respect!
+I entered a cave. Zubat. I took one step. Zubat. I live outside now.
+The professor can't remember his own grandson's name. And he gives out the monsters!
+Psyduck always has a headache. Must be from reading the terms of use.
+Team Rocket has been blasting off for over twenty years. Who pays for the fuel?
+Pikachu refuses to live in the ball. He saw the rent.
+I used my Master Ball by accident. On a Rattata. I need a hug.
+Holding the button never helped catch anything. I still hold it.
+Ditto copies everyone and has never paid royalties.
+Jigglypuff sings, everyone falls asleep, and it gets upset. Artists!
+It's not very effective. I mean my alarm clock.
+Pac-Man eats all day, runs from ghosts and never gains a pixel.
+Pac-Man only eats dots. What a well-rounded diet!
+Pac-Man's ghosts turn blue with fear. So do I when the bill arrives.
+Ms. Pac-Man is Pac-Man with a bow. Budgets were tight in 1982.
+Tetris taught me that mistakes pile up and achievements disappear.
+The long Tetris piece only shows up once you no longer need it.
+Tetris players pack a car trunk like nobody else.
+Everything fit perfectly and then vanished. Was that Tetris or my paycheck?
+The Creeper has no friends. He blows up over nothing!
+In Minecraft you can punch down a tree. Don't try it in the yard.
+I spent three weeks building a house in Minecraft. It's a cube.
+Minecraft rule one: never dig straight down. Rule two: I did.
+I found diamonds in Minecraft! So did the lava.
+Steve carries a thousand blocks of stone in his pocket. Groceries tire me out.
+Minecraft villagers answer everything with "hmm". They'd be great at customer support.
+Playing Minecraft with friends: four players, and nobody wants to fetch wood.
+Never look at an Enderman. Same rule as when the boss asks for a volunteer.
+The moon in Minecraft is square, and nobody told the newspapers.
+In GTA, I stopped at a red light. The police got suspicious.
+GTA: the only place where a new paint job makes the police forget everything.
+All we had to do was follow the train, CJ! Twenty years later, it still hurts.
+GTA VI: some people waited so long that they became parents along the way.
+"Ah, here we go again." Said CJ, and me, every Monday.
+Niko's cousin always calls to go bowling. In the middle of a mission. Always.
+In GTA, driving school is the hardest mission.
+I used to be an adventurer like you, then I took an arrow in the knee. Now I sell knee pads.
+They'll release Skyrim for the microwave next. It takes a while, but it heats up nicely.
+In Skyrim, put a bucket on the shopkeeper's head and the shop is yours.
+Dragons are back, the world is ending, and I'm collecting cheese wheels.
+Skyrim: the horse walks straight up the mountain. Physics gave up complaining.
+Lydia is sworn to carry my burdens. She has never said it with a smile.
+You are carrying too much to be able to run. Skyrim, or me after lunch.
+The village begged Geralt for help. He asked if anyone wanted a round of Gwent.
+Ciri is missing? Coming, coming. This is my last card.
+Geralt whistles, and Roach shows up on a roof. Perfect parking.
+Geralt says "hmm" and gets paid for it. What a job!
+Wind's howling. Geralt does the weather better than TV.
+Dark Souls: I bought it to relax. That was my first mistake.
+Dark Souls does have a tutorial. It's called "You Died".
+A Dark Souls bonfire: the only place where sitting down counts as a win.
+I read the message on the ground: "treasure ahead". It was a cliff.
+That chest had teeth. A goblin never forgets.
+Elden Ring: open world, open grave.
+I saw the golden knight right at the start and thought "looks easy". It wasn't.
+There's a turtle in a hat giving advice in Elden Ring. Best character.
+Malenia says she has never known defeat. I can confirm. Twenty-seven times.
+I didn't lose at FIFA. My controller was low on battery.
+In FIFA, the post always plays for the other team.
+FIFA changed its name, but that last-minute goal still hurts the same.
+Little brother playing with an unplugged controller: a career spanning generations.
+He rolls twenty yards in pain, then gets up and sprints. Give him an acting award!
+The cake is a lie. So is the diet.
+GLaDOS promised cake. I'm still holding the fork.
+My best friend in Portal is a cube. He never let me down.
+Half-Life 3 confirmed! I counted three clouds in the sky today.
+Valve can do anything except count to three.
+Gordon Freeman has a physics PhD and solves everything with a crowbar.
+Gordon Freeman has never said a word. Best coworker ever.
+Resident Evil's mansion has sword, shield and armor keys. What it lacks is a locksmith.
+"What're ya buyin'?" asks the merchant, in the middle of nowhere, at 3 a.m.
+Leon's briefcase is better organized than my whole closet.
+Resident Evil: I saved my ammo for the boss. I finished the game with 300 bullets.
+Chris Redfield punched a boulder. The boulder apologized.
+In 1996, Resident Evil doors opened so slowly that the zombies gave up.
+Snake hides in a cardboard box. My cat approves.
+The guard saw a box walking and said "must have been the wind".
+Metal Gear: twenty minutes of game, two hours of radio chat.
+Snake? Snake?! SNAAAKE! His phone just ran out of battery.
+Psycho Mantis read my memory card. A pioneer of data collection!
+Final Fantasy is up to sixteen. Final how, exactly?
+Cloud's sword is bigger than he is. Airports must be a nightmare.
+Sephiroth has only one wing. Does he fly in circles?
+A meteor is about to hit, and I'm breeding chocobos. Priorities!
+Cloud's hair has more gel than polygons.
+Kingdom Hearts is simple. Just read twelve books first.
+Sora opens everything with a giant key and has never lost it in the couch.
+Hadouken! I tried it at home. Nothing came out except the neighbor.
+Ryu travels the world barefoot. That's braver than any boss fight.
+Street Fighter's bonus stage is wrecking a car. Nobody told the owner.
+Guile combs his hair after the fight. Now that's style.
+Dhalsim can reach across the whole screen. He never gets up for the remote.
+Blanka is green and grew up in the jungle. I'm green and grew up in a cave.
+I'm not button mashing. It's a very advanced technique.
+Scorpion says "Get over here!" with lots of love. And a chain.
+Sub-Zero has never had a problem with melting ice cream.
+Mortal Kombat says "Finish him!". I say "Finish your snack first".
+Tekken has a bear who knows martial arts, and nobody asks questions.
+Eddy in Tekken: I beat everyone using only the kick button.
+Kirby swallows everything and gains powers. I do it and get sleepy.
+Kirby is pink, round and has saved the galaxy. Never judge a book by its cover.
+Metroid: wait, why can't Metroid crawl?
+Samus loses all her gear at the start of every game. She should label her stuff.
+Her name is Samus. Metroid is the creature. And Link isn't Zelda. Got it?
+Donkey Kong used to throw barrels at Mario. Now they play tennis.
+Donkey Kong wears a tie and nothing else. Casual Friday!
+Someone stole Donkey Kong's bananas. He lives on an island full of banana trees.
+Castlevania: the best roast chicken is hidden inside the walls.
+Dracula comes back every hundred years. More punctual than some deliveries.
+Mega Man beats the boss and takes his weapon. I'd settle for his parking spot.
+Dr. Wily begs for forgiveness at the end of every game. Every. Single. One.
+Crash Bandicoot breaks crates with his whole body. Helmets are optional.
+A giant boulder chases Crash, and Crash runs straight at me. Thanks a lot!
+Aku Aku says "Ooga booga!", and I fully agree.
+Rayman has no arms or legs and still exercises more than I do.
+Spyro is a dragon who collects gems. We have a lot in common.
+Lara Croft studies history with two pistols. Her exams must be tough.
+We all locked Lara Croft's butler in the freezer. Sorry, Winston!
+Nathan Drake touches a ledge and it falls off. Don't invite him over.
+Nathan Drake has found several lost cities. His car keys, never.
+Kratos mostly just says "Boy". And he's still a great dad.
+Kratos opens chests by punching them. It makes a goblin cry every time.
+Atreus always gives the puzzle answer before I've even looked at it. Thanks, boy.
+The Last of Us: every problem can be solved with a ladder and a pallet.
+Joel makes a health kit in five seconds. It takes me ten to open a bandage.
+Assassin's Creed: jump off the tower into the hay. Someone puts hay there every day.
+Assassin's Creed: nobody notices the guy in the white hood climbing the tower.
+I climbed the tower and two hundred icons showed up on the map. I climbed back down.
+Ezio paid to repair the whole town. Best mayor in gaming.
+Cyberpunk 2077 was delayed so often that it almost came out in 2077.
+Wake up, samurai. We have a 60 GB update to download.
+Silksong came out! Now what are we going to complain about?
+Hollow Knight: one tiny bug, one nail, zero fear.
+Stardew Valley: I quit my office job to relax. Now I get up at six every day.
+In Stardew Valley, I gave someone a potato and nearly got married.
+"Just one more day in Stardew Valley", I said at 9 p.m. It's 4 a.m.
+Tom Nook gave me a house and a debt. Mostly the debt.
+Tom Nook's loan has no interest and no deadline. The real villain is my bank!
+Animal Crossing: I caught another sea bass. What, you again?!
+In Animal Crossing, I do chores to relax from my chores.
+Among Us: I was in Electrical. Why is everyone looking at me?
+Red is sus. Red is always sus.
+Among Us: where swiping a card is harder than finding the impostor.
+Fortnite: jumped off the bus, danced, went back to the lobby.
+In Fortnite, they build a hotel before I even find my pickaxe.
+In Fortnite, I got eliminated by a banana. I don't know how to tell my family.
+Fall Guys: I was winning until I remembered I have bean legs.
+League of Legends: it's always the jungler's fault. Even the traffic.
+"One more game and I'll stop." Nobody who said that ever stopped.
+Teemo looks cute. Then you step on his mushroom.
+Counter-Strike: I bought the most expensive weapon and went down first. Classic.
+The knife skin costs more than my computer. It still cuts the same.
+Rush B! Nobody knows why, but everybody goes.
+Call of Duty takes up so much space that my PC asked for a bigger house.
+Press F to pay respects to my diet.
+I got shot twenty times, then hid for five seconds. Good as new!
+World of Warcraft: I hunted ten boars, and only two had livers.
+The plan was perfect. Then someone yelled "Leeroy Jenkins!".
+In WoW, the king asks heroes to pick ten flowers. The kingdom is doing fine.
+Diablo: I click the monster and it turns into pants. I never questioned it.
+Diablo's treasure goblin is my cousin. Stop chasing him!
+Wololo! And Monday turned into Sunday. I wish.
+Age of Empires: I built a castle in a minute. My bathroom has taken three months.
+In Age of Empires, villagers chop, hunt and build, and never ask for a day off.
+Civilization: just one more turn. And the sun came up.
+In Civilization, I went to space before learning to sail. It worked out.
+The Sims: I removed the pool ladder. Nobody has spoken to me since.
+In The Sims, I get up early, work and clean. In real life, I play The Sims.
+My Sim tried to make a sandwich and set the kitchen on fire. It was a cold sandwich.
+Sul sul! That's Simlish for "please type the money cheat again".
+I spent four hours building the house in The Sims and five minutes playing.
+SimCity: the city was beautiful until I pressed the monster button.
+Cities: Skylines taught me that every problem is just a missing roundabout.
+RollerCoaster Tycoon: the secret to profit is charging for the bathroom.
+Euro Truck Simulator: I drive to work, drive home, and then drive a truck to relax.
+Farming Simulator: a million in tractors to sell some wheat. Now I get farmers.
+PowerWash Simulator: I washed a whole town. My dishes are still in the sink.
+Goat Simulator: finally, a game where the bugs are the best part.
+Untitled Goose Game: I stole the gardener's keys. Honk.
+Plants vs. Zombies: a sunflower guards my house better than my dog does.
+The zombies want your brains. At my place, they'd go hungry.
+Angry Birds: all this over a few eggs. I'd have bought them a dozen!
+Candy Crush: the only candy with zero calories and zero sleep.
+Flappy Bird: my greatest achievement is three pipes.
+Flappy Bird is full of pipes. Somebody call Mario!
+Guitar Hero: I'm a rock star with five buttons. With six strings, not so much.
+Just Dance: I moved the couch, and my downstairs neighbor moved out.
+Wii Sports: my TV took a perfect serve. Always wear the wrist strap!
+On the Wii, I was a tennis champion without leaving the couch.
+Blowing on the cartridge never fixed anything. Try telling that to anyone who was there.
+Back in the day, games didn't get patches. They got blown on.
+Drop a Game Boy down the stairs and it's the stairs that break.
+The Game Boy had no light. We played by passing streetlights in the back seat.
+The Nintendo 64 controller was designed for people with three hands.
+The memory card was full. My brother's save or mine? Sorry, bro.
+"Do not turn off the console." And that's when mom walks in with the vacuum.
+Mom, you can't pause an online game. Mom? Mom!
+"Coming, I just need to save." The biggest lie of my childhood.
+To grandparents, every game console is called a Nintendo.
+The Space Invaders come slowly, in neat rows, and still expect to win.
+Pong: two lines and a dot. And we were already fighting over it.
+Frogger crosses a whole highway. Was the crosswalk that far away?
+The duck in Duck Hunt never bothered me. The dog, on the other hand...
+The Duck Hunt dog has been laughing at me since 1984.
+Snake on a Nokia: the game would end, the battery wouldn't.
+Minesweeper: nobody knows the rules, but everyone has lost.
+Solitaire: the game with the most overtime hours in history.
+Windows Pinball: the only homework I ever finished on that computer.
+Doom runs on calculators, fridges and tractors. My PC still finds a way to lag.
+"But can it run Doom?" The question every toaster fears.
+"But can it run Crysis?" My PC heard that and started smoking.
+A gaming PC is a heater that also opens spreadsheets.
+RGB lights boost your FPS. It's been scientifically made up.
+I bought a graphics card. We're having rice until March.
+The game wants 150 GB. My hard drive wants an apology.
+I bought the game to play today. The update finishes tomorrow.
+I sat down to play for an hour. Update: fifty-eight minutes.
+I have 400 games on Steam and nothing to play.
+Steam sale: I saved 80% on a game I was never going to buy.
+Free games are like fresh cookies: grab first, think later.
+My game library is like my gym membership: I'm proud of it and never go.
+I played it for ten minutes and said "not for me". I'm picky about free stuff.
+The game is free. The character's outfit costs a month's rent.
+Horse armor? The horse loved it. My wallet didn't.
+Early access: pay now, play now, finished someday.
+"Coming soon." Goblins say that too when they owe gold.
+Collector's edition: a statue, a map, and the game sold separately.
+Remake, remaster, reboot. Even the industry likes to hit "continue".
+The trailer said "actual gameplay". On whose computer, NASA's?
+E3: three days of cheering for games that came out six years later.
+"Don't you have phones?" I do. That's why I want to play on my PC.
+A sense of pride and accomplishment: fancy words for "play forty more hours".
+The E.T. game ended up in a landfill. He only wanted to phone home.
+All your base are belong to us. That was translated at 5 p.m. on a Friday.
+The princess has been waiting in that castle for forty years. Send her a snack!
+Double jump: jumping off nothing at all. Physics is on vacation.
+The hero climbs mountains but can't get over a knee-high fence.
+I ate twelve cheeses mid-battle and felt great. Thanks, RPGs.
+I found a roast chicken inside a barrel. I ate it. No regrets.
+The wolf dropped a sword and twelve coins. Where was it keeping them?
+I saved the kingdom, and the blacksmith wouldn't even give me five percent off.
+The world was ending today. I showed up after eighty side quests.
+The village is on fire. One minute, let me check behind the waterfall.
+There's always a chest behind the waterfall. Goblin's honor!
+That's the right way? Then I'm going the other way first.
+I saved 99 potions for an emergency. The game ended, and it never came.
+Big room, lots of ammo, no music. This won't end well.
+The boss has a weak spot that glows red. Who designed that?
+The boss had a second phase. My patience didn't.
+The guard saw me, I crouched in a bush, and he forgot. Memory of a goldfish.
+An elevator in a game is just a loading screen with buttons.
+Water level. Two words scarier than "final boss".
+Escort mission: they walk slower than you run and faster than you walk.
+I skipped the tutorial. Now I don't know how to crouch. Help!
+I spent two hours creating my character, then put a helmet on him.
+I'm wearing the strongest armor. I look like an unbeatable clown.
+Easy mode isn't shameful. It's self-care.
+It's not a bug, it's a feature. The horse always walked backwards.
+Monkey Island: you win sword fights with insults. I'd be a master.
+Look behind you, a three-headed monkey! Works every time.
+In adventure games, I keep everything. You never know when you'll need a rubber chicken.
+Phoenix Wright: OBJECTION! I have no evidence, but I said it really loudly.
+Phoenix Wright once cross-examined a parrot in court. And won.
+In Professor Layton's world, you must solve a puzzle just to ask what time it is.
+Persona: I saved the world at night and failed a quiz in the morning.
+In Persona 5, the cat tells you to go to bed. Mine wakes me up at five.
+Dragon Quest's slime has been losing for forty years and still smiles. Inspiring!
+Chrono Trigger: I can travel through time, and I'm still late.
+EarthBound: the hero fights with a bat and calls his mom when he's homesick.
+Undertale: I spared everyone. My heart, however, was not spared.
+Sans tells skeleton jokes all day. He's got a ton of them. A skele-ton.
+Papyrus just wants you to try his spaghetti. Run.
+Cuphead: the cup is adorable, the music is lovely, and my controller is in pieces.
+Celeste: 2,412 deaths later, the mountain and I are on a first-name basis.
+Hades: I ran away from home sixty times, and dad only complained about the mess.
+In Hades, you can pet the three-headed dog. That's triple the good boy!
+Vampire Survivors: I just walk around. My kind of workout.
+Balatro: finally, a card game where cheating is the whole point.
+Baldur's Gate 3: I rolled a 1. The door won.
+In Baldur's Gate 3, I talked to a squirrel, and it was rude to me.
+I rolled a 20 to open a chest. There was a spoon inside. I'll take it.
+Mass Effect: the galaxy is in danger, and Garrus is busy with some calibrations.
+Shepard endorses every shop in the galaxy as his favorite. Every single one.
+Fallout: the world ended and bottle caps are money now. I'm rich!
+In Fallout, I found a two-hundred-year-old cake. I ate it. Still moist.
+Another settlement needs your help. I'll mark it on your map. Again.
+War never changes. The Wi-Fi password, on the other hand, changes every week.
+Oblivion: Stop right there! Someone stole an apple. Send the entire guard!
+People in Oblivion talk like they learned what talking is three seconds ago.
+Red Dead: I rode out to save the ranch, saw a poker table, and lost three days.
+Dutch has a plan. He always has a plan. He just needs more money.
+I meant to say hello and started a fight instead. Red Dead has tricky buttons.
+My Red Dead horse has a name, a brush and fresh oats. I had crackers for dinner.
+L.A. Noire: the witness blinked. DOUBT!
+Max Payne dives sideways in slow motion just to catch the elevator.
+Alan Wake: a writer with a flashlight. The battery bill is the real horror.
+Death Stranding: the most dedicated courier ever, and people pay him in likes.
+Death Stranding: I tripped with fifteen boxes on my back. Fragile, they said.
+Silent Hill: the fog was hiding the monsters and the console's limits.
+Empty town, thick fog, sirens. Silent Hill tourism: one star.
+Dead Space: the engineer only came to fix the radio. He should have charged extra.
+Alien: Isolation: I spent three hours in a locker. Nice locker.
+Five Nights at Freddy's: great pizza, terrible night shift.
+Horror games: I turn the volume down so it's less scary. It works!
+Phasmophobia: the ghost did nothing. I dropped the camera while running away.
+Left 4 Dead: who shot the car alarm? Suddenly, everyone goes quiet.
+Team Fortress 2: nine classes and hundreds of hats. Clear priorities.
+The Heavy loves his sandwich. Finally, a character I can relate to.
+Overwatch: nobody wants to play support, but everybody wants healing.
+Winston is a gorilla scientist who loves peanut butter. Nothing to add.
+PUBG: I found a frying pan. Best armor in the game.
+Battle royale: a hundred go in, one wins, and I come in ninety-eighth.
+Free Fire: I hid in a bush the whole match. That's called strategy!
+Rocket League: I missed the ball, the goal and the ground.
+Rocket League: "What a save!" It was an accident. Thanks.
+Gran Turismo: I bought my dream car and crashed it on the first corner.
+In racing games, your brakes are the car in front of you.
+Need for Speed: I escaped twenty police cars, then stopped to change my neon color.
+Top Gear on the SNES: the music was so good that I didn't mind losing.
+Crazy Taxi: I drove through a park and off a roof. The customer tipped me.
+Star Fox: "Do a barrel roll!" Not now, Peppy, I just had lunch.
+Slippy needs help. Slippy always needs help.
+Smash Bros.: Mario, Sonic and Pikachu fight, and I'm the one who falls off.
+Captain Falcon yells the name of his punch. I only yell when I stub my toe.
+Splatoon: I painted the whole city. My bedroom is still waiting.
+Pikmin: a hundred little guys carry one orange. At home, nobody helps with the groceries.
+Tamagotchi taught me responsibility. For three days.
+Brain Age told me my brain is 80 years old. How rude!
+Tony Hawk's Pro Skater: I collected S-K-A-T-E. In real life, I collected bruises.
+NBA Jam: "He's on fire!" And nobody called the fire department.
+International Superstar Soccer: Allejo, the greatest player who never existed.
+Bomberman: I trapped myself in a corner with my own bomb. Again.
+Up, up, down, down... I tried it on the ATM. Nothing.
+Contra: without the thirty-lives code, I never saw level two.
+Streets of Rage: heroes clean up the city and eat whatever's on the ground.
+Double Dragon: two brothers, inseparable until the final screen. Then it's on.
+Metal Slug: my soldier ate so much that he got round and kept fighting. My idol.
+Prince of Persia: one hour to save the princess. I spent forty minutes on one jump.
+Lemmings: a hundred creatures marching with no idea where they're going. Like a meeting.
+Worms: I checked the wind, aimed carefully and hit myself.
+Worms: the exploding sheep is the best pet I never had.
+Master Chief never takes off his helmet. Bad hair day since 2001.
+Destiny: I explore distant planets in search of better pants.
+No Man's Sky: 18 quintillion planets, and I landed on the one with acid rain.
+No Man's Sky took years, but it turned out great. There's hope for my room yet.
+Starfield: a thousand planets, and I filled my ship with sandwiches.
+Subnautica: the ocean is beautiful until something big says hello.
+Terraria: I dug so deep that I forgot where I left the sun.
+Terraria: the Guide told me everything I needed. I wasn't listening.
+Factorio: the factory must grow. My sleep can wait.
+Factorio: I built a belt to fix the belt that was fixing another belt.
+Valheim: I cut down a tree. The tree fell on me. We're even.
+Rust: I made a friend on the beach. He took my rock.
+RimWorld: the colony was thriving until someone ate without a table.
+Carmen Sandiego stole the Eiffel Tower. I can't even find my wallet.
+LEGO games: smashing bricks gives you coins. Stepping on one gives you wisdom.
+Batman never takes a life. He just books everyone a chiropractor appointment.
+Batman Arkham: the Riddler hid hundreds of trophies. That man needs a hobby.
+Spider-Man: I was on my way to save the city, but the view was perfect for a selfie.
+Spider-Man never pays for the bus. I'm so jealous.
+Astro Bot rescues lost little robots and never complains about his battery.
+Clank is the brains of the duo. Ratchet is the noise.
+Shadow of the Colossus: the giant was just napping. Now I feel terrible.
+Agro the horse only obeys when he feels like it. He's basically a big cat.
+Bloodborne: everyone told me to stay indoors tonight. I went for a walk.
+Sekiro: hesitation is defeat. That's why I lose with great confidence.
+Devil May Cry: Dante can't pay his bills, but he can always order pizza.
+Monster Hunter: I fought a dragon for fifty minutes to make a hat.
+In Monster Hunter, cats do the cooking. Best restaurant in gaming.
+Yakuza: I fought twenty thugs, then went to karaoke. A normal Tuesday.
+Kiryu can lift a motorcycle, and he cries at puppy stories. Perfect man.
+Shenmue: I went looking for sailors and ended up driving a forklift.
+Genshin Impact: I saved wishes for three months and got the same sword again.
+Paimon eats so much for someone we call emergency food.
+Roblox: I was managing a pizza place at age nine. My résumé looks great.
+Roblox: I fell and came apart like a toy. Walked it off.
+Clash Royale: the other king laughed at me. I uninstalled. I came back. He laughed again.
+Clash of Clans: my tower upgrade takes six days. Roadworks on my street: six years.
+Hearthstone: I lost to a card that makes a card that makes another card.
+FarmVille: I forgot my carrots in 2010. I still feel guilty.
+Pokémon GO: the only game my doctor has ever approved of.
+Summer 2016: the whole world in the park, heads down, chasing a Pidgey.
+Palworld: cute creatures run my factory while I pet a sheep.
+Lethal Company: I risked everything for a clown horn. The company says thanks.
+Overcooked: couples who finish a level together are ready for marriage.
+Overcooked: PLATE! I need a PLATE! I love you, but where's the PLATE?
+Clair Obscur: the most beautiful bosses ever to flatten me.
+In Clair Obscur, a mime beat me without saying a word.
+Hogwarts Legacy: a magic school where nobody asks why you're not in class.
+Helldivers 2: my own supply pod landed on me. Great teamwork.
+Deep Rock Galactic: dig, find gold, cheer loudly. Those dwarves get me.
+Sea of Thieves: I found treasure! So did another crew. Mine.
+Slime Rancher: I live on a farm full of happy jelly. I need nothing else.
+GeoGuessr: I looked at a pole and said "Bulgaria". I just wanted to look smart.
+Xbox, Xbox 360, Xbox One, Xbox Series. Who taught Microsoft to count?
+The PlayStation 5 is so big that it should be paying rent.
+The PS2 could play DVDs. That's how I convinced my parents.
+Our PlayStation 1 only worked upside down. We thought that was normal.
+The Switch is portable. Mine hasn't left the dock since I bought it.
+My Joy-Con drifts on its own. It has dreams of its own.
+The Virtual Boy was 3D and it was red. Very red. Only red.
+The Kinect detected me and my couch. The couch won.
+The Dreamcast was online in 1999. It showed up early and left before the cake.
+Mario and Sonic were rivals. Then they went to the Olympics together. There's hope for us all.
+Atari: it was four squares, and we swore it was a dragon.
+The Steam Deck is perfect for playing in bed. My nose disagrees.
+I didn't lose. It was lag. It's always lag.
+My ping is so high that I said hi yesterday and got a reply today.
+"Just one round." Said at 8 p.m. Repeated at 3 a.m.
+The sun is rising. What gorgeous graphics! Oh, wait, that's the window.
+I went outside. Amazing graphics, but the story is slow.
+Real life has no autosave. Terrible design.
+I drank a coffee: +10 energy, −5 sleep, lasts two hours.
+I washed the dishes, and no achievement popped up. Disappointing.
+Achievement unlocked: you turned on the computer.
+Rare achievement: finding the TV remote on the first try.
+You finished the game at 100%? There's always someone at 101%.
+Speedrun: beating in nine minutes the game that took me nine months.
+The speedrunner went through the wall. I can barely get through the door.
+The strategy guide said "this part is easy". It lied to a whole generation.
+I looked up the solution online. The video is 14 minutes long. The answer: press X.
+I came back to a game after a year. Who are these people? What does this button do?
+Every home has a good controller and the guest controller.
+Split screen: whoever peeks at my half does the dishes.
+When I sit up and lean forward, that's when it gets serious.
+Tilting the controller doesn't help the car turn. I tilt my whole body anyway.
+Pressing the button harder doesn't make you jump higher. Not proven, though.
+The cat lay down on the keyboard and played better than I do.
+WASD: you can tell a gamer by which four keys are worn out.
+My mouse has twelve buttons. I use two. The rest are for moral support.
+My gaming chair didn't make me play better. But now I lose in comfort.
+The game says "loading". So have I been, since Monday.
+The bar stopped at 99%. It knows exactly what it's doing to me.
+Loading screen tips: they vanish right before you finish rea
+An NPC is someone who says the same thing all day. I know a few.
+The merchant bought my sword for 10 and is selling it for 500. Respect.
+I walked into a stranger's house, opened every drawer and asked for a quest.
+The wizard is three hundred years old and struggles with a rat in quest one.
+Every RPG starts the same way: rats in the basement. Pest control would be rich.
+The hero lost his memory, his village and his name. Welcome to your new RPG!
+The legendary sword sat in a rock for a thousand years, and it's still sharp.
+This dungeon has been abandoned for centuries. So who keeps lighting the torches?
+Goblins are always the level 1 enemy. We just wanted to chat!
+In RPGs, a goblin is worth 5 experience points. I'm worth at least 7.
+My résumé: treasure hunter, bargain sniffer and handsome.
+My ears are this big so I can hear prices drop.
+Being green isn't easy, but it goes well with treasure.
+I live right next to the clock, and I never know what time it is.
+My next-door neighbor is the Wi-Fi. Sometimes he disappears.
+I counted the coins in the chest three times. Just for fun.
+Goblins don't sleep. We wait for the next sale with our eyes closed.
+I just laughed out loud. I remembered the full price of that game.
+Good morning! Or good afternoon. It's all the same in my cave.
+I took a course in economics: don't spend. I got an A.
+Drink some water! Even heroes need a potion.
+Get up and stretch your legs! The game won't run away. I'll keep an eye on it.
+The final boss of the day is your inbox.
+Monday is a water level.
+The alarm rang. Press X to continue, or any other key for five more minutes.
+I checked the fridge again. Same loot as before.
+In chess, the king moves one square at a time. Me, on my way to the kitchen.
+The computer beat me at chess. It would be no match for me at kickboxing.
+Strategy games: I can run an empire, but I forgot to have lunch.
+Bowser has a castle, an army and a kart. All he needs is a good therapist.
+Bowser keeps lava all around his castle. Imagine the heating bill.
+Bowser's bridge comes with an axe right next to it. Who approved that?
+Princess Peach plays tennis, golf and soccer. She still won't lock the front door."#

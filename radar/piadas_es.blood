@@ -1,0 +1,506 @@
+// As piadas do goblin em espanhol, uma por linha. A mesma linha é a mesma piada nos cinco idiomas.
+namespace radar
+
+pub const PIADAS_ES: str = r#"¿El juego no se llama La leyenda de Zelda? Entonces, ¿quién es ese tal Link?
+¿Link rompe todas las vasijas de la casa y encima es el héroe?
+Link despierta tras cien años y sale corriendo. Yo primero necesito un café.
+Hyrule en peligro y Link pescando. ¡Eso sí es tener calma!
+Nunca pegues a una gallina en Hyrule. Tienen muchas amigas.
+Link encontró una pieza de corazón. Faltan otras tres y un cardiólogo.
+¡Es peligroso ir solo! Toma esto. Y una chaqueta, que hace frío.
+Templo del Agua: el único lugar donde el héroe echa de menos a un fontanero.
+Navi lleva décadas diciendo "¡Oye, escucha!". Nadie la ha escuchado.
+Link corta el césped gratis y encima encuentra dinero. ¡Quiero ese trabajo!
+Mario es fontanero y nunca lo he visto arreglar una tubería.
+¡Gracias, Mario! Pero tu princesa está en otro castillo. ¿Y si llamas antes?
+Bowser ha secuestrado tanto a Peach que ella ya tendrá un cepillo de dientes allí.
+De día, Bowser secuestra a Peach. De noche, corren en kart juntos.
+El caparazón azul no tiene amigos. Solo busca a quien va primero.
+Mario Kart: rompiendo amistades desde 1992.
+Luigi solo gana cuando no hace nada. ¡Mi héroe!
+Mario come una seta y crece. Mi abuela solo quería que comiera verdura.
+Mario ha sido médico, árbitro de boxeo y piloto. Y el grifo sigue goteando.
+Yoshi lleva a Mario todo el nivel y, en el foso, acaba de escalón.
+Mario intentó ir hacia la izquierda. Era un error a todos los niveles.
+La tortuga pierde el caparazón y se queda en ropa interior. ¡Bienvenido al Reino Champiñón!
+Los Toads vigilan el castillo de Peach. Eso explica muchas cosas.
+Cien monedas por una vida. En el Reino Champiñón, el seguro médico sale barato.
+Wario es Mario al revés. Sus cuentas también.
+Sonic corre todo el juego para salvar animalitos y ninguno le manda una postal.
+¿Cómo llama Sonic a la puerta? Con Knuckles.
+Sonic es el más rápido del mundo y basta una piscina para pararlo.
+Sonic pierde todos los anillos con un golpe. No hay seguro para eso.
+Tails tiene dos colas, vuela y repara aviones. ¡Y lo llaman ayudante!
+La música de Sonic bajo el agua me da más prisa que el despertador.
+El Dr. Eggman tiene un doctorado y pierde contra un erizo cada semana.
+Sonic lleva las mismas zapatillas desde 1991. ¡Quiero saber la marca!
+Knuckles vigila una esmeralda en una isla flotante. El alquiler estará por las nubes.
+Con diez años se fue de casa a cazar criaturas. Y su madre solo dijo "¡abrígate!".
+Magikarp no hace nada. ¡Pero espera a que crezca!
+Snorlax duerme en medio del camino y nadie se queja. ¡Eso es respeto!
+Entré en una cueva. Zubat. Di un paso. Zubat. Ahora vivo fuera.
+El profesor no recuerda el nombre de su propio nieto. ¡Y reparte los monstruos!
+Psyduck siempre tiene dolor de cabeza. Será de leer las condiciones de uso.
+El Team Rocket lleva más de veinte años despegando. ¿Quién paga el combustible?
+Pikachu no quiere vivir en la bola. Vio el alquiler.
+Usé la Master Ball sin querer. En un Rattata. Necesito un abrazo.
+Mantener pulsado el botón nunca ayudó a capturar nada. Pero yo lo mantengo.
+Ditto copia a todo el mundo y nunca ha pagado derechos de autor.
+Jigglypuff canta, todos se duermen y se enfada. ¡Artistas!
+No es muy eficaz. Hablo de mi despertador.
+Pac-Man come todo el día, huye de fantasmas y no engorda ni un píxel.
+Pac-Man solo come puntos. ¡Qué dieta tan redonda!
+Los fantasmas de Pac-Man se ponen azules de miedo. Yo también, al ver la factura.
+Ms. Pac-Man es Pac-Man con un lazo. En 1982 había poco presupuesto.
+Tetris me enseñó que los errores se acumulan y los aciertos desaparecen.
+La pieza larga del Tetris solo llega cuando ya no la necesitas.
+Quien jugó al Tetris llena el maletero como nadie.
+Todo encajó perfecto y desapareció. ¿Era el Tetris o mi sueldo?
+El Creeper no tiene amigos. ¡Explota por cualquier cosa!
+En Minecraft puedes talar un árbol a puñetazos. No lo pruebes en el jardín.
+Tardé tres semanas en hacer una casa en Minecraft. Es un cubo.
+Regla uno de Minecraft: nunca caves hacia abajo. Regla dos: cavé.
+¡Encontré diamantes en Minecraft! La lava también.
+Steve lleva mil bloques de piedra en el bolsillo. A mí me cansa la compra.
+El aldeano de Minecraft responde a todo con "hum". Sería un gran teleoperador.
+Minecraft con amigos: cuatro jugadores y nadie quiere ir a por madera.
+No mires al Enderman. Igual que cuando el jefe pide un voluntario.
+La luna de Minecraft es cuadrada y nadie avisó a los periódicos.
+En GTA paré en un semáforo en rojo. La policía sospechó.
+GTA: el único lugar donde pintar el coche hace que la policía lo olvide todo.
+¡Solo había que seguir el tren, CJ! Veinte años después, todavía duele.
+GTA VI: hay quien esperó tanto que fue padre por el camino.
+"Ah, aquí vamos otra vez". Lo dijo CJ, y yo, cada lunes.
+El primo de Niko siempre llama para ir a los bolos. En plena misión. Siempre.
+En GTA, la autoescuela es la misión más difícil.
+Yo era aventurero como tú, hasta que me dieron un flechazo en la rodilla. Ahora vendo rodilleras.
+Van a sacar Skyrim para microondas. Tarda, pero calienta bien.
+En Skyrim, le pones un cubo en la cabeza al tendero y la tienda es tuya.
+Han vuelto los dragones, se acaba el mundo y yo coleccionando quesos.
+Skyrim: el caballo sube la montaña en vertical. La física ya no protesta.
+Lydia juró llevar mis cargas. Nunca lo ha dicho sonriendo.
+Llevas demasiado peso y no puedes correr. Skyrim, o yo después de comer.
+El pueblo pidió ayuda a Geralt. Él preguntó si alguien quería jugar al Gwent.
+¿Ciri ha desaparecido? Ya voy, ya voy. Es la última carta.
+Geralt silba y Sardinilla aparece en un tejado. Aparcada perfecta.
+Geralt dice "hum" y le pagan por eso. ¡Vaya trabajo!
+El viento aúlla. Geralt da el tiempo mejor que la tele.
+Dark Souls: lo compré para relajarme. Ese fue mi primer error.
+Dark Souls sí tiene tutorial. Se llama "Has muerto".
+La hoguera de Dark Souls: el único lugar donde sentarse cuenta como victoria.
+Leí el mensaje del suelo: "tesoro más adelante". Era un precipicio.
+Ese cofre tenía dientes. Un goblin nunca olvida.
+Elden Ring: el mundo es abierto. La tumba también.
+Vi al jinete dorado nada más salir y pensé: "será fácil". No lo fue.
+En Elden Ring hay una tortuga con sombrero que da consejos. El mejor personaje.
+Malenia dice que nunca conoció la derrota. Lo confirmo. Veintisiete veces.
+No perdí al FIFA. Mi mando tenía poca batería.
+En el FIFA, el poste siempre juega en el equipo rival.
+El FIFA cambió de nombre, pero el gol en el descuento duele igual.
+Hermano pequeño jugando con el mando desconectado: toda una carrera.
+Rueda veinte metros de dolor y se levanta corriendo. ¡Denle un premio de actuación!
+La tarta es mentira. La dieta también.
+GLaDOS prometió tarta. Yo sigo con el tenedor en la mano.
+Mi mejor amigo en Portal es un cubo. Nunca me ha fallado.
+¡Half-Life 3 confirmado! Hoy conté tres nubes en el cielo.
+Valve sabe hacer de todo, menos contar hasta tres.
+Gordon Freeman es doctor en física y lo resuelve todo con una palanca.
+Gordon Freeman nunca ha dicho una palabra. El mejor compañero de trabajo.
+La mansión de Resident Evil tiene llaves de espada, escudo y armadura. Cerrajero, ninguno.
+"¿Qué vas a comprar?", pregunta el buhonero, en medio de la nada, a las tres de la mañana.
+El maletín de Leon está más ordenado que todo mi armario.
+Resident Evil: guardé la munición para el jefe. Acabé el juego con 300 balas.
+Chris Redfield golpeó una roca. La roca pidió perdón.
+En 1996, las puertas de Resident Evil tardaban tanto que los zombis desistían.
+Snake se esconde en una caja de cartón. Mi gato lo aprueba.
+El guardia vio una caja caminando y dijo: "habrá sido el viento".
+Metal Gear: veinte minutos de juego, dos horas de charla por radio.
+¿Snake? ¡¿Snake?! ¡SNAAAKE! Solo se quedó sin batería.
+Psycho Mantis leía mi tarjeta de memoria. ¡Un pionero de la recogida de datos!
+Final Fantasy va por el dieciséis. ¿Final de qué, exactamente?
+La espada de Cloud es más grande que él. El aeropuerto será una pesadilla.
+Sephiroth solo tiene un ala. ¿Vuela en círculos?
+Va a caer un meteorito y yo criando chocobos. ¡Prioridades!
+El pelo de Cloud lleva más gomina que polígonos.
+Kingdom Hearts es sencillo: basta con leer doce libros antes.
+Sora lo abre todo con una llave gigante y nunca la perdió en el sofá.
+¡Hadouken! Lo probé en casa. No salió nada, solo el vecino.
+Ryu recorre el mundo descalzo. Eso es más valiente que cualquier jefe.
+El bonus de Street Fighter es destrozar un coche. Nadie avisó al dueño.
+Guile se peina después de la pelea. Eso es tener estilo.
+Dhalsim alcanza el otro lado de la pantalla. Nunca se levanta por el mando.
+Blanka es verde y creció en la selva. Yo soy verde y crecí en una cueva.
+No aporreo botones. Es una técnica muy avanzada.
+Scorpion dice "¡Ven aquí!" con mucho cariño. Y una cadena.
+Sub-Zero nunca ha tenido problemas con el helado derretido.
+Mortal Kombat dice "¡Acábalo!". Yo prefiero acabarme la merienda.
+En Tekken hay un oso que sabe artes marciales y nadie pregunta nada.
+Eddy en Tekken: gané a todos usando solo el botón de patada.
+Kirby se lo traga todo y gana poderes. Yo me lo trago todo y me da sueño.
+Kirby es rosa, redondo y ha salvado la galaxia. Nunca juzgues por la apariencia.
+Metroid: oye, ¿por qué Metroid no puede gatear?
+Samus pierde todo su equipo al empezar cada juego. Debería ponerle su nombre.
+Ella se llama Samus. Metroid es el bicho. Y Link no es Zelda. ¿Apuntado?
+Donkey Kong le tiraba barriles a Mario. Ahora juegan al tenis.
+Donkey Kong lleva corbata y nada más. ¡Viernes informal!
+Le robaron los plátanos a Donkey Kong. Vive en una isla llena de plataneros.
+Castlevania: el mejor pollo asado está escondido dentro de la pared.
+Drácula vuelve cada cien años. Más puntual que muchos repartos.
+Mega Man vence al jefe y se queda su arma. Yo me conformo con su aparcamiento.
+El Dr. Wily pide perdón al final de cada juego. De todos. Y cada uno.
+Crash Bandicoot rompe cajas con todo el cuerpo. El casco es opcional.
+Una roca gigante persigue a Crash y Crash corre hacia mí. ¡Muchas gracias!
+Aku Aku dice "¡ubuga!" y estoy totalmente de acuerdo.
+Rayman no tiene brazos ni piernas y aun así hace más ejercicio que yo.
+Spyro es un dragón que colecciona gemas. Tenemos mucho en común.
+Lara Croft estudia historia con dos pistolas. Sus exámenes serán difíciles.
+Todos encerramos al mayordomo de Lara Croft en la nevera. ¡Perdón, Winston!
+Nathan Drake toca una cornisa y se cae. No lo invites a casa.
+Nathan Drake encontró varias ciudades perdidas. Las llaves del coche, nunca.
+Kratos casi solo dice "chico". Y aun así es un gran padre.
+Kratos abre los cofres a puñetazos. A un goblin se le parte el corazón.
+Atreus dice la solución del puzle antes de que lo mire. Gracias, chico.
+The Last of Us: todo se resuelve con una escalera y un palé.
+Joel hace un botiquín en cinco segundos. Yo tardo diez en abrir una tirita.
+Assassin's Creed: salta de la torre al heno. Alguien pone heno ahí cada día.
+Assassin's Creed: nadie nota al tipo de capucha blanca que trepa por la torre.
+Subí a la torre y aparecieron doscientos iconos en el mapa. Volví a bajar.
+Ezio pagó la reforma de toda la ciudad. El mejor alcalde de los juegos.
+Cyberpunk 2077 se retrasó tanto que casi sale en 2077.
+Despierta, samurái. Tenemos una actualización de 60 GB que descargar.
+¡Salió Silksong! ¿Y ahora de qué nos quejamos?
+Hollow Knight: un bicho pequeño, un aguijón y cero miedo.
+Stardew Valley: dejé la oficina para descansar. Ahora me levanto a las seis.
+En Stardew Valley regalé una patata y casi acabo en boda.
+"Solo un día más en Stardew Valley", dije a las nueve. Son las cuatro.
+Tom Nook me dio una casa y una deuda. Sobre todo la deuda.
+El préstamo de Tom Nook no tiene intereses ni plazo. ¡El villano es mi banco!
+Animal Crossing: pesqué otra lubina. ¡¿Tú otra vez?!
+En Animal Crossing hago tareas para descansar de mis tareas.
+Among Us: yo estaba en Electricidad. ¿Por qué me miran todos?
+El rojo es sospechoso. El rojo siempre es sospechoso.
+Among Us: donde pasar una tarjeta es más difícil que hallar al impostor.
+Fortnite: salté del autobús, bailé y volví a la sala.
+En Fortnite construyen un hotel antes de que yo encuentre mi pico.
+En Fortnite me eliminó un plátano. No sé cómo contarlo en casa.
+Fall Guys: iba ganando hasta que recordé que tengo piernas de judía.
+League of Legends: siempre es culpa del jungla. Hasta el tráfico.
+"Una partida más y lo dejo". Nadie que lo dijo lo dejó.
+Teemo es adorable. Hasta que pisas su seta.
+Counter-Strike: compré el arma más cara y caí el primero. Un clásico.
+La skin del cuchillo cuesta más que mi ordenador. Y corta igual.
+¡Rush B! Nadie sabe por qué, pero todos van.
+Call of Duty ocupa tanto que mi PC ha pedido una mudanza.
+Pulsa F para presentar tus respetos a mi dieta.
+Me dieron veinte tiros y me escondí cinco segundos. ¡Como nuevo!
+World of Warcraft: cacé diez jabalíes y solo dos tenían hígado.
+El plan era perfecto. Y alguien gritó "¡Leeroy Jenkins!".
+En WoW, el rey pide a los héroes que recojan diez flores. El reino va bien.
+Diablo: hago clic en el monstruo y suelta unos pantalones. Nunca lo cuestioné.
+El goblin del tesoro de Diablo es mi primo. ¡Dejen de perseguirlo!
+¡Wololo! Y el lunes se convirtió en domingo. Ojalá.
+Age of Empires: hice un castillo en un minuto. Mi baño lleva tres meses.
+En Age of Empires, los aldeanos talan, cazan y construyen sin pedir un día libre.
+Civilization: solo un turno más. Y amaneció.
+En Civilization fui al espacio antes de aprender a navegar. Salió bien.
+Los Sims: quité la escalera de la piscina. Nadie ha vuelto a hablarme.
+En Los Sims madrugo, trabajo y limpio. En la vida real, juego a Los Sims.
+Mi Sim quiso hacer un sándwich e incendió la cocina. Era un sándwich frío.
+¡Sul sul! En simlish significa "escribe otra vez el truco del dinero".
+Pasé cuatro horas haciendo la casa en Los Sims y cinco minutos jugando.
+SimCity: la ciudad era preciosa hasta que pulsé el botón del monstruo.
+Cities: Skylines me enseñó que todo problema es una rotonda que falta.
+RollerCoaster Tycoon: el secreto del beneficio es cobrar por el baño.
+Euro Truck: conduzco al trabajo, conduzco a casa y conduzco un camión para relajarme.
+Farming Simulator: un millón en tractores para vender trigo. Ahora entiendo a los agricultores.
+PowerWash Simulator: lavé un pueblo entero. Mis platos siguen en el fregadero.
+Goat Simulator: por fin un juego donde los fallos son lo mejor.
+Untitled Goose Game: le robé las llaves al jardinero. Honk.
+Plants vs. Zombies: un girasol defiende mi casa mejor que mi perro.
+Los zombis quieren tu cerebro. En mi casa pasarían hambre.
+Angry Birds: todo esto por unos huevos. ¡Yo les compro una docena!
+Candy Crush: el único dulce con cero calorías y cero horas de sueño.
+Flappy Bird: mi mayor logro son tres tuberías.
+Flappy Bird está lleno de tuberías. ¡Llamen a Mario!
+Guitar Hero: soy una estrella con cinco botones. Con seis cuerdas, no tanto.
+Just Dance: moví el sofá y el vecino de abajo se mudó.
+Wii Sports: la tele recibió un saque perfecto. ¡Usa la correa!
+En la Wii fui campeón de tenis sin levantarme del sofá.
+Soplar el cartucho no arreglaba nada. Pero díselo a quien lo vivió.
+Antes los juegos no tenían parches. Tenían soplidos.
+Se caía la Game Boy por la escalera y se rompía la escalera.
+La Game Boy no tenía luz. Jugábamos con las farolas, en el asiento de atrás.
+El mando de la Nintendo 64 se diseñó para gente con tres manos.
+La tarjeta de memoria se llenó. ¿Mi partida o la de mi hermano? Adiós, hermano.
+"No apagues la consola". Y ahí entra tu madre con la aspiradora.
+Mamá, un juego online no se puede pausar. ¿Mamá? ¡Mamá!
+"Ya voy, solo tengo que guardar". La mayor mentira de la infancia.
+Para los abuelos, toda consola se llama Nintendo.
+Los Space Invaders bajan despacio, en fila, y aún esperan ganar.
+Pong: dos rayas y un punto. Y ya nos peleábamos.
+La rana de Frogger cruza toda una autopista. ¿Tan lejos estaba el paso de peatones?
+El pato de Duck Hunt nunca me molestó. El perro, en cambio...
+El perro de Duck Hunt se ríe de mí desde 1984.
+Snake en el Nokia: se acababa el juego, la batería no.
+Buscaminas: nadie sabe las reglas, pero todos han perdido.
+Solitario: el juego con más horas extra de la historia.
+El pinball de Windows: lo único que terminé en aquel ordenador.
+Doom funciona en calculadoras, neveras y tractores. En mi PC va a tirones.
+"¿Pero le corre Doom?". La pregunta que teme toda tostadora.
+"¿Pero le corre Crysis?". Mi PC lo oyó y empezó a echar humo.
+Un PC gamer es una estufa que además abre hojas de cálculo.
+Las luces RGB suben los FPS. Está científicamente inventado.
+Compré una tarjeta gráfica. Cenaremos arroz hasta marzo.
+El juego pide 150 GB. Mi disco duro pide una disculpa.
+Compré el juego para jugar hoy. La actualización acaba mañana.
+Me senté a jugar una hora. Actualización: cincuenta y ocho minutos.
+Tengo 400 juegos en Steam y nada a lo que jugar.
+Ofertas de Steam: ahorré un 80 % en un juego que no iba a comprar.
+Los juegos gratis son como el pan caliente: primero lo agarras y luego piensas.
+Mi biblioteca de juegos es como el gimnasio: orgullo tengo, ir no voy.
+Jugué diez minutos y dije: "no me gustó". Soy exigente con lo gratis.
+El juego es gratis. El traje del personaje cuesta un mes de alquiler.
+¿Armadura para el caballo? Al caballo le encantó. A mi cartera, no.
+Acceso anticipado: paga ahora, juega ahora, se termina algún día.
+"Muy pronto". Los goblins también lo dicen cuando deben oro.
+Edición coleccionista: una estatua, un mapa y el juego se vende aparte.
+Remake, remaster, reboot. La industria también pulsa "continuar".
+El tráiler decía "imágenes del juego". ¿En qué ordenador, el de la NASA?
+E3: tres días de gritos por juegos que salieron seis años después.
+"¿No tienen móviles?". Sí. Por eso quiero jugar en el ordenador.
+Orgullo y satisfacción: el nombre elegante de "juega cuarenta horas más".
+El juego de E.T. acabó en un vertedero. Él solo quería llamar a casa.
+All your base are belong to us. Lo tradujeron un viernes a las cinco.
+La princesa lleva cuarenta años esperando en el castillo. ¡Llévenle algo de comer!
+Doble salto: saltar apoyándose en la nada. La física está de vacaciones.
+El héroe escala montañas, pero no pasa una valla de medio metro.
+Me comí doce quesos en plena pelea y quedé genial. Gracias, RPG.
+Encontré un pollo asado dentro de un barril. Me lo comí. Sin remordimientos.
+El lobo soltó una espada y doce monedas. ¿Dónde las llevaba?
+Salvé el reino y el herrero no me hizo ni un cinco por ciento de descuento.
+El mundo se acababa hoy. Llegué después de ochenta misiones secundarias.
+La aldea arde. Un minuto, que miro detrás de la cascada.
+Siempre hay un cofre detrás de la cascada. ¡Palabra de goblin!
+¿El camino correcto es ese? Entonces voy primero por el otro.
+Guardé 99 pociones para una emergencia. Acabó el juego y nunca llegó.
+Sala grande, munición de sobra y silencio. Esto pinta mal.
+El jefe tiene un punto débil que brilla en rojo. ¿Quién diseñó eso?
+El jefe tenía segunda fase. Mi paciencia, no.
+El guardia me vio, me agaché en un arbusto y se le olvidó. Memoria de pez.
+Un ascensor en un juego es una pantalla de carga con botones.
+Nivel de agua. Dan más miedo que las palabras "jefe final".
+Misión de escolta: va más lento que tu carrera y más rápido que tu paso.
+Me salté el tutorial. Ahora no sé agacharme. ¡Socorro!
+Pasé dos horas creando al personaje y luego le puse un casco.
+Llevo la armadura más fuerte. Parezco un payaso invencible.
+El modo fácil no es vergüenza. Es amor propio.
+No es un fallo, es una función. El caballo siempre anduvo hacia atrás.
+Monkey Island: los duelos de espadas se ganan con insultos. Yo sería un maestro.
+¡Mira detrás de ti, un mono de tres cabezas! Siempre funciona.
+En las aventuras gráficas lo guardo todo. Nunca se sabe cuándo hará falta un pollo de goma.
+Phoenix Wright: ¡PROTESTO! No tengo pruebas, pero lo dije muy alto.
+Phoenix Wright interrogó una vez a un loro en el juicio. Y ganó.
+En el mundo del Profesor Layton hay que resolver un puzle hasta para saber la hora.
+Persona: salvé el mundo de noche y suspendí un examen por la mañana.
+En Persona 5, el gato te manda a dormir. El mío me despierta a las cinco.
+El limo de Dragon Quest lleva cuarenta años perdiendo y sigue sonriendo. ¡Qué ejemplo!
+Chrono Trigger: puedo viajar en el tiempo y aun así llego tarde.
+EarthBound: el héroe pelea con un bate y llama a su madre cuando la echa de menos.
+Undertale: perdoné a todos. A mi corazón no lo perdonó nadie.
+Sans cuenta chistes de esqueletos todo el día. ¡Se parte los huesos!
+Papyrus solo quiere que pruebes sus espaguetis. Huye.
+Cuphead: la taza es adorable, la música preciosa y mi mando está hecho pedazos.
+Celeste: 2412 intentos después, la montaña ya me llama por mi nombre.
+Hades: me escapé de casa sesenta veces y mi padre solo se quejó del desorden.
+En Hades puedes acariciar al perro de tres cabezas. ¡Mimos por triplicado!
+Vampire Survivors: yo solo camino. Ese es mi tipo de deporte.
+Balatro: por fin un juego de cartas donde hacer trampas es la norma.
+Baldur's Gate 3: saqué un 1 en el dado. Ganó la puerta.
+En Baldur's Gate 3 hablé con una ardilla y fue una maleducada.
+Saqué un 20 para abrir un cofre. Había una cuchara. La acepto.
+Mass Effect: la galaxia está en peligro y Garrus está con unas calibraciones.
+Shepard dice que cada tienda de la galaxia es su favorita. Todas.
+Fallout: se acabó el mundo y ahora las chapas son dinero. ¡Soy rico!
+En Fallout encontré un pastel de doscientos años. Me lo comí. Seguía tierno.
+Otro asentamiento necesita tu ayuda. Te lo marco en el mapa. Otra vez.
+La guerra nunca cambia. La clave del wifi, en cambio, cada semana.
+Oblivion: ¡Alto ahí! Alguien robó una manzana. ¡Que venga toda la guardia!
+La gente de Oblivion conversa como si acabara de aprender a hablar.
+Red Dead: iba a salvar el rancho, vi una mesa de póquer y pasaron tres días.
+Dutch tiene un plan. Siempre tiene un plan. Solo falta más dinero.
+Quise saludar y empecé una pelea. Los botones de Red Dead son traicioneros.
+Mi caballo de Red Dead tiene nombre, cepillo y avena fresca. Yo cené galletas.
+L.A. Noire: el testigo parpadeó. ¡DUDA!
+Max Payne se lanza a cámara lenta hasta para tomar el ascensor.
+Alan Wake: un escritor con una linterna. El verdadero terror es lo que gasta en pilas.
+Death Stranding: el repartidor más entregado del mundo, y le pagan con "me gusta".
+Death Stranding: tropecé con quince cajas a la espalda. Ponía "frágil".
+Silent Hill: la niebla escondía a los monstruos y los límites de la consola.
+Pueblo vacío, niebla y sirenas. Turismo en Silent Hill: una estrella.
+Dead Space: el ingeniero solo iba a arreglar la radio. Debió cobrar más.
+Alien: Isolation: pasé tres horas dentro de una taquilla. Bonita taquilla.
+Five Nights at Freddy's: buena pizza, pésimo turno de noche.
+Juegos de terror: bajo el volumen para que dé menos miedo. ¡Funciona!
+Phasmophobia: el fantasma no hizo nada. Yo tiré la cámara huyendo.
+Left 4 Dead: ¿quién hizo saltar la alarma del coche? De repente, silencio.
+Team Fortress 2: nueve clases y cientos de sombreros. Prioridades claras.
+El Heavy adora su bocadillo. Por fin un personaje que me representa.
+Overwatch: nadie quiere ser apoyo, pero todos piden curación.
+Winston es un gorila científico que adora la crema de cacahuete. Nada que añadir.
+PUBG: encontré una sartén. La mejor armadura del juego.
+Battle royale: entran cien, gana uno y yo quedo nonagésimo octavo.
+Free Fire: me escondí en un arbusto toda la partida. ¡Eso es estrategia!
+Rocket League: fallé el balón, la portería y el suelo.
+Rocket League: "¡Qué parada!". Fue sin querer. Gracias.
+Gran Turismo: compré el coche de mis sueños y choqué en la primera curva.
+En los juegos de carreras, el freno es el coche de delante.
+Need for Speed: escapé de veinte patrullas y paré a cambiar el color del neón.
+Top Gear de SNES: la música era tan buena que no me importaba perder.
+Crazy Taxi: pasé por un parque y salté de un tejado. El cliente me dio propina.
+Star Fox: "¡Haz un tonel!". Ahora no, Peppy, acabo de comer.
+Slippy necesita ayuda. Slippy siempre necesita ayuda.
+Smash Bros.: Mario, Sonic y Pikachu pelean, y el que se cae soy yo.
+Captain Falcon grita el nombre de su puñetazo. Yo grito al golpearme el dedo del pie.
+Splatoon: pinté toda la ciudad. Mi cuarto sigue esperando.
+Pikmin: cien bichitos cargan una naranja. En casa nadie ayuda con la compra.
+El Tamagotchi me enseñó responsabilidad. Durante tres días.
+Brain Training me dijo que mi cerebro tiene 80 años. ¡Qué maleducado!
+Tony Hawk's: junté las letras S-K-A-T-E. En la vida real, junté moratones.
+NBA Jam: "¡Está en llamas!". Y nadie llamó a los bomberos.
+International Superstar Soccer: Allejo, el mejor jugador que nunca existió.
+Bomberman: me encerré en una esquina con mi propia bomba. Otra vez.
+Arriba, arriba, abajo, abajo... Lo probé en el cajero. Nada.
+Contra: sin el código de las treinta vidas, nunca vi el nivel dos.
+Streets of Rage: los héroes limpian la ciudad y comen lo que hay en el suelo.
+Double Dragon: dos hermanos inseparables hasta la última pantalla. Ahí cambia todo.
+Metal Slug: mi soldado comió tanto que engordó y siguió peleando. Mi ídolo.
+Prince of Persia: una hora para salvar a la princesa. Gasté cuarenta minutos en un salto.
+Lemmings: cien bichitos en fila sin saber adónde van. Parece una reunión.
+Worms: calculé el viento, apunté con cuidado y me di a mí mismo.
+Worms: la oveja explosiva es la mejor mascota que nunca tuve.
+El Jefe Maestro nunca se quita el casco. Mal día de pelo desde 2001.
+Destiny: exploro planetas lejanos en busca de mejores pantalones.
+No Man's Sky: 18 trillones de planetas y aterricé en el de lluvia ácida.
+No Man's Sky tardó años, pero quedó genial. Aún hay esperanza para mi cuarto.
+Starfield: mil planetas, y yo llené la nave de sándwiches.
+Subnautica: el mar es precioso hasta que algo grande te saluda.
+Terraria: cavé tanto que olvidé dónde dejé el sol.
+Terraria: el Guía me explicó todo lo necesario. Yo no escuchaba.
+Factorio: la fábrica debe crecer. Mi sueño puede esperar.
+Factorio: hice una cinta para arreglar la cinta que arreglaba otra cinta.
+Valheim: talé un árbol. El árbol me cayó encima. Estamos en paz.
+Rust: hice un amigo en la playa. Se llevó mi piedra.
+RimWorld: la colonia prosperaba hasta que alguien comió sin mesa.
+Carmen Sandiego robó la Torre Eiffel. Yo no encuentro ni mi cartera.
+Juegos LEGO: romper piezas da monedas. Pisar una da sabiduría.
+Batman nunca acaba con nadie. Solo les manda a todos al fisioterapeuta.
+Batman Arkham: Enigma escondió cientos de trofeos. Ese hombre necesita un pasatiempo.
+Spider-Man: iba a salvar la ciudad, pero la vista pedía un selfi.
+Spider-Man nunca paga el autobús. ¡Qué envidia!
+Astro Bot rescata robotitos perdidos y nunca se queja de la batería.
+Clank es el cerebro del dúo. Ratchet es el ruido.
+Shadow of the Colossus: el gigante solo dormía la siesta. Ahora me siento fatal.
+Agro, el caballo, solo obedece cuando quiere. Es un gato grande.
+Bloodborne: todos me dijeron que no saliera esta noche. Salí a pasear.
+Sekiro: la vacilación es la derrota. Por eso pierdo con mucha seguridad.
+Devil May Cry: Dante no paga sus facturas, pero siempre pide pizza.
+Monster Hunter: luché cincuenta minutos con un dragón para hacerme un sombrero.
+En Monster Hunter cocinan los gatos. El mejor restaurante de los juegos.
+Yakuza: peleé con veinte matones y me fui al karaoke. Un martes normal.
+Kiryu levanta una moto con las manos y llora con historias de perritos. Perfecto.
+Shenmue: fui a buscar marineros y acabé conduciendo una carretilla elevadora.
+Genshin Impact: ahorré deseos tres meses y me salió otra vez la misma espada.
+Paimon come muchísimo para ser nuestra comida de emergencia.
+Roblox: a los nueve años ya dirigía una pizzería. Mi currículum es genial.
+Roblox: me caí y me desarmé como un juguete. Me levanté y seguí.
+Clash Royale: el otro rey se rio de mí. Lo desinstalé. Volví. Se rio otra vez.
+Clash of Clans: mejorar mi torre tarda seis días. La obra de mi calle, seis años.
+Hearthstone: perdí contra una carta que crea una carta que crea otra carta.
+FarmVille: olvidé mis zanahorias en 2010. Aún me siento culpable.
+Pokémon GO: el único juego que mi médico ha aprobado.
+Verano de 2016: el mundo entero en el parque, cabizbajo, tras un Pidgey.
+Palworld: unas criaturas adorables llevan mi fábrica mientras acaricio una oveja.
+Lethal Company: lo arriesgué todo por una bocina de payaso. La empresa lo agradece.
+Overcooked: la pareja que supera un nivel junta ya puede casarse.
+Overcooked: ¡PLATO! ¡Necesito un PLATO! Te quiero, pero ¿dónde está el PLATO?
+Clair Obscur: los jefes más bonitos que me han aplastado.
+En Clair Obscur, un mimo me venció sin decir palabra.
+Hogwarts Legacy: una escuela de magia donde nadie pregunta por qué no estás en clase.
+Helldivers 2: mis propios suministros me cayeron encima. Gran trabajo en equipo.
+Deep Rock Galactic: cavar, encontrar oro y gritar. Esos enanos me entienden.
+Sea of Thieves: ¡encontré un tesoro! Otra tripulación también. El mío.
+Slime Rancher: vivo en una granja de gelatinas felices. No necesito nada más.
+GeoGuessr: vi un poste y dije "Bulgaria". Solo quería parecer listo.
+Xbox, Xbox 360, Xbox One, Xbox Series. ¿Quién enseñó a contar a Microsoft?
+La PlayStation 5 es tan grande que debería pagar alquiler.
+La PS2 leía DVD. Así convencí a mis padres.
+Nuestra PlayStation 1 solo funcionaba boca abajo. Nos parecía normal.
+La Switch es portátil. La mía no ha salido de la base desde que llegó.
+Mi Joy-Con se mueve solo. Tiene sus propios sueños.
+La Virtual Boy era en 3D y en rojo. Muy en rojo. Solo en rojo.
+Kinect nos detectó a mí y al sofá. Ganó el sofá.
+La Dreamcast tenía internet en 1999. Llegó pronto a la fiesta y se fue antes de la tarta.
+Mario y Sonic eran rivales. Luego fueron juntos a las Olimpiadas. Hay esperanza.
+Atari: eran cuatro cuadraditos y jurábamos que era un dragón.
+La Steam Deck es perfecta para jugar en la cama. Mi nariz no opina igual.
+Yo no perdí. Fue el lag. Siempre es el lag.
+Mi ping es tan alto que saludé ayer y me contestan hoy.
+"Solo una partida". Dicho a las 20:00. Repetido a las 3:00.
+Está saliendo el sol. ¡Qué gráficos! Ah, no, es la ventana.
+Salí a la calle. Gráficos increíbles, pero la historia es lenta.
+La vida real no tiene autoguardado. ¡Qué error de diseño!
+Me tomé un café: +10 de energía, −5 de sueño, dura dos horas.
+Lavé los platos y no saltó ningún logro. Decepcionante.
+Logro desbloqueado: encendiste el ordenador.
+Logro raro: encontrar el mando de la tele a la primera.
+¿Terminaste el juego al 100 %? Siempre hay alguien al 101 %.
+Speedrun: pasarse en nueve minutos el juego que me llevó nueve meses.
+El speedrunner atravesó la pared. Yo apenas paso por la puerta.
+La guía decía "esta parte es fácil". Mintió a toda una generación.
+Busqué la solución en internet. El vídeo dura 14 minutos. La respuesta: pulsa X.
+Volví a un juego tras un año. ¿Quién es esta gente? ¿Qué hace este botón?
+En toda casa hay un mando bueno y el mando de las visitas.
+Pantalla dividida: quien mire mi mitad lava los platos.
+Cuando me siento derecho y me inclino, la cosa va en serio.
+Inclinar el mando no ayuda a girar. Yo inclino el cuerpo entero.
+Pulsar más fuerte no te hace saltar más alto. Aunque nadie lo ha demostrado.
+El gato se tumbó en el teclado y jugó mejor que yo.
+WASD: a un gamer se le conoce por las cuatro teclas gastadas.
+Mi ratón tiene doce botones. Uso dos. Los demás dan apoyo moral.
+La silla gamer no me hizo jugar mejor. Pero ahora pierdo con comodidad.
+El juego dice "cargando". Yo también estoy así, desde el lunes.
+La barra se paró en el 99 %. Sabe muy bien lo que me hace.
+Los consejos de la pantalla de carga desaparecen justo antes de que acabes de le
+Un NPC es quien repite la misma frase todo el día. Conozco a varios.
+El mercader me compró la espada por 10 y la vende por 500. Respeto.
+Entré en casa de un extraño, abrí los cajones y pregunté si había misiones.
+El mago tiene trescientos años y sufre con una rata en la primera misión.
+Todo RPG empieza igual: ratas en el sótano. Un exterminador se haría rico.
+El héroe perdió la memoria, la aldea y el nombre. ¡Bienvenido a tu nuevo RPG!
+La espada legendaria estuvo mil años en una roca y sigue afilada.
+Mazmorra abandonada hace siglos. ¿Quién enciende las antorchas?
+El goblin siempre es el enemigo de nivel 1. ¡Solo queríamos charlar!
+En los RPG, un goblin vale 5 de experiencia. Yo valgo al menos 7.
+Mi currículum: cazador de tesoros, olfateador de ofertas y guapo.
+Tengo las orejas grandes para oír cómo bajan los precios.
+Ser verde no es fácil, pero combina con los tesoros.
+Vivo al lado del reloj y nunca sé qué hora es.
+Mi vecino de al lado es el wifi. A veces desaparece.
+Conté las monedas del cofre tres veces. Solo por diversión.
+Los goblins no dormimos. Esperamos la próxima oferta con los ojos cerrados.
+Me acabo de reír solo. Me acordé del precio completo de aquel juego.
+¡Buenos días! O buenas tardes. En mi cueva es todo igual.
+Hice un curso de economía: no gastar. Saqué un diez.
+¡Bebe agua! Hasta los héroes necesitan una poción.
+¡Levántate y estira las piernas! El juego no se escapa. Yo vigilo.
+El jefe final del día es la bandeja de entrada.
+El lunes es un nivel de agua.
+Sonó el despertador. Pulsa X para continuar u otra tecla para cinco minutos más.
+Volví a mirar la nevera. El mismo botín de antes.
+En el ajedrez, el rey avanza una casilla. Como yo, camino de la cocina.
+El ordenador me ganó al ajedrez. En el boxeo no tendría nada que hacer.
+Juegos de estrategia: dirijo un imperio, pero se me olvidó comer.
+Bowser tiene un castillo, un ejército y un kart. Solo le falta un buen terapeuta.
+Bowser tiene lava por todo el castillo. Imagina la factura del gas.
+El puente de Bowser tiene un hacha justo al lado. ¿Quién aprobó la obra?
+La Princesa Peach juega al tenis, al golf y al fútbol. Pero no cierra la puerta."#

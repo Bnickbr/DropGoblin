@@ -1,0 +1,96 @@
+// A frase do dia: uma só, de qualquer assunto.
+namespace radar
+
+const DEZ_DA_NOITE: str = "2026-12-31T01:00:00Z"
+
+priv fn pego_em(titulo: str, dia: str, move v: Option<Valor>) -> Pego { Pego { titulo: titulo.clone(), loja: "Epic", dia: dia.clone(), valor: v } }
+
+test "conversa: as piadas sao as mesmas nos cinco idiomas, sem repetir nem sobrar linha" {
+    assert QUANTAS_PIADAS >= 500
+    for texto in [PIADAS_PT, PIADAS_EN, PIADAS_ES, PIADAS_IT, PIADAS_FR] {
+        let linhas = texto.split("\n")
+        assert linhas.len() == QUANTAS_PIADAS
+        for l in linhas { assert l.len() > 20 && l == l.trim() }
+        let em_ordem: Vec<str> = [l.clone() for l in linhas]
+        em_ordem.sort()
+        for i in 1..em_ordem.len() { assert em_ordem[i] != em_ordem[i - 1] }
+    }
+    provide { LinguaFrancesa } { assert PIADAS_FR.starts_with(dizer(.Piada(0))) }
+    provide { LinguaPortuguesa } { assert PIADAS_PT.ends_with(dizer(.Piada(QUANTAS_PIADAS - 1))) }
+}
+
+test "conversa: nenhuma piada volta antes de todas passarem" {
+    for semente in [0u64, 7, 134_000_000_000] {
+        let vistas: Vec<bool> = [false for _ in 0..QUANTAS_PIADAS]
+        for n in 0..QUANTAS_PIADAS {
+            let i = piada_da_vez(semente, n)
+            assert !vistas[i]
+            vistas[i] = true
+        }
+        assert piada_da_vez(semente, QUANTAS_PIADAS) == piada_da_vez(semente, 0)
+    }
+}
+
+test "conversa: uma frase por dia, seja qual for o assunto" {
+    provide { LinguaPortuguesa, std.sys.MemFs } {
+        for sorte in [5u64, 25, 60] {
+            provide { RelogioEm(DIA_30, -3) } {
+                assert frase_do_dia(PASTA, sorte)?.is_some()
+                for outra in [5u64, 25, 60] { assert frase_do_dia(PASTA, outra)?.is_none() }
+            }
+            // Dez da noite do dia 30 no Brasil já é dia 31 em Londres. Vale o dia daqui.
+            provide { RelogioEm(DEZ_DA_NOITE, -3) } { assert frase_do_dia(PASTA, 60)?.is_none() }
+            std.sys.Fs.remove("$PASTA\\chat.json")?
+        }
+        provide { RelogioEm(DIA_30, -3) } { let _ = frase_do_dia(PASTA, 60)? }
+        provide { RelogioEm("2026-12-31T15:00:00Z", -3) } { assert frase_do_dia(PASTA, 60)?.is_some() }
+    }
+}
+
+test "conversa: pergunta de um jogo so depois de duas semanas no bau" {
+    provide { LinguaPortuguesa } {
+        let velho = pego_em("Hades", "2026-12-16", .None)
+        let novo = pego_em("Celeste", "2026-12-17", .None)
+        let extra = pego_em("Roupas (DLC)", "2026-11-01", .None)
+        let torto = pego_em("Sem dia", "ontem", .None)
+        assert esperando_no_bau([novo.clone(), extra, torto, velho.clone()], "2026-12-30").len() == 1
+        assert falar_do_bau([velho.clone(), novo.clone()], "2026-12-30", 5) is .Some(f) && f.texto == "Hades está no nosso baú faz tempo. Você já jogou?" && f.titulo == "Lembrei de uma coisa!"
+        assert falar_do_bau([novo], "2026-12-30", 5).is_none()
+    }
+}
+
+test "conversa: fala da economia so quando ha preco, e sem assunto conta piada" {
+    provide { LinguaPortuguesa, std.sys.MemFs, RelogioEm(DIA_30, -3) } {
+        // Baú vazio: qualquer sorte dá piada.
+        for sorte in [5u64, 25, 60] {
+            let .Some(f) = frase_do_dia(PASTA, sorte)? else { assert false; return }
+            assert PIADAS_PT.contains(f.texto)
+            std.sys.Fs.remove("$PASTA\\chat.json")?
+        }
+        por_no_bau(PASTA, pego_em("Hades", "2026-12-01", reais(34000)), true)?
+        assert frase_do_dia(PASTA, 25)? is .Some(f) && f.titulo == "Que baú pesado!" && f.texto == "Já juntamos R$ 340,00 em jogos. Vou precisar de um baú maior!"
+        std.sys.Fs.remove("$PASTA\\chat.json")?
+        assert frase_do_dia(PASTA, 5)? is .Some(f) && f.texto.starts_with("Hades está")
+    }
+}
+
+test "conversa: a piada do dia seguinte e outra, mesmo com o arquivo estragado" {
+    provide { LinguaPortuguesa, std.sys.MemFs } {
+        std.sys.Fs.make_dir_all(PASTA)?
+        std.sys.write_text("$PASTA\\chat.json", "{estragado")?
+        let primeira = ""
+        provide { RelogioEm(DIA_30, -3) } { if frase_do_dia(PASTA, 60)? is .Some(f) { primeira = f.texto.clone() } }
+        assert !primeira.is_empty()
+        provide { RelogioEm("2026-12-31T15:00:00Z", -3) } { assert frase_do_dia(PASTA, 60)? is .Some(f) && f.texto != primeira }
+    }
+}
+
+test "conversa: espera entre cinco minutos e uma hora e meia" {
+    for s in [0u64, 85, 86, 134_000_000_123] { assert espera_da_conversa(s) >= 5 && espera_da_conversa(s) <= 90 }
+}
+
+test "conversa: o balao cresce com o texto, e o bico fica dentro dele" {
+    assert altura_do_balao(1) < altura_do_balao(2) && altura_do_balao(4) < 180
+    let t = texto_do_balao(3)
+    assert fundo_de(t) <= altura_do_balao(3) && t.x + t.l < LARGURA_DO_BALAO
+}

@@ -1,20 +1,21 @@
-// O que dá para desligar: os sons e os movimentos do goblin. A escolha fica em effects.json.
+// O que dá para desligar: os sons, os movimentos e as frases do goblin. A escolha fica em effects.json.
 namespace radar
 
 @derive(std.Json, Copy)
-pub struct Efeitos { pub sons: bool = true, pub gestos: bool = true }
+pub struct Efeitos { pub sons: bool = true, pub gestos: bool = true, pub frases: bool = true }
 
 @derive(Copy)
-pub enum Efeito { Sons, Gestos }
+pub enum Efeito { Sons, Gestos, Frases }
 
-pub const TODOS_OS_EFEITOS: [Efeito; 2] = [.Sons, .Gestos]
+pub const TODOS_OS_EFEITOS: [Efeito; 3] = [.Sons, .Gestos, .Frases]
 
-pub fn ligado_nos_efeitos(e: Efeitos, qual: Efeito) -> bool { match qual { .Sons => e.sons, .Gestos => e.gestos } }
+pub fn ligado_nos_efeitos(e: Efeitos, qual: Efeito) -> bool { match qual { .Sons => e.sons, .Gestos => e.gestos, .Frases => e.frases } }
 
 pub fn trocar_efeito(mut e: Efeitos, qual: Efeito) {
     match qual {
         .Sons => { e.sons = !e.sons },
         .Gestos => { e.gestos = !e.gestos },
+        .Frases => { e.frases = !e.frases },
     }
 }
 
@@ -31,11 +32,10 @@ pub fn salvar_efeitos(pasta: str, e: Efeitos) needs { std.sys.Fs } fails { std.s
 
 pub fn pergunta_dos_efeitos() -> Fala needs { Lingua } { Fala { titulo: dizer(.QuerSossego), texto: dizer(.DesmarqueOQueIncomoda) } }
 
-pub fn nome_do_efeito(qual: Efeito) -> str needs { Lingua } { dizer(match qual { .Sons => .NomeSons, .Gestos => .NomeGestos }) }
+pub fn nome_do_efeito(qual: Efeito) -> str needs { Lingua } { dizer(match qual { .Sons => .NomeSons, .Gestos => .NomeGestos, .Frases => .NomeFrases }) }
 
-pub fn explica_o_efeito(qual: Efeito) -> str needs { Lingua } { dizer(match qual { .Sons => .ExplicaSons, .Gestos => .ExplicaGestos }) }
+pub fn explica_o_efeito(qual: Efeito) -> str needs { Lingua } { dizer(match qual { .Sons => .ExplicaSons, .Gestos => .ExplicaGestos, .Frases => .ExplicaFrases }) }
 
-// Sobra lugar para mais um embaixo.
 pub fn lugar_do_efeito(i: u64) -> Lugar { Lugar { x: 98, y: 184 + 68 * i.to_i32(), l: 364, a: 60 } }
 
 // O botão que abre esta plaquinha, na dos ajustes.

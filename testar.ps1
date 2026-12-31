@@ -36,7 +36,7 @@ Conferir 'compilação' $true
 
 $exe = "$PSScriptRoot\aplicativo\DropGoblin.exe"
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-Add-Type -ReferencedAssemblies System.Drawing, Accessibility @'
+Add-Type -ReferencedAssemblies System.Drawing, System.Windows.Forms, Accessibility @'
 using System; using System.Drawing; using System.Runtime.InteropServices; using System.Text;
 public static class J {
     [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr FindWindowW(string c, IntPtr t);
@@ -118,6 +118,23 @@ public static class J {
             b.Save(arquivo);
         }
     }
+    // O balão perto do relógio.
+    public static IntPtr Balao { get { return FindWindowW("DropGoblinBalao", IntPtr.Zero); } }
+    public static string Fala { get { var s = new StringBuilder(512); GetWindowTextW(Balao, s, 512); return s.ToString(); } }
+    public static bool BalaoNaTela { get { R r; GetWindowRect(Balao, out r); var a = System.Windows.Forms.Screen.FromPoint(new Point(r.l, r.t)).WorkingArea; return r.l >= a.Left && r.r <= a.Right && r.t >= a.Top && r.b <= a.Bottom; } }
+    public static void ClicarNoBalao() { PostMessageW(Balao, 0x202, IntPtr.Zero, IntPtr.Zero); }
+    public static void FotoDoBalao(string arquivo) {
+        R r; GetWindowRect(Balao, out r);
+        using (var b = new Bitmap(r.r - r.l, r.b - r.t)) {
+            using (var g = Graphics.FromImage(b)) { g.Clear(Color.SteelBlue); var dc = g.GetHdc(); PrintWindow(Balao, dc, 2); g.ReleaseHdc(dc); }
+            b.Save(arquivo);
+        }
+    }
+    // Só o balão e a barra logo abaixo dele, para ver para onde o bico aponta.
+    public static void CantoDaTela(string arquivo) {
+        R r; GetWindowRect(Balao, out r);
+        using (var b = new Bitmap(r.r - r.l, r.b - r.t + 60)) { using (var g = Graphics.FromImage(b)) g.CopyFromScreen(r.l, r.t, 0, 0, b.Size); b.Save(arquivo); }
+    }
     public static int Largura { get { R r; GetWindowRect(H, out r); return r.r - r.l; } }
     public static void MudarEscala(int dpi) { PostMessageW(H, 0x8004, (IntPtr)(dpi << 16 | dpi), IntPtr.Zero); }
     public static void Mostrar() { PostMessageW(H, 0x8002, IntPtr.Zero, IntPtr.Zero); }
@@ -192,6 +209,10 @@ try {
     foreach ($c in $chaves) { if (Test-Path "HKCU:\$c") { reg export "HKCU\$c" "$temporaria\$($chaves.IndexOf($c)).reg" /y | Out-Null } }
     [void](New-Item HKCU:\Software\DropGoblin -Force)
     Set-ItemProperty HKCU:\Software\DropGoblin Language pt
+
+    # A frase do dia já foi dita: nenhum balão aparece no meio dos outros testes.
+    $calar = { [IO.File]::WriteAllText("$dados\chat.json", (ConvertTo-Json @{ dia = (Get-Date -Format 'yyyy-MM-dd'); contadas = 0; semente = 0 } -Compress)) }
+    & $calar
 
     # Alguém digitando em outra janela.
     $tela = New-Object Windows.Forms.Form -Property @{ Text = 'teste do DropGoblin'; Width = 320; Height = 140; StartPosition = 'CenterScreen'; BackColor = 'Black' }
@@ -441,20 +462,59 @@ try {
     }
     # Desligar os sons e os gestos, nos ajustes.
     $gravado = { try { [IO.File]::ReadAllText("$dados\effects.json") | ConvertFrom-Json } catch { $null } }
-    $abrirEfeitos = { [J]::Apertar(110); [void](Esperar { [J]::Linhas(652, 1) -eq 1 } 2); [J]::Apertar(652); Esperar { [J]::Linhas(653, 2) -eq 2 } 2 }
+    $abrirEfeitos = { [J]::Apertar(110); [void](Esperar { [J]::Linhas(652, 1) -eq 1 } 2); [J]::Apertar(652); Esperar { [J]::Linhas(653, 3) -eq 3 } 2 }
     # Com um jogo na lista: sem nenhum, ele dorme, e a cara nunca mudaria.
     Gravar @((& $um 'Primeiro' 80)) $agora
     $p = Abrir '--minute 200'
     [void](Esperar { [J]::Existe } 5); [J]::Mostrar(); [void](Esperar { [J]::Visivel } 3)
     $abriu = & $abrirEfeitos
-    [J]::Apertar(653); [J]::Apertar(654)
-    $gravou = Esperar { $e = & $gravado; $e -and -not $e.sons -and -not $e.gestos } 3
-    [J]::TeclaEm(653, 0x1B); [void](Esperar { [J]::Linhas(653, 2) -eq 0 } 2); Start-Sleep -Milliseconds 300
+    [J]::Apertar(653); [J]::Apertar(654); [J]::Apertar(655)
+    $gravou = Esperar { $e = & $gravado; $e -and -not $e.sons -and -not $e.gestos -and -not $e.frases } 3
+    [J]::TeclaEm(653, 0x1B); [void](Esperar { [J]::Linhas(653, 3) -eq 0 } 2); Start-Sleep -Milliseconds 300
     $caras = @{}
     [void](Esperar { $caras[(& $cara)] = 1; $caras.Count -ge 2 } 3)
-    Conferir 'desliga sons e gestos' ($abriu -and $gravou -and $caras.Count -eq 1) "- $abriu $gravou $($caras.Count) cara"
+    Conferir 'desliga sons, gestos e frases' ($abriu -and $gravou -and $caras.Count -eq 1) "- $abriu $gravou $($caras.Count) cara"
+    Fechar $p; $p = $null
+    # Com as frases desligadas, não há balão. Ligadas, há um só no dia, que some sozinho ou com um clique.
+    $dito = "$dados\chat.json"
+    Remove-Item $dito -ErrorAction SilentlyContinue
+    $p = Abrir '--talk 200'
+    $calado = -not (Esperar { [J]::Balao -ne [IntPtr]::Zero } 2) -and -not (Test-Path $dito)
     Fechar $p; $p = $null
     Remove-Item "$dados\effects.json" -ErrorAction SilentlyContinue
+    $livre = -not [J]::TelaCheia
+    $p = Abrir '--talk 200'
+    $falou = Esperar { [J]::Balao -ne [IntPtr]::Zero } 4
+    if ($falou) {
+        $cabe = [J]::BalaoNaTela -and [J]::Fala.Length -gt 20
+        $foco = [J]::DonoDaFrente -ne $p.Id
+        [J]::FotoDoBalao("$temporaria\balao.png"); [J]::CantoDaTela("$temporaria\canto.png")
+        if ($Fotos) { Copy-Item "$temporaria\balao.png", "$temporaria\canto.png" $album }
+        $some = Esperar { [J]::Balao -eq [IntPtr]::Zero } 10
+        # Os minutos do teste passam depressa: a próxima tentativa já teria vindo.
+        $umaSo = -not (Esperar { [J]::Balao -ne [IntPtr]::Zero } 2)
+        Fechar $p; $p = Abrir '--talk 200'
+        $umaSo = $umaSo -and -not (Esperar { [J]::Balao -ne [IntPtr]::Zero } 2)
+        Fechar $p; Remove-Item $dito; $p = Abrir '--talk 200'
+        [void](Esperar { [J]::Balao -ne [IntPtr]::Zero } 4)
+        [J]::ClicarNoBalao(); $clique = Esperar { [J]::Balao -eq [IntPtr]::Zero } 1
+        Conferir 'o balão fala uma vez por dia e some' ($calado -and $cabe -and $foco -and $some -and $umaSo -and $clique) "- $calado $cabe $foco $some $umaSo $clique"
+    } else { Conferir 'o balão espera a tela cheia' (-not $livre -and -not (Test-Path $dito)) "- livre: $livre" }
+    Fechar $p; $p = $null
+    if ($Fotos) {
+        foreach ($lingua in $linguas) {
+            Set-ItemProperty HKCU:\Software\DropGoblin Language $lingua
+            # A piada mais comprida do idioma, que é a que pode não caber.
+            $linhas = [IO.File]::ReadAllText("$PSScriptRoot\radar\piadas_$lingua.blood") -replace '(?s)^.*?r#"|"#\s*$' -split "`n"
+            $maior = [array]::IndexOf($linhas, ($linhas | Sort-Object Length -Descending | Select-Object -First 1))
+            [IO.File]::WriteAllText($dito, (ConvertTo-Json @{ dia = ''; contadas = 0; semente = $maior } -Compress))
+            $p = Abrir '--talk 200'
+            if (Esperar { [J]::Balao -ne [IntPtr]::Zero } 4) { [J]::FotoDoBalao("$album\$lingua-balao.png") }
+            Fechar $p; $p = $null
+        }
+        Set-ItemProperty HKCU:\Software\DropGoblin Language $linguas[0]
+    }
+    & $calar
     if ($Fotos) {
         foreach ($lingua in $linguas) {
             Set-ItemProperty HKCU:\Software\DropGoblin Language $lingua

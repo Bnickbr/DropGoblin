@@ -772,9 +772,15 @@ Feito em 31/12/2026, na versão 0.23.0.
 - **O goblin se mexe:** desligado, ele fica parado na janela e perto do relógio. O sorriso de jogo novo continua, parado, porque é um aviso.
 - **Teste corrigido:** o de "o goblin se mexe sozinho" passava sem provar nada, porque sem jogos ele dorme e a janela mudava por outro motivo. Agora há um jogo na lista e só o rosto é comparado.
 
-## Balão perto do relógio: decidido, por construir
+## Balão perto do relógio: resultado
 
-- Só fala e some, sem botões nem perguntas para responder.
-- Assuntos: jogos do baú, total economizado e piadas muito leves sobre jogos e personagens. Nada sexual, religioso ou pesado.
-- Terá a própria caixa em "Sons e gestos…", onde já há lugar para ela.
-- O desenho foi mostrado em 31/12/2026 e espera a aprovação dele.
+Feito em 31/12/2026, na versão 0.24.0.
+
+- **Uma frase por dia, no total,** de assunto sorteado: cerca de 70% piada, 20% pergunta sobre um jogo do baú e 10% quanto já foi juntado. Se o assunto sorteado não existe, como com o baú vazio, sai uma piada.
+- **503 piadas,** em `radar/piadas_pt.blood` e nos outros quatro idiomas. Foram escritas para o programa, a partir de temas pesquisados em 31/12/2026, sem copiar textos de sites. São leves: nada sexual, religioso ou pesado.
+- **Para tirar ou somar uma piada:** mexa na mesma linha dos cinco arquivos e acerte `QUANTAS_PIADAS` em `radar/conversa.blood`. Os testes acusam se os idiomas ficarem diferentes ou se alguma piada nunca aparecer.
+- **Pergunta do baú:** só para jogos inteiros marcados há 14 dias ou mais.
+- **Quando:** de 5 a 90 minutos depois de abrir o programa ou de o dia virar. Espera se a janela está aberta, há busca em curso, novidade, tela cheia ou "Não perturbe", ou se ninguém mexe no PC há 5 minutos.
+- **O balão** não tira o teclado de ninguém, some em 8 segundos ou com um clique, e fica enquanto o mouse estiver em cima. O desenho é feito em Blood (`aplicativo/balao.blood`).
+- **O que já foi dito** fica em `chat.json`. A caixa para desligar fica em Ajustes, "Sons, gestos e frases…".
+- **Não testado:** barra do Windows em cima ou dos lados, ícone escondido na setinha `^`, alto contraste, dois monitores com escalas diferentes e um leitor de telas de verdade.

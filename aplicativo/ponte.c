@@ -476,6 +476,124 @@ int resgate_icone(const wchar_t *dica) {
     return Shell_NotifyIconW(novo ? NIM_ADD : NIM_MODIFY, &icone);
 }
 
+// O balão perto do relógio: uma janelinha que não rouba o teclado nem o clique de ninguém, e some
+// sozinha. O Blood desenha nos pontos dela, com transparência.
+static HWND balao;
+static HDC tela_do_balao;
+static HBITMAP folha_do_balao;
+static SIZE tamanho_do_balao;
+static POINT lugar_do_balao;
+static int bico_do_balao;
+
+void resgate_balao_fechar(void) {
+    if (!balao) return;
+    DestroyWindow(balao);
+    balao = NULL;
+}
+
+static LRESULT CALLBACK proc_balao(HWND h, UINT m, WPARAM w, LPARAM l) {
+    POINT p;
+    RECT r;
+    switch (m) {
+    case WM_MOUSEACTIVATE: return MA_NOACTIVATE;
+    case WM_LBUTTONUP: resgate_balao_fechar(); return 0;
+    case WM_TIMER:
+        // Com o mouse em cima, alguém ainda está lendo.
+        if (GetCursorPos(&p) && GetWindowRect(h, &r) && PtInRect(&r, p)) { SetTimer(h, 1, 1000, NULL); return 0; }
+        resgate_balao_fechar();
+        return 0;
+    }
+    return DefWindowProcW(h, m, w, l);
+}
+
+static void achar_icone(RECT *r, MONITORINFO *m, UINT *d) {
+    NOTIFYICONIDENTIFIER i = {sizeof i, janela, 1};
+    UINT y;
+    POINT zero = {0};
+    HMONITOR qual;
+    m->cbSize = sizeof *m;
+    if (SUCCEEDED(Shell_NotifyIconGetRect(&i, r)) && r->right > r->left) qual = MonitorFromRect(r, MONITOR_DEFAULTTONEAREST);
+    else {
+        // Sem saber do ícone, vale o canto do relógio.
+        qual = MonitorFromPoint(zero, MONITOR_DEFAULTTOPRIMARY);
+        GetMonitorInfoW(qual, m);
+        *r = (RECT){m->rcWork.right - 60, m->rcWork.bottom, m->rcWork.right - 40, m->rcWork.bottom + 20};
+    }
+    GetMonitorInfoW(qual, m);
+    if (FAILED(GetDpiForMonitor(qual, MDT_EFFECTIVE_DPI, d, &y))) *d = 96;
+}
+
+// A escala do monitor em que o ícone está.
+int resgate_balao_escala(void) {
+    RECT r;
+    MONITORINFO m;
+    UINT d;
+    achar_icone(&r, &m, &d);
+    return escala_fixa ? dpi : (int)d;
+}
+
+// Prepara um balão deste tamanho e devolve os pontos em que o Blood desenha, ou 0.
+void *resgate_balao_tela(int largura, int altura) {
+    RECT r;
+    MONITORINFO m;
+    UINT d;
+    void *pontos = NULL;
+    achar_icone(&r, &m, &d);
+    int folga = MulDiv(8, d, 96), meio = (r.left + r.right) / 2;
+    int x = min(meio - largura * 3 / 4, m.rcWork.right - largura - folga);
+    int y = min(r.top, m.rcWork.bottom) - altura;
+    // Com a barra do Windows em cima, o balão fica embaixo dela.
+    int embaixo = y < m.rcWork.top;
+    x = max(x, m.rcWork.left + folga);
+    if (embaixo) y = max(r.bottom, m.rcWork.top);
+    lugar_do_balao = (POINT){x, y};
+    tamanho_do_balao = (SIZE){largura, altura};
+    // O bico aponta para o ícone. Negativo se o ícone está em cima.
+    bico_do_balao = max(MulDiv(30, d, 96), min(meio - x, largura - MulDiv(30, d, 96)));
+    if (embaixo) bico_do_balao = -bico_do_balao;
+    BITMAPINFO b = {{sizeof b.bmiHeader, largura, -altura, 1, 32, BI_RGB}};
+    tela_do_balao = CreateCompatibleDC(NULL);
+    folha_do_balao = CreateDIBSection(tela_do_balao, &b, DIB_RGB_COLORS, &pontos, NULL, 0);
+    if (folha_do_balao) SelectObject(tela_do_balao, folha_do_balao);
+    return pontos;
+}
+
+int resgate_balao_bico(void) { return bico_do_balao; }
+
+unsigned resgate_cor_do_sistema(int qual) {
+    DWORD c = GetSysColor(qual);
+    return (0xFF000000 | GetRValue(c) << 16 | GetGValue(c) << 8 | GetBValue(c));
+}
+
+// Mostra o que foi desenhado, por tantos milissegundos. O texto é para o leitor de telas.
+void resgate_balao_mostrar(const wchar_t *texto, int ms) {
+    static int pronta;
+    WNDCLASSW c = {0};
+    c.lpfnWndProc = proc_balao;
+    c.hInstance = GetModuleHandleW(NULL);
+    c.hCursor = LoadCursorW(NULL, IDC_ARROW);
+    c.lpszClassName = L"DropGoblinBalao";
+    if (!pronta) pronta = RegisterClassW(&c) != 0;
+    resgate_balao_fechar();
+    balao = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, c.lpszClassName, texto, WS_POPUP, 0, 0, 1, 1, NULL, NULL, c.hInstance, NULL);
+    POINT zero = {0};
+    BLENDFUNCTION mistura = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+    GdiFlush();
+    if (balao && UpdateLayeredWindow(balao, NULL, &lugar_do_balao, &tamanho_do_balao, tela_do_balao, &zero, 0, &mistura, ULW_ALPHA)) {
+        ShowWindow(balao, SW_SHOWNOACTIVATE);
+        SetTimer(balao, 1, ms, NULL);
+        NotifyWinEvent(EVENT_SYSTEM_ALERT, balao, OBJID_CLIENT, CHILDID_SELF);
+    } else resgate_balao_fechar();
+    DeleteDC(tela_do_balao);
+    DeleteObject(folha_do_balao);
+}
+
+// Se alguém mexeu no computador nos últimos cinco minutos.
+int resgate_tem_gente(void) {
+    LASTINPUTINFO u = {sizeof u};
+    return !GetLastInputInfo(&u) || GetTickCount() - u.dwTime < 5 * 60 * 1000;
+}
+
 // Um menu é montado item a item e depois aberto. O item 0 é uma linha separadora.
 static HMENU menu;
 
@@ -736,6 +854,7 @@ int resgate_trabalhar(int qual) {
 }
 
 void resgate_encerrar(void) {
+    resgate_balao_fechar();
     Shell_NotifyIconW(NIM_DELETE, &icone);
     DestroyWindow(janela);
 }

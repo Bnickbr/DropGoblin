@@ -4,7 +4,7 @@ namespace radar
 test "efeitos: comecam ligados, e a escolha fica gravada" {
     provide { std.sys.MemFs } {
         let e = carregar_efeitos(PASTA)
-        assert e.sons && e.gestos
+        assert e.sons && e.gestos && e.frases
         trocar_efeito(mut e, .Sons)
         salvar_efeitos(PASTA, e)?
         let volta = carregar_efeitos(PASTA)
@@ -14,6 +14,12 @@ test "efeitos: comecam ligados, e a escolha fica gravada" {
         assert volta.sons && !volta.gestos
         std.sys.write_text("$PASTA\\effects.json", "{estragado")?
         assert carregar_efeitos(PASTA).sons
+        // Gravado antes de haver a caixa das frases.
+        std.sys.write_text("$PASTA\\effects.json", "{\"sons\":false,\"gestos\":true}")?
+        let antigo = carregar_efeitos(PASTA)
+        assert !antigo.sons && antigo.frases
+        trocar_efeito(mut antigo, .Frases)
+        assert !antigo.frases && antigo.gestos
     }
 }
 

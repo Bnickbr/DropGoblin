@@ -87,6 +87,16 @@ fn abrir_papel(dc: u64, dpi: i32) -> Papel needs { Gdi } {
     Papel { g, dpi }
 }
 
+// Desenha direto nos pontos de uma figura com transparência. Devolve também a imagem, para soltar.
+fn abrir_papel_solto(pontos: u64, largura: i32, altura: i32, dpi: i32) -> (Papel, u64) needs { Gdi } {
+    let img: u64 = 0
+    let g: u64 = 0
+    let _ = Gdi.criar_imagem(largura, altura, if pontos == 0 { 0 } else { largura * 4 }, COM_TRANSPARENCIA, pontos, mut img)
+    let _ = Gdi.tela_da_imagem(img, mut g)
+    let _ = Gdi.suavizar(g, 4)
+    (Papel { g, dpi }, img)
+}
+
 // Lê a figura de dentro do programa e já a deixa no tamanho da tela. 0 se não achar.
 fn abrir_figura(numero: i32, largura: i32, altura: i32) -> u64 needs { Gdi, Dentro } {
     let r = Dentro.achar(0, numero.to_u64(), DADOS)

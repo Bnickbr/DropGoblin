@@ -1,0 +1,44 @@
+// O balão perto do relógio: um pedaço de pergaminho com um bico que aponta para o goblin.
+namespace aplicativo
+
+const TEMPO_DO_BALAO: i32 = 8000
+// Os números do Windows para o fundo e a letra das janelas.
+const COR_DO_FUNDO: i32 = 5
+const COR_DA_LETRA: i32 = 8
+
+// Falso se o desenhista do Windows não estiver disponível.
+fn mostrar_balao(mut d: Desenho, f: radar.Fala) -> bool needs { Ponte, Gdi } {
+    if !ligado(mut d) { return false }
+    let dpi = Ponte.balao_escala()
+    let (regua, de_medir) = abrir_papel_solto(0, 1, 1, dpi)
+    // No alto contraste, são as cores que a pessoa escolheu.
+    let comum = Ponte.alto_contraste() == 0
+    let linhas = texto(regua, f.texto, radar.texto_do_balao(9), .Comum, 140, 0, ESQUERDA, true)
+    let _ = Gdi.fechar_tela(regua.g)
+    let _ = Gdi.soltar_imagem(de_medir)
+    let corpo = radar.altura_do_balao(linhas)
+    let largura = px(regua, radar.LARGURA_DO_BALAO)
+    let altura = px(regua, corpo + radar.BICO_DO_BALAO)
+    let pontos = Ponte.balao_tela(largura, altura)
+    if pontos == 0 { return false }
+    let (p, img) = abrir_papel_solto(pontos, largura, altura, dpi)
+    let bico = Ponte.balao_bico()
+    let em_cima = bico < 0
+    let x = (if em_cima { -bico } else { bico }) * 96 / dpi
+    let y = if em_cima { radar.BICO_DO_BALAO } else { 0 }
+    let letra: u32 = if comum { TINTA } else { Ponte.cor_do_sistema(COR_DA_LETRA) }
+    let fundo: u32 = Ponte.cor_do_sistema(COR_DO_FUNDO)
+    placa(p, em(1, y + 1, radar.LARGURA_DO_BALAO - 2, corpo - 2), 13, if comum { 0xFFFFF8E6 } else { fundo }, if comum { 0xFFF1DFB6 } else { fundo }, letra, 18)
+    // O bico cobre um pedaço da borda.
+    let (raiz, ponta): (i32, i32) = if em_cima { (y + 2, 1) } else { (corpo - 2, corpo + radar.BICO_DO_BALAO - 2) }
+    let borda = if em_cima { y + 1 } else { corpo - 1 }
+    forma(p, [x - 9, raiz, x - 9, borda, x, ponta, x + 9, borda, x + 9, raiz], if !comum { fundo } else if em_cima { 0xFFFFF7E3 } else { 0xFFF1DFB7 })
+    risco(p, [x - 9, borda, x, ponta, x + 9, borda], letra, 18)
+    let t = radar.texto_do_balao(linhas)
+    let _ = texto(p, f.titulo, em(t.x, y + 11, t.l, 26), .Titulo, 170, letra, ESQUERDA, false)
+    let _ = texto(p, f.texto, em(t.x, y + t.y, t.l, t.a), .Comum, 140, if comum { TINTA_CLARA } else { letra }, ESQUERDA, true)
+    let _ = Gdi.fechar_tela(p.g)
+    let _ = Gdi.soltar_imagem(img)
+    Ponte.balao_mostrar(radar.utf16z("${f.titulo} ${f.texto}"), TEMPO_DO_BALAO)
+    true
+}

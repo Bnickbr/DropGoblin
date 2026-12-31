@@ -118,6 +118,17 @@ pub enum Frase {
     ExplicaSons,
     NomeGestos,
     ExplicaGestos,
+    NomeFrases,
+    ExplicaFrases,
+    // O balão perto do relógio. A piada é o número da linha em piadas_pt.blood, e o jogo e o
+    // valor já vêm escritos.
+    Hehehe,
+    PenseiAqui,
+    LembreiDeUmaCoisa,
+    QueBauPesado,
+    Piada(u64),
+    JaJogou(str),
+    UmBauMaior(str),
     QuandoEuAviso,
     SoDesconto(i64),
     // O baú dos jogos que você já pegou. O valor já vem escrito, como "R$ 89,99", e os
