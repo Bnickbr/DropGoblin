@@ -25,6 +25,8 @@
 
 <p align="center"><b>English</b> · <a href="README.pt-BR.md">Português</a></p>
 
+<p align="center">Written by <a href="#credits"><b>Claude</b></a>, Anthropic's AI, from an idea by <a href="https://github.com/Bnickbr"><b>Bnickbr</b></a>, who directed the project</p>
+
 **The goblin that sniffs out free games.** A small Windows app that sits next to the clock, tells you when a paid game becomes free on Epic, GOG, Steam, Ubisoft or itch.io, and opens the right page so you can claim it. It also watches the price of any Steam games you pick and reminds you about the Prime games on Luna. Available in English, Spanish, French, Italian and Brazilian Portuguese.
 
 It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new language designed to be written by AI.
@@ -242,11 +244,29 @@ The code comments and the two documents below are in Portuguese.
 | [experimentos/ola_https](experimentos/ola_https) | The build and HTTPS test |
 | [experimentos/janela_tematica](experimentos/janela_tematica) | The first drawing of the window, made before building it |
 
+## Credits
+
+| Who | What they did |
+|---|---|
+| [Claude](https://claude.com/claude-code), Anthropic's AI | Author of the project: wrote the code, the tests, the text in all five languages and the documentation, and made the drawings and the sound |
+| [Bnickbr](https://github.com/Bnickbr) | Had the idea, directed the project, made the decisions, used the app and pointed out what to fix |
+
+The app also relies on the work of these people and companies, who were not directly involved in it:
+
+| Who | How they help |
+|---|---|
+| [GamerPower](https://www.gamerpower.com) | News about free games |
+| [CheapShark](https://www.cheapshark.com) | The lowest price ever seen |
+| [Adrenaline](https://www.adrenaline.com.br) | The monthly list of Luna games |
+| Epic, GOG, Steam, Ubisoft and itch.io | Confirming the offers, and the prices |
+| [Blood](https://github.com/anomalyco/blood) | The language the app is written in |
+| [Inno Setup](https://jrsoftware.org/isinfo.php) | The installer |
+| [Impeccable](https://github.com/pbakaus/impeccable) | The guide used for the design review |
+| [security-audit-skill](https://github.com/cloudflare/security-audit-skill), by Cloudflare | The guide used for the security review |
+
 ## Notice
 
-This is a personal, experimental project, not affiliated with the stores mentioned. Blood is pre-alpha and changes almost every day, so the version is pinned to 0.0.28.
-
-Promotion news comes from [GamerPower](https://www.gamerpower.com). The lowest price ever seen comes from [CheapShark](https://www.cheapshark.com). The monthly Luna list comes from [Adrenaline](https://www.adrenaline.com.br).
+This is a personal, experimental project, not affiliated with the stores, sites and companies mentioned, or with Anthropic. Blood is pre-alpha and changes almost every day, so the version is pinned to 0.0.28.
 
 ## License
 

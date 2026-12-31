@@ -25,6 +25,8 @@
 
 <p align="center"><a href="README.md">English</a> · <b>Português</b></p>
 
+<p align="center">Escrito por <a href="#créditos"><b>Claude</b></a>, a IA da Anthropic, com ideia e direção de <a href="https://github.com/Bnickbr"><b>Bnickbr</b></a></p>
+
 **O goblin que fareja jogo grátis.** Um programa pequeno para Windows que fica perto do relógio, avisa quando um jogo pago fica grátis na Epic, na GOG, na Steam, na Ubisoft ou na itch.io e abre a página certa para você resgatar. Também vigia o preço dos jogos da Steam que você escolher e lembra você dos jogos do Prime na Luna. Em português, inglês, espanhol, francês e italiano.
 
 Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma linguagem nova, pensada para ser escrita por IA.
@@ -240,11 +242,29 @@ O teste de conexão roda com `blood run`, na pasta `experimentos\ola_https`.
 | [experimentos/ola_https](experimentos/ola_https) | O teste de compilação e HTTPS |
 | [experimentos/janela_tematica](experimentos/janela_tematica) | O primeiro desenho da janela, feito antes de construí-la |
 
+## Créditos
+
+| Quem | O que fez |
+|---|---|
+| [Claude](https://claude.com/claude-code), a IA da Anthropic | Autor do projeto: escreveu o código, os testes, os textos nos cinco idiomas e a documentação, e fez os desenhos e o som |
+| [Bnickbr](https://github.com/Bnickbr) | Teve a ideia, dirigiu o projeto, tomou as decisões, usou o programa e apontou o que corrigir |
+
+O programa também depende do trabalho destas pessoas e empresas, que não participaram dele diretamente:
+
+| Quem | Como ajuda |
+|---|---|
+| [GamerPower](https://www.gamerpower.com) | As notícias de jogos grátis |
+| [CheapShark](https://www.cheapshark.com) | O menor preço já visto |
+| [Adrenaline](https://www.adrenaline.com.br) | A lista mensal de jogos da Luna |
+| Epic, GOG, Steam, Ubisoft e itch.io | A confirmação das ofertas e os preços |
+| [Blood](https://github.com/anomalyco/blood) | A linguagem do programa |
+| [Inno Setup](https://jrsoftware.org/isinfo.php) | O instalador |
+| [Impeccable](https://github.com/pbakaus/impeccable) | O guia usado na revisão do visual |
+| [security-audit-skill](https://github.com/cloudflare/security-audit-skill), da Cloudflare | O guia usado na revisão de segurança |
+
 ## Aviso
 
-Projeto pessoal e experimental, sem ligação com as lojas citadas. Blood é pré-alfa e muda quase todo dia, por isso a versão está fixada em 0.0.28.
-
-As notícias de promoções vêm do [GamerPower](https://www.gamerpower.com). O menor preço já visto vem do [CheapShark](https://www.cheapshark.com). A lista mensal da Luna vem do [Adrenaline](https://www.adrenaline.com.br).
+Projeto pessoal e experimental, sem ligação com as lojas, os sites e as empresas citados, nem com a Anthropic. Blood é pré-alfa e muda quase todo dia, por isso a versão está fixada em 0.0.28.
 
 ## Licença
 

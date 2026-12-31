@@ -622,3 +622,13 @@ Pronto em 31/12/2026, na versão 0.17.0. São 244 testes sem acesso às lojas, t
 2. Rode `testar.ps1 -Completo` e depois `empacotar.ps1`.
 3. No GitHub, crie uma versão (Release) com a etiqueta `v` e o número, como `v0.17.0`, e anexe o `DropGoblin-Setup.exe`. Sem a etiqueta nesse formato, ninguém é avisado. Rascunhos e versões de teste também não contam.
 4. No `README.md` e no `README.pt-BR.md`, mude o número do selo da versão. Na primeira publicação, tire esse selo e ligue os de estrelas, downloads e última versão, que estão prontos em um comentário: eles só funcionam com o repositório aberto.
+
+## Preço na Nuuvem: estudo
+
+Pedido em 31/12/2026. **Não foi construído: falta a autorização da Nuuvem.**
+
+- **As regras não deixam.** Os [termos de uso](https://www.nuuvem.com/br-pt/terms-of-use), na versão de 28/10/2025 para o Brasil, proíbem na cláusula 14.2 programas que atuem de modo automatizado, para qualquer finalidade. A 14.3 diz que o site é para ser usado por pessoas e que outro uso precisa de autorização prévia.
+- **Não encontrei uma API pública.** O que existe é o [Nuuvem Co-Op](https://www.nuuvem.com/lp/pt/nuuvem-coop), um programa de afiliados. Não confirmei se ele fornece preços.
+- **O CheapShark não tem a Nuuvem** na [lista de lojas](https://www.cheapshark.com/api/1.0/stores).
+- **O IsThereAnyDeal** pede chave, e o cadastro de programas novos estava pausado, com volta prevista para o começo de 2027. Não confirmei se ele tem os preços da Nuuvem em reais.
+- **Caminhos possíveis:** pedir autorização a support@nuuvem.com, ou pôr um botão que abra a loja no navegador, sem o programa ler nada.
