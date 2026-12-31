@@ -3,7 +3,7 @@
 namespace radar
 
 // Tem de ser a mesma de aplicativo/package.blood e do instalador. O empacotar.ps1 confere.
-pub const VERSAO: str = "0.24.1"
+pub const VERSAO: str = "0.24.2"
 
 // Fixa de propósito: nenhum endereço vindo da resposta é aberto.
 pub const PAGINA_DA_VERSAO: str = "https://github.com/Bnickbr/DropGoblin/releases/latest"

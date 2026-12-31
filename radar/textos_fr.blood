@@ -99,7 +99,7 @@ pub fn em_frances(f: Frase) -> str {
         .PenseiAqui => "Je pensais à un truc…",
         .LembreiDeUmaCoisa => "Ça me revient\u{A0}!",
         .QueBauPesado => "Qu'il est lourd, ce coffre\u{A0}!",
-        .Piada(i) => piada(PIADAS_FR, i),
+        .Piadas => PIADAS_FR,
         .JaJogou(jogo) => "$jogo est dans notre coffre depuis un moment. Tu y as déjà joué\u{A0}?",
         .UmBauMaior(total) => "On a déjà amassé $total en jeux. Il va me falloir un coffre plus grand\u{A0}!",
         .RotuloEValor { rotulo, valor } => "$rotulo\u{A0}: $valor.",

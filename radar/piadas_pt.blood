@@ -1,4 +1,4 @@
-// As piadas do goblin em português, uma por linha. A mesma linha é a mesma piada nos cinco idiomas.
+// As piadas do goblin em português, uma por linha. A mesma linha é a mesma piada nos cinco idiomas, menos a última, que só existe em português.
 namespace radar
 
 pub const PIADAS_PT: str = r#"Mas o jogo não é A Lenda de Zelda? Então quem é esse tal de Link?
@@ -503,4 +503,5 @@ Age of Empires, Civilization, The Sims: conquisto o mundo e esqueço o almoço.
 O Bowser tem um castelo, um exército e um kart. Só falta um bom terapeuta.
 O Bowser põe lava em volta do castelo todo. A conta do gás deve ser um terror.
 A ponte do castelo do Bowser tem um machado ao lado. Quem aprovou a obra?
-A Princesa Peach joga tênis, golfe e futebol. Haja agenda!"#
+A Princesa Peach joga tênis, golfe e futebol. Haja agenda!
+Minha namorada me acha muito bonito. Ela só pode trabalhar na SEGA!"#

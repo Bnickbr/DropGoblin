@@ -2,20 +2,16 @@
 // assunto. O que já foi dito fica em chat.json. As piadas estão em piadas_pt.blood e nos outros.
 namespace radar
 
-// O mesmo número de linhas nos cinco idiomas.
-pub const QUANTAS_PIADAS: u64 = 503
-// Vizinhas na lista falam do mesmo jogo: de uma para a outra, anda bastante. Os dois números não
-// podem ter divisor em comum, ou algumas piadas nunca apareceriam.
-const SALTO: u64 = 189
+// Vizinhas na lista falam do mesmo jogo: de uma para a outra, anda bastante. Este
+// número e o de piadas não podem ter divisor em comum, ou algumas nunca apareceriam.
+const SALTO: u64 = 191
 const DIAS_NO_BAU: i64 = 14
 const LETRAS_DO_JOGO: u64 = 40
 
 @derive(std.Json)
 priv struct Conversa { dia: str, contadas: u64, semente: u64 }
 
-pub fn piada(lista: str, i: u64) -> str { lista.split("\n")[i].clone() }
-
-pub fn piada_da_vez(semente: u64, n: u64) -> u64 { (semente + n % QUANTAS_PIADAS * SALTO) % QUANTAS_PIADAS }
+pub fn piada_da_vez(semente: u64, n: u64, quantas: u64) -> u64 { (semente + n % quantas * SALTO) % quantas }
 
 // Em minutos.
 pub fn espera_da_conversa(sorte: u64) -> u64 { 5 + sorte % 86 }
@@ -24,14 +20,15 @@ pub fn espera_da_conversa(sorte: u64) -> u64 { 5 + sorte % 86 }
 pub fn frase_do_dia(pasta: str, sorte: u64) -> Option<Fala> needs { Lingua, std.sys.Clock, std.sys.Fs } fails { std.sys.IoError } {
     let hoje = std.time.format_date(std.time.local(std.sys.Clock.wall())?.date)
     let c = try { std.json.decode<Conversa>(std.sys.Fs.read_text("$pasta\\chat.json")?)? } catch {
-        std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => Conversa { dia: "", contadas: 0, semente: sorte / 100 % QUANTAS_PIADAS },
+        std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => Conversa { dia: "", contadas: 0, semente: sorte / 100 },
     }
     if c.dia == hoje { return .None }
     let bau = carregar_bau(pasta)
     let assunto = sorte % 100
     let f: Option<Fala> = if assunto < 20 { falar_do_bau(bau, hoje, sorte / 100) } else if assunto < 30 { falar_da_economia(bau) } else { .None }
     if f.is_none() {
-        f = .Some(Fala { titulo: dizer(if c.contadas % 2 == 0 { .Hehehe } else { .PenseiAqui }), texto: dizer(.Piada(piada_da_vez(c.semente, c.contadas))) })
+        let piadas = dizer(.Piadas).split("\n")
+        f = .Some(Fala { titulo: dizer(if c.contadas % 2 == 0 { .Hehehe } else { .PenseiAqui }), texto: piadas[piada_da_vez(c.semente, c.contadas, piadas.len())].clone() })
         c.contadas = c.contadas + 1
     }
     c.dia = hoje

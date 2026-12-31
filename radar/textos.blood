@@ -126,7 +126,7 @@ pub enum Frase {
     PenseiAqui,
     LembreiDeUmaCoisa,
     QueBauPesado,
-    Piada(u64),
+    Piadas,
     JaJogou(str),
     UmBauMaior(str),
     QuandoEuAviso,

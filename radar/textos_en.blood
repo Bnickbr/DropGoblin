@@ -98,7 +98,7 @@ pub fn em_ingles(f: Frase) -> str {
         .PenseiAqui => "I was thinking…",
         .LembreiDeUmaCoisa => "I just remembered!",
         .QueBauPesado => "What a heavy chest!",
-        .Piada(i) => piada(PIADAS_EN, i),
+        .Piadas => PIADAS_EN,
         .JaJogou(jogo) => "$jogo has been in our chest for a while. Have you played it yet?",
         .UmBauMaior(total) => "We've collected $total in games. I'm going to need a bigger chest!",
         .RotuloEValor { rotulo, valor } => "$rotulo: $valor.",

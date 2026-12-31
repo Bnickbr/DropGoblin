@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-6FDB4C?labelColor=3A2A1E" alt="Windows: 10 | 11">
-  <img src="https://img.shields.io/badge/Versão-0.24.1-6FDB4C?labelColor=3A2A1E" alt="Versão: 0.24.1">
+  <img src="https://img.shields.io/badge/Versão-0.24.2-6FDB4C?labelColor=3A2A1E" alt="Versão: 0.24.2">
   <img src="https://img.shields.io/badge/Licença-MIT-6FDB4C?labelColor=3A2A1E" alt="Licença: MIT">
   <img src="https://img.shields.io/badge/Idiomas-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Idiomas: EN | ES | FR | IT | PT">
 </p>
@@ -105,7 +105,7 @@ Na aba **Promoções**, o goblin pega uma lupa e compara o preço dos jogos que 
 
 **Ele reage.** Mais ou menos uma vez por minuto, ao acaso, o goblin espia para um lado, pisca, dá uma piscadela ou uma risadinha. Quando aparece um jogo novo, ele abre um sorriso esperto e continua sorrindo até a janela abrir. Se os efeitos de animação do Windows estiverem desligados, ele fica parado.
 
-**Ele puxa conversa.** Uma vez por dia, no máximo, um balão aparece perto do relógio e some em 8 segundos. Pode ser uma piada leve sobre jogos, uma pergunta sobre um jogo que está no baú há duas semanas ou mais, ou quanto vocês já juntaram. São 503 piadas, e nenhuma se repete antes de todas passarem. O balão não faz som, não tira o teclado de você e não aparece em tela cheia nem com o "Não perturbe" ligado. Um clique nele fecha antes da hora.
+**Ele puxa conversa.** Uma vez por dia, no máximo, um balão aparece perto do relógio e some em 8 segundos. Pode ser uma piada leve sobre jogos, uma pergunta sobre um jogo que está no baú há duas semanas ou mais, ou quanto vocês já juntaram. São 504 piadas, e nenhuma se repete antes de todas passarem. O balão não faz som, não tira o teclado de você e não aparece em tela cheia nem com o "Não perturbe" ligado. Um clique nele fecha antes da hora.
 
 **Achou uma tradução estranha?** Os textos em espanhol, francês e italiano foram escritos por IA e ainda não passaram por quem fala essas línguas. Correções são bem-vindas.
 

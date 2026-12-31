@@ -98,7 +98,7 @@ pub fn em_espanhol(f: Frase) -> str {
         .PenseiAqui => "Estaba pensando…",
         .LembreiDeUmaCoisa => "¡Me acordé de algo!",
         .QueBauPesado => "¡Cómo pesa el cofre!",
-        .Piada(i) => piada(PIADAS_ES, i),
+        .Piadas => PIADAS_ES,
         .JaJogou(jogo) => "$jogo lleva tiempo en nuestro cofre. ¿Ya lo jugaste?",
         .UmBauMaior(total) => "Ya juntamos $total en juegos. ¡Voy a necesitar un cofre más grande!",
         .RotuloEValor { rotulo, valor } => "$rotulo: $valor.",
