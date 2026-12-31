@@ -1,4 +1,4 @@
-<p align="center"><img src="site/banner.png" alt="DropGoblin: the goblin that sniffs out free games. Two app windows, one with free games and one with deals"></p>
+<p align="center"><img src="site/banner.png" alt="DropGoblin: the goblin that sniffs out free games. Three app windows: free games, deals and subscriptions"></p>
 
 <h1 align="center">DropGoblin</h1>
 
@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-6FDB4C?labelColor=3A2A1E" alt="Windows: 10 | 11">
-  <img src="https://img.shields.io/badge/Version-0.29.3-6FDB4C?labelColor=3A2A1E" alt="Version: 0.29.3">
+  <img src="https://img.shields.io/badge/Version-0.29.4-6FDB4C?labelColor=3A2A1E" alt="Version: 0.29.4">
   <img src="https://img.shields.io/badge/License-MIT-6FDB4C?labelColor=3A2A1E" alt="License: MIT">
   <img src="https://img.shields.io/badge/Languages-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Languages: EN | ES | FR | IT | PT">
 </p>
@@ -33,7 +33,7 @@ It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new
 
 > **Status on December 31, 2026:** the app and the installer work in tests on one PC. They still need everyday use.
 
-![App window: the goblin peeks over a treasure map that lists the games free right now, with the history below](aplicativo/window.png)
+<p align="center"><img src="aplicativo/window.png" width="576" alt="App window: the goblin peeks over a treasure map that lists the games free right now, with the history below"></p>
 
 ## How to use it
 
@@ -51,15 +51,15 @@ It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new
 | See the list | Click the goblin or the notification |
 | Claim a game | Click **Grab it** next to the game. You claim it on the store page, with your own account |
 | Put away a game you claimed | Click **Got it**. The game leaves the map and goes into the chest |
-| Undo that, or see what you have | Click **Chest**, next to **Past finds**, and untick the game |
+| Undo that, or see what you have | Click **Chest**, next to **Past finds**, and uncheck the game |
 | See older finds again | Click a line under **Past finds** to open its page |
 | Check right away | Click **Sniff now** |
-| Choose the stores | Click **Settings** and tick only the ones you use. It is also in the icon's right-click menu |
-| Hide DLC | In **Settings**, untick **Show DLC** |
+| Choose the stores | Click **Settings** and pick only the ones you use. It is also in the icon's right-click menu |
+| Hide DLC | In **Settings**, uncheck **Show DLC** |
 | Choose the time of the daily hunt | Click **Settings**, then **Daily hunt**. Scroll the numbers, drag them or type |
 | Put the window away | Close it with the X. The app stays next to the clock |
 | Open the goblin's menu | Right-click the icon. It has **Open**, **Sniff now**, **Settings**, **About** and **Exit**, and shows when the last hunt was |
-| Turn off the sounds, the goblin's movement or his chat | In **Settings**, click **Sounds, movement and chat…** and untick what you don't want |
+| Turn off the sounds, the goblin's movement or his chat | In **Settings**, click **Sounds, movement and chat…** and uncheck what you don't want |
 | See the version and who made it | Click **About**, in the icon's menu or in **Settings**. It has a button to this page |
 | Quit | Right-click the icon, then **Exit** |
 | Turn automatic start on or off | Use **Start with Windows** in the window |
@@ -85,7 +85,7 @@ The chest adds up the regular price of the games you marked with **Got it**. The
 
 ## Watching for a deal
 
-![Deals tab: the goblin looks through a magnifying glass, and each game has a tag with its discount](aplicativo/deals.png)
+<p align="center"><img src="aplicativo/deals.png" width="576" alt="Deals tab: the goblin looks through a magnifying glass, and each game has a tag with its discount"></p>
 
 In the **Deals** tab, the goblin grabs a magnifying glass and compares the price of the games you pick. Each game has a button for Steam, one for Epic and one for GOG, and **green is the best price**.
 
@@ -104,16 +104,20 @@ In the **Deals** tab, the goblin grabs a magnifying glass and compares the price
 - **When Epic says "not found",** the game may not be there or may have another name. Click its button to search, copy the link to the game's page, click the game here and choose **Paste the game's Epic link**. The app reads what you copied only at that moment.
 - **On GOG, the button just opens the store,** with no price. Its rules forbid programs from looking it up.
 - **The price** is for the country set in Windows. The app looks at it during the daily hunt. A sale that starts and ends between two hunts goes unnoticed.
-- **Price history in your currency:** from the day you add a game, the app writes down its lowest price between Steam and Epic. When you click the game, it can say "It's the lowest price in 3 months" or "It was R$ 18,49 on Steam on 12 Jan". It needs at least 7 days and one price change before it says a price is the lowest. The history stays on your PC, and it only knows the days the app looked.
+- **Price history in your currency:** from the day you add a game, the app writes down its lowest price between Steam and Epic. When you click the game, it can say "It's the lowest price in 3 months" or "It was $18.49 on Steam on Jan 12". It needs at least 7 days and one price change before it says a price is the lowest. The history stays on your PC, and it only knows the days the app looked.
 - **Until there is history,** the lowest price ever seen comes from [CheapShark](https://www.cheapshark.com) and covers several PC stores in the United States. You see it when you click a game. The app shows how much lower it was than today's price there. The difference in your country may not be the same.
 - **The Steam button** opens the offer through CheapShark's address when there is a discount. That is their condition for providing the data.
 - **There is room for 50 games.** You pick them from Steam, so a game sold only on Epic cannot be on the list yet.
 
 ## What's new in your subscriptions
 
-In the **Subscriptions** tab, you tick what you subscribe to and the goblin tells you what's new. Everything starts unticked, and nothing is downloaded until you tick it.
+<p align="center"><img src="aplicativo/subscriptions.png" width="576" alt="Subscriptions tab: the games that arrived, with a button for each store, and below them the choice of what you subscribe to"></p>
 
-| Tick | The goblin shows |
+<p align="center"><sub>In this picture, drawn chests stand in for the game covers. The app shows the covers.</sub></p>
+
+In the **Subscriptions** tab, you pick what you subscribe to and the goblin tells you what's new. Everything starts unchecked, and nothing is downloaded until you pick it.
+
+| Pick | The goblin shows |
 |---|---|
 | **Game Pass** | The games Xbox announced, with the date, the cover and where they run. "Now on Premium" is a game that only a pricier plan had |
 | **PS Plus** | The monthly and catalog games, as published by the site Adrenaline |
@@ -171,7 +175,7 @@ The app only alerts you about what it has confirmed in the store itself. GOG and
 
 **Turned a store on?** The app checks right away. **Turned one off?** Its games leave the list, but your history stays.
 
-**Only want full games?** Untick **Show DLC** in **Settings**. DLC leaves the list and sends no alert. If the source does not say what an item is, it still shows up. The games you watch in Deals do not change.
+**Only want full games?** Uncheck **Show DLC** in **Settings**. DLC leaves the list and sends no alert. If the source does not say what an item is, it still shows up. The games you watch in Deals do not change.
 
 **Ubisoft has not been proven with a real giveaway yet.** There was none on December 31, 2026. The app looks for the type "Giveaway", which appears in the code of the store's page.
 
@@ -244,7 +248,7 @@ winget install --id JRSoftware.InnoSetup --exact
 powershell -ExecutionPolicy Bypass -File .\empacotar.ps1
 ```
 
-**To check the app,** close DropGoblin and run the command below. It tests the logic, builds the app, opens the real thing and checks when the window appears. It takes about 25 seconds. Leave the PC alone meanwhile: some checks are skipped while another window is in use. It opens windows on your screen and queries the stores. With `-Fotos`, it also takes pictures of the window in Portuguese, in `testes\fotos`. With `-Completo`, it checks everything in all five languages, including the wait while another program is full screen, which turns the screen black for a few seconds. Use it before publishing a version.
+**To check the app,** close DropGoblin and run the command below. It tests the logic, builds the app, opens the real thing and checks when the window appears. It takes a little over a minute. Leave the PC alone meanwhile: some checks are skipped while another window is in use. It opens windows on your screen and queries the stores. With `-Fotos`, it also takes pictures of the window in Portuguese, in `testes\fotos`. With `-Completo`, it checks everything in all five languages, including the wait while another program is full screen, which turns the screen black for a few seconds. Use it before publishing a version.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\testar.ps1

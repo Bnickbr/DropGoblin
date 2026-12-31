@@ -1,4 +1,4 @@
-<p align="center"><img src="site/banner.pt-BR.png" alt="DropGoblin: o goblin que fareja jogo grátis. Duas janelas do programa, uma com jogos grátis e outra com promoções"></p>
+<p align="center"><img src="site/banner.pt-BR.png" alt="DropGoblin: o goblin que fareja jogo grátis. Três janelas do programa: jogos grátis, promoções e assinaturas"></p>
 
 <h1 align="center">DropGoblin</h1>
 
@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-6FDB4C?labelColor=3A2A1E" alt="Windows: 10 | 11">
-  <img src="https://img.shields.io/badge/Versão-0.29.3-6FDB4C?labelColor=3A2A1E" alt="Versão: 0.29.3">
+  <img src="https://img.shields.io/badge/Versão-0.29.4-6FDB4C?labelColor=3A2A1E" alt="Versão: 0.29.4">
   <img src="https://img.shields.io/badge/Licença-MIT-6FDB4C?labelColor=3A2A1E" alt="Licença: MIT">
   <img src="https://img.shields.io/badge/Idiomas-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Idiomas: EN | ES | FR | IT | PT">
 </p>
@@ -33,7 +33,7 @@ Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma l
 
 > **Situação em 31/12/2026:** o programa e o instalador funcionam nos testes deste PC. Ainda falta o uso no dia a dia.
 
-![Janela do programa: o goblin espia por cima de um mapa do tesouro com os jogos grátis agora, e o histórico fica embaixo](aplicativo/janela.png)
+<p align="center"><img src="aplicativo/janela.png" width="576" alt="Janela do programa: o goblin espia por cima de um mapa do tesouro com os jogos grátis agora, e o histórico fica embaixo"></p>
 
 ## Como usar
 
@@ -85,7 +85,7 @@ O baú soma o preço normal dos jogos que você marcou com **Já peguei**. O pro
 
 ## Vigiar uma promoção
 
-![Aba Promoções: o goblin olha por uma lupa, e cada jogo tem uma etiqueta com o desconto](aplicativo/promocoes.png)
+<p align="center"><img src="aplicativo/promocoes.png" width="576" alt="Aba Promoções: o goblin olha por uma lupa, e cada jogo tem uma etiqueta com o desconto"></p>
 
 Na aba **Promoções**, o goblin pega uma lupa e compara o preço dos jogos que você escolher. Cada jogo tem um botão para a Steam, um para a Epic e um para a GOG, e **o verde é o melhor preço**.
 
@@ -110,6 +110,10 @@ Na aba **Promoções**, o goblin pega uma lupa e compara o preço dos jogos que 
 - **Cabem 50 jogos.** Eles são escolhidos na Steam, então um jogo que só a Epic vende ainda não entra na lista.
 
 ## O que chegou às suas assinaturas
+
+<p align="center"><img src="aplicativo/assinaturas.png" width="576" alt="Aba Assinaturas: os jogos que chegaram, com um botão para cada loja, e embaixo a escolha do que você assina"></p>
+
+<p align="center"><sub>Nesta foto, baús desenhados ocupam o lugar das capas dos jogos. No programa, as capas aparecem.</sub></p>
 
 Na aba **Assinaturas**, você marca o que assina, e o goblin conta o que chegou. Ela começa toda desmarcada, e nada é baixado antes de você marcar.
 
@@ -244,7 +248,7 @@ winget install --id JRSoftware.InnoSetup --exact
 powershell -ExecutionPolicy Bypass -File .\empacotar.ps1
 ```
 
-**Para conferir o programa,** feche o DropGoblin e rode o comando abaixo. Ele testa a lógica, compila, abre o programa de verdade e confere quando a janela aparece. Leva cerca de 25 segundos. Deixe o PC livre enquanto isso: com outra janela em uso, alguns testes são pulados. Ele abre janelas na tela e consulta as lojas. Com `-Fotos`, fotografa a janela em português, em `testes\fotos`. Com `-Completo`, confere tudo nos cinco idiomas, inclusive a espera com um programa em tela cheia, que deixa a tela preta por alguns segundos. Use antes de publicar uma versão.
+**Para conferir o programa,** feche o DropGoblin e rode o comando abaixo. Ele testa a lógica, compila, abre o programa de verdade e confere quando a janela aparece. Leva pouco mais de um minuto. Deixe o PC livre enquanto isso: com outra janela em uso, alguns testes são pulados. Ele abre janelas na tela e consulta as lojas. Com `-Fotos`, fotografa a janela em português, em `testes\fotos`. Com `-Completo`, confere tudo nos cinco idiomas, inclusive a espera com um programa em tela cheia, que deixa a tela preta por alguns segundos. Use antes de publicar uma versão.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\testar.ps1

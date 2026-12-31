@@ -126,6 +126,13 @@ test "gramatica: o goblin fala ingles com contracoes" {
     }
 }
 
+test "gramatica: o ingles e o americano, como em License e catalog" {
+    for f in [Frase.MarqueAsLojas, .DesmarqueOQueIncomoda, .DesmarqueOQueNaoPegou, .MarqueAssinaturas, .NenhumaAssinatura, .MarqueNaTabua] {
+        let t = em_ingles(f)
+        for britanica in ["Tick", "ticked", "Untick"] { assert !t.contains(britanica) }
+    }
+}
+
 test "gramatica: o nome do botao vem entre aspas" {
     assert nos_cinco(.CliqueEmFarejar) == ["Clique em \"Farejar agora\".", "Click \"Sniff now\".", "Haz clic en «Olfatear ahora».", "Clicca su \"Fiuta ora\".", "Clique sur «\u{A0}Flairer maintenant\u{A0}»."]
 }

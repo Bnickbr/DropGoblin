@@ -875,3 +875,20 @@ Feita em 31/12/2026, na versão 0.29.3, com a skill `security-audit` no modo de 
 - **Baixo, lista sem fim:** os jogos anunciados não tinham limite. Agora a Epic e o GamerPower param em 200.
 
 **Não coberto:** a auditoria completa da skill não reconhece arquivos `.blood`, por isso não foi usada. As imagens não foram abertas, e o que já existia antes da 0.12.0 não era o alvo.
+
+## Polimento final: textos e página
+
+Feito em 31/12/2026, na versão 0.29.4.
+
+**Gramática.** Foram relidos todos os textos da janela e dos avisos nos cinco idiomas, os do instalador e as piadas em espanhol, italiano e francês. As piadas em português e inglês já tinham passado por revisão. Mudaram 21 textos da janela e 15 piadas:
+
+- **Inglês:** misturava o britânico ("tick") com o americano ("License"). Ficou o americano, com teste.
+- **Espanhol e italiano:** a pergunta das assinaturas supunha que a pessoa fosse homem. Agora é "¿Qué suscripciones tienes?" e "Quali abbonamenti hai?".
+- **Francês:** "Quand je te préviens ?" não é pergunta. Ficou "Je te préviens quand ?". E "gobelin" virou "goblin", como no resto.
+- **Piadas:** em italiano e francês, o fazendeiro tinha um milhão de tratores, e não um milhão em tratores.
+
+**Página.** A imagem do topo mostra as três abas, e a aba Assinaturas ganhou foto. As fotos são do programa a 150%, para ficarem nítidas. Na foto das assinaturas, baús desenhados ocupam o lugar das capas, que são das empresas dos jogos.
+
+**Teste dos gestos.** `testar.ps1` esperava 8 segundos por quatro caras do goblin, mas os gestos são sorteados, e em uma simulação isso falhava à toa em até 15% das vezes. Agora espera até 25.
+
+**Não coberto:** nenhum falante nativo leu o espanhol, o italiano e o francês.

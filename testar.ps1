@@ -544,10 +544,11 @@ try {
     }
 
     # Parado, o goblin se mexe sozinho. Com minutos de 200 ms, em um instante passam vários gestos.
+    # Eles são sorteados: em 8 segundos, às vezes não saíam quatro caras diferentes.
     $p = Abrir '--minute 200'
     [void](Esperar { [J]::Existe } 5); [J]::Mostrar(); [void](Esperar { [J]::Visivel } 3)
     $caras = @{}
-    [void](Esperar { $caras[(& $cara)] = 1; $caras.Count -ge 4 } 8)
+    [void](Esperar { $caras[(& $cara)] = 1; $caras.Count -ge 4 } 25)
     Conferir 'o goblin se mexe sozinho' ($caras.Count -ge 4) "- $($caras.Count) caras"
     Fechar $p; $p = $null
     Gravar @() $agora
