@@ -1,0 +1,35 @@
+// As plaquinhas das lojas e do desconto.
+namespace radar
+
+fn na_placa(l: Lugar) -> bool { l.x > PLACA.x + 8 && l.y > PLACA.y + 8 && l.x + l.l < PLACA.x + PLACA.l - 8 && fundo_de(l) < fundo_de(PLACA) - 8 }
+
+fn encosta(a: Lugar, b: Lugar) -> bool { a.x < b.x + b.l && b.x < a.x + a.l && a.y < fundo_de(b) && b.y < fundo_de(a) }
+
+fn separados(v: Vec<Lugar>) -> bool {
+    for i in 0..v.len() {
+        if !na_placa(v[i]) { return false }
+        for j in i + 1..v.len() { if encosta(v[i], v[j]) { return false } }
+    }
+    true
+}
+
+test "placas: tudo cabe, e nada encosta em nada" {
+    let lojas: Vec<Lugar> = [lugar_da_ronda_na_placa(), lugar_do_pronto()]
+    for i in 0..TODAS_AS_LOJAS.len() { lojas.push(lugar_da_loja(i)) }
+    assert separados(lojas)
+    let alvos: Vec<Lugar> = [lugar_do_parar(), lugar_do_desistir()]
+    for i in 0..ALVOS.len() { alvos.push(lugar_do_alvo(i)) }
+    assert separados(alvos)
+}
+
+test "placas: o goblin pergunta, e cada lingua escreve o desconto do seu jeito" {
+    provide { LinguaPortuguesa } {
+        assert pergunta_das_lojas().titulo == "Onde eu farejo?"
+        let f = pergunta_do_desconto("Hades II")
+        assert f.titulo == "Com que desconto?" && f.texto == "Avisar quando Hades II chegar a:"
+        assert dizer(.SoDesconto(50)) == "50%"
+        assert nome_do_alvo(50, 50) == "50% de desconto ou mais (atual)"
+        assert nome_do_alvo(75, 50) == "75% de desconto ou mais"
+    }
+    provide { LinguaFrancesa } { assert dizer(.SoDesconto(50)) == "50\u{A0}%" }
+}

@@ -84,23 +84,23 @@ pub fn nome_do_rolo(r: Relogio, c: Rolo) -> str needs { Lingua } {
 
 // Medidas em pontos, como em toca.blood. A borda de cima passa debaixo das mãos do goblin.
 
-pub const PLACA: Lugar = Lugar { x: 70, y: 154, l: 420, a: 280 }
+pub const PLACA: Lugar = Lugar { x: 70, y: 154, l: 420, a: 304 }
 const NUMERO: i32 = 50
 // Quanto o dedo anda para o rolo mudar um número.
 pub const PASSO_DO_ROLO: i32 = 24
 
 pub fn lugar_do_rolo(c: Rolo, metades: bool) -> Lugar {
     let x = if metades { 131 } else { 172 }
-    Lugar { x: match c { .Hora => x, .Minuto => x + 124 }, y: 172, l: 92, a: 3 * NUMERO }
+    Lugar { x: match c { .Hora => x, .Minuto => x + 124 }, y: 180, l: 92, a: 3 * NUMERO }
 }
 
-pub fn lugar_da_metade() -> Lugar { Lugar { x: 359, y: 226, l: 76, a: 44 } }
+pub fn lugar_da_metade() -> Lugar { Lugar { x: 359, y: 234, l: 76, a: 44 } }
 
-pub fn lugar_do_automatico() -> Lugar { Lugar { x: 84, y: 336, l: 392, a: 28 } }
+pub fn lugar_do_automatico() -> Lugar { Lugar { x: 84, y: 348, l: 392, a: 28 } }
 
-pub fn lugar_do_cancelar() -> Lugar { Lugar { x: 134, y: 376, l: 140, a: 42 } }
+pub fn lugar_do_cancelar() -> Lugar { Lugar { x: 134, y: 396, l: 140, a: 42 } }
 
-pub fn lugar_do_combinar() -> Lugar { Lugar { x: 286, y: 376, l: 140, a: 42 } }
+pub fn lugar_do_combinar() -> Lugar { Lugar { x: 286, y: 396, l: 140, a: 42 } }
 
 pub fn rolo_no_ponto(x: i32, y: i32, metades: bool) -> Option<Rolo> {
     for c in [Rolo.Hora, Rolo.Minuto] {

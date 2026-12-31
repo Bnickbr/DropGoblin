@@ -85,7 +85,14 @@ pub enum Frase {
     RoloDoMinuto(str),
     BotaoCombinado,
     Cancelar,
-    TituloDasLojas,
+    // As plaquinhas das lojas e do desconto. A pergunta fica no balão.
+    OndeEuFarejo,
+    MarqueAsLojas,
+    Pronto,
+    ComQueDesconto,
+    SoDesconto(i64),
+    // A escolha que já vale, para o leitor de telas.
+    Atual(str),
     TesourosDeAgora,
     JaFarejados,
     Pegar,
@@ -192,7 +199,7 @@ pub enum Frase {
     FicouDeGraca(str),
     AvisarCom(i64),
     PararDeVigiar,
-    // O título do menu, e cada item dele: "Avisar quando Hades chegar a:" e "25% de desconto ou mais".
+    // O que o balão diz na escolha do desconto, e cada desconto para o leitor de telas: "Avisar quando Hades chegar a:" e "25% de desconto ou mais".
     TituloDoDesconto(str),
     DescontoOuMais(i64),
     PassoPeloCheapShark,

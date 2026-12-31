@@ -254,22 +254,18 @@ try {
         [void](Esperar { [J]::Visivel -and [J]::Situacao } 10)
         $antes = [J]::Linhas(200, 4)
         [J]::Apertar(110)
-        $menu = Esperar { [J]::MenuAberto } 3
-        if ($Fotos) { Start-Sleep -Milliseconds 400; [J]::FotoDaTela("$album\menu-lojas.png") }
-        # O primeiro item é o título do menu.
-        Teclas 0x28, 0x28, 0x0D
-        $sumiu = Esperar { [J]::Linhas(200, 4) -eq 1 } 3
-        $reabriu = Esperar { [J]::MenuAberto } 3
-        [J]::Tecla(0x1B)
-        $fechou = Esperar { -not [J]::MenuAberto } 3
-        $gravou = (Test-Path "$dados\stores.json") -and -not ([IO.File]::ReadAllText("$dados\stores.json") | ConvertFrom-Json).epic
-        ConferirMenu 'escolha de lojas' ($antes -eq 2 -and $menu -and $sumiu -and $reabriu -and $fechou -and $gravou -and -not [J]::Verificando) "- $antes $menu $sumiu $reabriu $fechou $gravou"
+        $abriu = Esperar { [J]::Linhas(610, 6) -eq 6 } 3
+        [J]::Apertar(610)
+        $gravou = Esperar { try { -not ([IO.File]::ReadAllText("$dados\stores.json") | ConvertFrom-Json).epic } catch { $false } } 3
+        [J]::TeclaEm(610, 0x1B)
+        $sumiu = Esperar { [J]::Linhas(610, 6) -eq 0 -and [J]::Linhas(200, 4) -eq 1 } 3
+        Conferir 'escolha de lojas' ($antes -eq 2 -and $abriu -and $gravou -and $sumiu -and -not [J]::Verificando) "- $antes $abriu $gravou $sumiu"
 
-        # Marca de novo: o jogo volta na hora, e começa uma busca.
-        [J]::Apertar(110); Teclas 0x28, 0x28, 0x0D
-        $voltou = Esperar { [J]::Linhas(200, 4) -eq 2 } 3
-        [void](Esperar { [J]::MenuAberto } 3); [J]::Tecla(0x1B)
-        ConferirMenu 'loja marcada pede uma busca' ($voltou -and (Esperar { [J]::Verificando } 3)) "- $voltou"
+        # Marca de novo: o jogo volta, e a busca só começa em Pronto.
+        [J]::Apertar(110); [void](Esperar { [J]::Linhas(610, 6) -eq 6 } 3); [J]::Apertar(610)
+        $gravou = Esperar { try { ([IO.File]::ReadAllText("$dados\stores.json") | ConvertFrom-Json).epic } catch { $false } } 3
+        [J]::Apertar(605)
+        Conferir 'loja marcada pede uma busca' ($gravou -and (Esperar { [J]::Linhas(200, 4) -eq 2 } 3) -and (Esperar { [J]::Verificando } 3)) "- $gravou"
         [void](Esperar { -not [J]::Verificando } 40)
         Fechar $p; $p = $null
         Remove-Item "$dados\stores.json" -ErrorAction SilentlyContinue
@@ -288,34 +284,33 @@ try {
         Remove-Item "$dados\schedule.json"
     }
 
-    # A plaquinha da hora: abre em Ajustes, no último item. Digita, gira, arrasta e combina.
+    # A plaquinha da hora: abre pelo botão da ronda, na plaquinha de Ajustes. Digita, gira, arrasta e combina.
     $horario = "$dados\schedule.json"
     $gravada = { try { $h = [IO.File]::ReadAllText($horario) | ConvertFrom-Json; '{0:00}:{1:00}' -f $h.hora, $h.minuto } catch { '' } }
     $rolos = { "$([J]::Escrito(600) -replace '\D')$([J]::Escrito(601) -replace '\D')" }
     Gravar @() $agora
     $p = Abrir ''
     [void](Esperar { [J]::Visivel -and [J]::Situacao } 10)
-    $abrirPlaca = { [J]::Apertar(110); Teclas 0x26, 0x0D; Esperar { [J]::Linhas(600, 2) -eq 2 } 3 }
+    $lingua = $linguas[0]
+    $abrirPlaca = { [J]::Apertar(110); [void](Esperar { [J]::Linhas(610, 6) -eq 6 } 3); if ($Fotos) { Start-Sleep -Milliseconds 300; [J]::Foto("$album\$lingua-lojas.png") }; [J]::Apertar(606); Esperar { [J]::Linhas(600, 2) -eq 2 } 3 }
     $abriu = & $abrirPlaca
-    if ($abriu) {
-        if ($Fotos) { Start-Sleep -Milliseconds 300; [J]::Foto("$album\hora-automatica.png") }
-        $sozinha = [J]::Linhas(104, 12) -eq 1
-        [J]::TeclaEm(600, 0x31); [J]::TeclaEm(600, 0x34); [J]::TeclaEm(601, 0x33); [J]::TeclaEm(601, 0x35)
-        $digitou = Esperar { (& $rolos) -eq '1435' } 2
-        [J]::TeclaEm(600, 0x28); [J]::Roda(218, 248, 1); $girou = Esperar { (& $rolos) -eq '1635' } 2
-        [J]::Arrastar(601, 48); $arrastou = Esperar { (& $rolos) -eq '1633' } 2
-        if ($Fotos) { Start-Sleep -Milliseconds 300; [J]::Foto("$album\hora-placa.png") }
-        [J]::TeclaEm(600, 0x32); [J]::TeclaEm(600, 0x37); $recusou = Esperar { (& $rolos) -eq '0233' } 2
-        if ($Fotos) { Start-Sleep -Milliseconds 300; [J]::Foto("$album\hora-errada.png") }
-        [J]::TeclaEm(600, 0x1B)
-        $fechou = (Esperar { [J]::Linhas(600, 6) -eq 0 } 2) -and [J]::Visivel -and -not (& $gravada)
-        Conferir 'plaquinha da hora digita, gira, arrasta e cancela' ($sozinha -and $digitou -and $girou -and $arrastou -and $recusou -and $fechou) "- $sozinha $digitou $girou $arrastou $recusou $fechou"
-        [void](& $abrirPlaca)
-        foreach ($t in 0x30, 0x30) { [J]::TeclaEm(600, $t) }
-        foreach ($t in 0x30, 0x35, 0x0D) { [J]::TeclaEm(601, $t) }
-        Conferir 'escolha da hora' ((Esperar { (& $gravada) -eq '00:05' } 3) -and (Esperar { [J]::Situacao -match '00:05' } 2)) "- $(& $gravada) $([J]::Situacao)"
-        if ($Fotos) { [J]::Foto("$album\hora-escolhida.png") }
-    } else { ConferirMenu 'escolha da hora' $false '- a plaquinha não abriu' }
+    if ($Fotos) { Start-Sleep -Milliseconds 300; [J]::Foto("$album\hora-automatica.png") }
+    $sozinha = $abriu -and [J]::Linhas(104, 12) -eq 1 -and [J]::Linhas(606, 14) -eq 0
+    [J]::TeclaEm(600, 0x31); [J]::TeclaEm(600, 0x34); [J]::TeclaEm(601, 0x33); [J]::TeclaEm(601, 0x35)
+    $digitou = Esperar { (& $rolos) -eq '1435' } 2
+    [J]::TeclaEm(600, 0x28); [J]::Roda(218, 248, 1); $girou = Esperar { (& $rolos) -eq '1635' } 2
+    [J]::Arrastar(601, 48); $arrastou = Esperar { (& $rolos) -eq '1633' } 2
+    if ($Fotos) { Start-Sleep -Milliseconds 300; [J]::Foto("$album\hora-placa.png") }
+    [J]::TeclaEm(600, 0x32); [J]::TeclaEm(600, 0x37); $recusou = Esperar { (& $rolos) -eq '0233' } 2
+    if ($Fotos) { Start-Sleep -Milliseconds 300; [J]::Foto("$album\hora-errada.png") }
+    [J]::TeclaEm(600, 0x1B)
+    $fechou = (Esperar { [J]::Linhas(600, 6) -eq 0 } 2) -and [J]::Visivel -and -not (& $gravada)
+    Conferir 'plaquinha da hora digita, gira, arrasta e cancela' ($sozinha -and $digitou -and $girou -and $arrastou -and $recusou -and $fechou) "- $sozinha $digitou $girou $arrastou $recusou $fechou"
+    [void](& $abrirPlaca)
+    foreach ($t in 0x30, 0x30) { [J]::TeclaEm(600, $t) }
+    foreach ($t in 0x30, 0x35, 0x0D) { [J]::TeclaEm(601, $t) }
+    Conferir 'escolha da hora' ((Esperar { (& $gravada) -eq '00:05' } 3) -and (Esperar { [J]::Situacao -match '00:05' } 2)) "- $(& $gravada) $([J]::Situacao)"
+    if ($Fotos) { [J]::Foto("$album\hora-escolhida.png") }
     Fechar $p; $p = $null
     if ($Fotos) {
         foreach ($lingua in $linguas) {
@@ -345,12 +340,12 @@ try {
     $entrou = Esperar { [J]::Linhas(500, 4) -eq 1 -and -not [J]::Escrito(114) } 3
     ConferirMenu 'procura e vigia um jogo' ($menu -and $entrou -and (& $vigiado)[0].alvo -eq 50) "- $([J]::Situacao)"
     ConferirMenu 'preço do jogo vigiado' (Esperar $olhou 20) "- $([J]::Escrito(200))"
-    [J]::Apertar(500)
-    $menu = Esperar { [J]::MenuAberto } 3
-    if ($Fotos) { Start-Sleep -Milliseconds 400; [J]::FotoDaTela("$album\menu-desconto.png") }
-    Teclas 0x28, 0x28, 0x0D
-    ConferirMenu 'muda o desconto' ($menu -and (Esperar { (& $vigiado)[0].alvo -eq 25 } 3)) "- $([J]::Situacao)"
-    [J]::Apertar(500); Teclas 0x26, 0x0D
+    $abrirDesconto = { [J]::Apertar(500); Esperar { [J]::Linhas(620, 7) -eq 7 } 3 }
+    $abriu = & $abrirDesconto
+    if ($Fotos) { Start-Sleep -Milliseconds 300; [J]::Foto("$album\desconto.png") }
+    [J]::Apertar(620)
+    ConferirMenu 'muda o desconto' ($abriu -and (Esperar { (& $vigiado)[0].alvo -eq 25 -and [J]::Linhas(620, 7) -eq 0 } 3)) "- $([J]::Situacao)"
+    [void](& $abrirDesconto); [J]::Apertar(606)
     ConferirMenu 'para de vigiar' (Esperar { [J]::Linhas(500, 4) -eq 0 -and (& $vigiado).Count -eq 0 -and [J]::Escrito(114) } 3) "- $([J]::Situacao)"
     # Como se a janela fosse levada a um monitor em 150%.
     $antes = [J]::Largura
@@ -461,6 +456,7 @@ try {
                 [IO.File]::WriteAllText($precos, (ConvertTo-Json @{ ultima = $agora; falhou = $c -eq 'deals-falha'; jogos = @($promocoes[$c] | ForEach-Object { $_.nota }) } -Depth 6 -Compress))
                 $p = Abrir 'dropgoblin:deals'
                 if (Esperar { [J]::Visivel -and [J]::Situacao } 10) { [J]::Foto("$album\$lingua-$c.png"); $n++ }
+                if ($c -eq 'deals') { [J]::Apertar(501); [void](Esperar { [J]::Linhas(620, 7) -eq 7 } 3); Start-Sleep -Milliseconds 300; [J]::Foto("$album\$lingua-desconto.png"); [J]::TeclaEm(620, 0x1B); [void](Esperar { [J]::Linhas(500, 4) -eq 4 } 3) }
                 if ("$([J]::Linhas(500, 4)) $([J]::Linhas(300, 3))" -ne "$([Math]::Min(4, $promocoes[$c].Count)) 0") { $erradas += "$lingua-$c" }
                 Fechar $p; $p = $null
             }

@@ -29,6 +29,7 @@ enum { ROSTOS = 8 };
 enum { MSG_ICONE = WM_APP + 1, MSG_MOSTRAR, MSG_SAIR, MSG_ESCALA };
 // Os mesmos números estão em main.blood.
 enum { FAREJAR = 105, FALA = 106, OUTRA_ABA = 116, ROLO_HORA = 600, ROLO_MINUTO, COMBINAR = 604, CANCELAR };
+// Toda plaquinha tem o botão CANCELAR, mesmo com outro nome escrito.
 enum { EV_MOSTRAR = 1, EV_MENU, EV_COMANDO, EV_RELOGIO, EV_CHECOU, EV_SAIR, EV_ESCONDEU, EV_QUADRO,
        EV_TECLA, EV_RODA, EV_APERTOU, EV_ARRASTOU, EV_APARENCIA, EV_PROCUROU, EV_VOLTOU, EV_ESCALA, EV_SOLTOU };
 
@@ -65,8 +66,8 @@ static void anotar(unsigned evento, unsigned dado) {
     fila[i].dado = dado;
 }
 
-// A plaquinha da hora está aberta. Enquanto isso, só ela recebe o teclado.
-static int escolhendo_hora(void) { return (GetWindowLongPtrW(GetDlgItem(janela, ROLO_HORA), GWL_STYLE) & WS_VISIBLE) != 0; }
+// Há uma plaquinha aberta. Enquanto isso, só ela recebe o teclado.
+static int placa_aberta(void) { return (GetWindowLongPtrW(GetDlgItem(janela, CANCELAR), GWL_STYLE) & WS_VISIBLE) != 0; }
 
 static int e_rolo(HWND h) { int id = GetDlgCtrlID(h); return id == ROLO_HORA || id == ROLO_MINUTO; }
 
@@ -439,9 +440,9 @@ int resgate_icone(const wchar_t *dica) {
 // 1, com o sinal de marcado; 2, apagado, que serve de título; e 4, no alto de outra coluna.
 static HMENU menu;
 
-void resgate_menu_item(int id, const wchar_t *texto, int marca) {
+void resgate_menu_item(int id, const wchar_t *texto) {
     if (!menu) menu = CreatePopupMenu();
-    if (id) AppendMenuW(menu, MF_STRING | (marca & 1 ? MF_CHECKED : 0) | (marca & 2 ? MF_GRAYED : 0), id, texto);
+    if (id) AppendMenuW(menu, MF_STRING, id, texto);
     else AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
 }
 
@@ -475,7 +476,7 @@ static int tecla(MSG *m) {
         SendMessageW(janela, WM_LBUTTONDOWN, m->wParam, MAKELPARAM(c.x, c.y));
         return 1;
     }
-    if (m->message == WM_KEYDOWN && (m->hwnd == janela || IsChild(janela, m->hwnd)) && escolhendo_hora()) {
+    if (m->message == WM_KEYDOWN && (m->hwnd == janela || IsChild(janela, m->hwnd)) && placa_aberta()) {
         unsigned t = (unsigned)m->wParam;
         int solto = m->hwnd == janela || e_rolo(m->hwnd);
         if (t >= VK_NUMPAD0 && t <= VK_NUMPAD9) t += '0' - VK_NUMPAD0;

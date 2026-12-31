@@ -570,3 +570,15 @@ Pronta em 31/12/2026, na versão 0.13.0. São 225 testes sem acesso às lojas, t
 - **Quem já tinha escolhido uma hora** continua com ela: `schedule.json` ganhou `minuto`, e sem ele vale zero.
 - **Conferido no programa de verdade:** digitar, girar, arrastar, recusar, cancelar e combinar, e as fotos nos cinco idiomas.
 - **Não conferido:** a plaquinha no alto contraste do Windows e com um leitor de telas.
+
+## Plaquinhas das lojas e do desconto: resultado
+
+Prontas em 31/12/2026, na versão 0.14.0. São 227 testes sem acesso às lojas, todos passando.
+
+- **Lojas:** o botão **Ajustes** abre uma plaquinha com as lojas para marcar e o botão da ronda diária. Cada marca vale na hora. A busca por uma loja nova começa quando a plaquinha fecha.
+- **Desconto:** clicar em um jogo vigiado abre sete etiquetas de preço, e a vermelha é a que vale. Um clique escolhe e fecha. **Parar de vigiar** fica embaixo.
+- **Teclado:** Tab e setas andam, espaço ou Enter escolhe, Esc fecha.
+- **Busca de jogo que termina com uma plaquinha aberta:** espera ela fechar para mostrar o resultado.
+- **Continuam como menus do Windows:** o do ícone perto do relógio e a lista de jogos achados na busca.
+- **Conferido no programa de verdade:** marcar e desmarcar loja, mudar o desconto e parar de vigiar, com fotos.
+- **Não conferido:** as plaquinhas no alto contraste do Windows e com um leitor de telas.
