@@ -555,9 +555,9 @@ Pronta em 31/12/2026, na versão 0.12.0. São 216 testes sem acesso às lojas, t
 ## Perguntas em aberto
 
 1. **Códigos:** o programa pode copiar um código de *jogo* para outra loja? Senhas e códigos de *verificação* continuam proibidos.
-2. **Autor:** que nome deve aparecer na licença MIT?
+2. **Autor:** respondida em 31/12/2026. A licença MIT leva o nome Bnickbr.
 
-As duas podem esperar: a primeira só importa na etapa 7 e a segunda, antes de abrir o repositório.
+A primeira pode esperar: só importa na etapa 7.
 
 ## Plaquinha da hora: resultado
 
