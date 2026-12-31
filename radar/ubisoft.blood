@@ -79,9 +79,4 @@ priv fn fim_da_lista(s: str) -> Option<u64> {
     .None
 }
 
-priv fn da_ubisoft(link: str) -> bool {
-    if !link_seguro(link) { return false }
-    let site = link.split("/")[2]
-    for i in 0..site.len() { if site.byte(i) != '.' && !slug_valido(site[i..i + 1].clone()) { return false } }
-    site.ends_with(".ubisoft.com")
-}
+priv fn da_ubisoft(link: str) -> bool { casa_do_link(link).ends_with(".ubisoft.com") }

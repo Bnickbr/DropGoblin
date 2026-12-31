@@ -33,3 +33,51 @@ test "o nome que vem da loja chega limpo" {
     let p = ler_precos("{\"response\":{\"store_items\":[{\"id\":1,\"success\":1,\"name\":\"A\\nB\",\"type\":0}]}}")?
     assert p[0].nome == "A B"
 }
+
+test "a capa so vem do endereco da loja, mesmo com um disfarce no fim" {
+    assert capa_segura("https://cdn1.epicgames.com/a/b.jpg")
+    assert capa_segura("https://shared.akamai.steamstatic.com/a.jpg?t=1")
+    for url in ["https://mau.example#.steamstatic.com/a.jpg", "https://mau.example?.epicgames.com/a.jpg", "https://a@mau.example:443#x.epicgames.com/", "https://x@cdn1.epicgames.com/a.jpg", "https://cdn1.epicgames.com:8443/a.jpg", "https://", "https://.steamstatic.com.mau.example/"] { assert !capa_segura(url) }
+}
+
+test "uma data absurda no feed nao derruba a leitura" {
+    for ano in ["9223372036854775807", "18446744073709551615", "0", "-5", ""] {
+        let v = ler_ps_plus("<item><title>PS Plus recebe jogos</title><pubDate>Tue, 01 Dec $ano 17:00:00 +0000</pubDate><content:encoded><p>no dia 5 de janeiro</p><li>Astro Bot | PS5</li></content:encoded></item>")?
+        assert v.len() == 1 && v[0].dia == ""
+    }
+}
+
+test "o nome e os aparelhos da PS Plus chegam limpos e curtos" {
+    let longo = std.text.join(["A" for _ in 0..5000], "")
+    let v = ler_ps_plus("<item><title>PS Plus recebe jogos</title><pubDate>Tue, 01 Dec 2026 17:00:00 +0000</pubDate><content:encoded><p><strong>$longo (PS5$longo)</strong></p></content:encoded></item>")?
+    assert v[0].jogos.len() == 1
+    assert v[0].jogos[0].nome.len() < 130 && v[0].jogos[0].aparelhos.len() < 40
+}
+
+test "a noticia sem lista so abre o site do Xbox" {
+    let e = Estante {}
+    guardar_anuncio(mut e, Anuncio { titulo: "Coming to Game Pass", link: "https://news.xbox.com.mau.example/x", dia: "2026-12-01", jogos: [] }, false, 0)
+    assert e.noticias.len() == 1 && e.noticias[0].link == PAGINA_XBOX
+}
+
+test "um anuncio com jogos demais nao enche a lista" {
+    let e = Estante {}
+    let jogos = [da_ps_plus("Jogo $i", "PS5", "2026-12-01") for i in 0..1000]
+    guardar_anuncio(mut e, Anuncio { titulo: "x", link: "", dia: "2026-12-01", jogos }, true, 0)
+    assert e.novidades.len() == MAIOR_ESTANTE
+}
+
+test "um dia grande demais na lista nao derruba a leitura" {
+    for dia in ["18446744073709551615", "9223372036854775808", "99"] { assert data_da_lista("$dia DE DEZEMBRO") is .SemPrazo }
+}
+
+test "um prazo de outro milenio nao derruba a leitura" {
+    for quando in ["9999-12-31T23:59:59Z", "0001-01-01T00:00:00Z", "99999-01-01T00:00:00Z"] {
+        let t = try { ler_data(quando)?.ns } catch { FalhaConsulta { .. } => 1 }
+        assert t != 0
+    }
+}
+
+test "um preco digitado sem fim nao estoura" {
+    for texto in ["18446744073709551615", "99999999999999999999999", "184467440737095516.15"] { assert ler_pedido(texto) == 0 }
+}

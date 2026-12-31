@@ -13,6 +13,8 @@ pub const TODAS_AS_ASSINATURAS: [Assinatura; 3] = [.GamePass, .PsPlus, .Humble]
 pub struct Assinaturas { pub gamepass: bool = false, pub psplus: bool = false, pub humble: bool = false, pub so_pc: bool = false }
 
 const PAGINA_HUMBLE: str = "https://www.humblebundle.com/membership"
+const PAGINA_XBOX: str = "https://news.xbox.com/en-us/"
+const MAIOR_ESTANTE: u64 = 200
 const DIAS_NA_LISTA: i64 = 45
 const DIAS_DE_NOVIDADE: i64 = 7
 const PERGUNTAS_DE_CAPA: u64 = 40
@@ -128,9 +130,10 @@ priv fn anuncios_do_game_pass() -> Vec<Anuncio> needs { http.Client } fails { Fa
 // Um jogo pode aparecer em dois anúncios seguidos. Vale o mais novo, que vem primeiro.
 priv fn guardar_anuncio(mut e: Estante, x: Anuncio, da_ps_plus: bool, limite: i64) {
     if x.jogos.is_empty() && dia_do_calendario(x.dia) >= limite && !da_ps_plus && e.noticias.is_empty() {
-        e.noticias.push(NoticiaSemLista { titulo: x.titulo.clone(), link: x.link.clone(), dia: x.dia.clone() })
+        e.noticias.push(NoticiaSemLista { titulo: x.titulo.clone(), link: if casa_do_link(x.link) == "news.xbox.com" { x.link.clone() } else { PAGINA_XBOX.clone() }, dia: x.dia.clone() })
     }
     for j in x.jogos {
+        if e.novidades.len() == MAIOR_ESTANTE { return }
         let n = Novidade { nome: j.nome.clone(), outro_nome: j.outro_nome.clone(), da_ps_plus, dia: j.dia.clone(), anunciado: x.dia.clone(), pc: j.pc, console: j.console, aparelhos: j.aparelhos.clone(), premium: j.premium }
         if dia_do_calendario(n.dia) >= limite && a_mesma(e.novidades, n).is_none() { e.novidades.push(move n) }
     }
@@ -200,8 +203,7 @@ priv fn e_o_jogo(n: Novidade, titulo: str) -> bool {
 
 // As figuras só vêm dos endereços das próprias lojas.
 pub fn capa_segura(url: str) -> bool {
-    if !link_seguro(url) { return false }
-    let casa = url.split("/")[2]
+    let casa = casa_do_link(url)
     casa.ends_with(".steamstatic.com") || casa.ends_with(".epicgames.com") || casa.ends_with(".unrealengine.com")
 }
 

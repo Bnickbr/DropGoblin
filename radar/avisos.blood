@@ -41,6 +41,15 @@ pub fn link_seguro(link: str) -> bool {
     true
 }
 
+// O site em que um link entra, ou "". Com "#", "?" ou "@" no meio, o fim do nome poderia ser
+// só um disfarce de outro site.
+pub fn casa_do_link(link: str) -> str {
+    if !link_seguro(link) { return "" }
+    let casa = link.split("/")[2]
+    for i in 0..casa.len() { if casa.byte(i) != '.' && !slug_valido(casa[i..i + 1].clone()) { return "" } }
+    casa.clone()
+}
+
 // O caminho de volta. Metade de um caractere, sozinha, vira "�".
 pub fn de_utf16z(letras: Vec<u16>) -> str {
     let s = ""

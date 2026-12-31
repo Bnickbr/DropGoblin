@@ -850,3 +850,19 @@ Feito em 31/12/2026, na versão 0.29.1, com o roteiro de polimento do Impeccable
 - **Assinaturas:** "Só jogos de PC" fica apagado enquanto o Game Pass está desmarcado.
 - **Contraste:** o marrom dos textos pequenos ficou mais escuro.
 - **Não coberto:** leitor de telas de verdade, alto contraste e outro PC.
+
+## Polimento final: segurança
+
+Feito em 31/12/2026, na versão 0.29.2. Foi uma revisão do que entrou depois da 0.12.0, lendo o código e usando respostas falsas nos testes. Nenhum caso exigia só um clique seu: todos dependiam de um site consultado mandar algo malicioso ou estragado.
+
+Corrigido, com teste que falhava antes:
+
+- **Capas:** um endereço disfarçado, como `https://outro.site#.steamstatic.com/`, passava como se fosse da Steam.
+- **Data absurda na notícia:** um ano gigante derrubava a leitura das assinaturas.
+- **Textos da PS Plus:** nome e aparelhos chegavam sem limite de tamanho.
+- **Notícia sem lista de jogos:** o botão "Xbox" abria qualquer endereço que viesse nela. Agora só abre news.xbox.com.
+- **Lista de assinaturas:** agora para em 200 jogos.
+
+Conferido e sem defeito achado: aviso de versão nova, link colado da Epic, botões das lojas, "Em breve", notificações, ponte em C, instalador e script de empacotar. O Blood limita cada resposta a 8 MB, só aceita https e o programa não segue desvios.
+
+**Não coberto:** as partes antigas foram olhadas só onde repetiam estes erros. O instalador foi lido, não executado, e não tem assinatura digital.

@@ -108,7 +108,7 @@ priv fn na_frase(intro: str, corpo: str, dia: str) -> Vec<Anunciado> {
 }
 
 priv fn da_ps_plus(nome: str, aparelhos: str, dia: str) -> Anunciado {
-    Anunciado { nome: nome.trim().clone(), outro_nome: "", dia: dia.clone(), pc: false, console: true, aparelhos: aparelhos.trim().replace(", ", "/"), premium: false }
+    Anunciado { nome: nome_limpo(nome), outro_nome: "", dia: dia.clone(), pc: false, console: true, aparelhos: encurtar(uma_linha(aparelhos).replace(", ", "/"), MAIOR_APARELHOS), premium: false }
 }
 
 priv fn itens_do_feed(feed: str) -> Vec<str> fails { FalhaConsulta } {
@@ -152,6 +152,7 @@ priv fn sem_links(html: str) -> str {
 // "The Precinct (Cloud, XBOX Series X|S, Handheld, and PC) – December 8". O nome é o que vem
 // antes dos aparelhos.
 const MAIOR_NOME: u64 = 90
+const MAIOR_APARELHOS: u64 = 30
 
 priv fn jogo_na_linha(linha: str, publicado: str) -> Option<Anunciado> {
     let p = linha.split("(")
@@ -218,10 +219,13 @@ priv fn dia_mais_perto(dia: i64, mes: i64, publicado: str) -> str {
 // Quantos dias desde 1970, ou 0 se não for uma data.
 pub fn dia_do_calendario(iso: str) -> i64 { try { std.time.days_from_civil(std.time.parse_date(iso)?) } catch { std.Malformed { .. } => 0 } }
 
-// "Tue, 01 Dec 2026 17:00:00 +0000" vira "2026-12-01".
+// "Tue, 01 Dec 2026 17:00:00 +0000" vira "2026-12-01". O que não for uma data de verdade vira "".
 priv fn dia_do_feed(s: str) -> str {
     let p = s.trim().split(" ")
     if p.len() < 4 { return "" }
-    for m in 0..12 { if MESES_EM_INGLES[m].starts_with(p[2]) { return "${p[3]}-${dois(m.to_i64() + 1)}-${p[1]}" } }
+    for m in 0..12 {
+        let d = "${p[3]}-${dois(m.to_i64() + 1)}-${p[1]}"
+        if MESES_EM_INGLES[m].starts_with(p[2]) { return if dia_do_calendario(d) > 0 { d } else { "" } }
+    }
     ""
 }
