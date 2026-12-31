@@ -279,8 +279,9 @@ try {
     $p = Abrir '--minute 200'
     $abriu = Esperar { [J]::Visivel } 5
     $disse = [J]::Situacao
+    $presa = [J]::PresaNoTopo
     if ($Fotos) { [J]::Foto("$album\ultimo-aviso.png") }
-    Conferir 'último aviso abre a janela' ($abriu -and $disse -match 'Quase no fim' -and -not [J]::NaFrente -and -not [J]::PresaNoTopo) "- $disse$(if ([J]::NaFrente) { ' (tirou o teclado de quem digita)' })"
+    Conferir 'último aviso abre a janela' ($abriu -and $disse -match 'Quase no fim' -and -not [J]::NaFrente -and -not $presa) "- $disse$(if ([J]::NaFrente) { ' (tirou o teclado de quem digita)' })$(if ($presa) { ' (ficou presa no topo)' })$(if (-not $abriu) { ' (demorou para abrir)' })"
     # As notificações que o Windows guardou deste programa.
     $textos = { try { @([Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]::History.GetHistory('Bnickbr.DropGoblin') | ForEach-Object { $_.Content.InnerText }) -join '|' } catch { "erro: $_" } }
     Conferir 'último aviso vira notificação' (Esperar { (& $textos) -match 'Quase no fim' } 3)
