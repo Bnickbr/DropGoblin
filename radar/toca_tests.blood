@@ -199,7 +199,7 @@ test "toca: tudo cabe na janela e nada fica por cima de nada" {
     let mapa = [lugar_do_tesouro(i) for i in 0..CABEM_NO_MAPA]
     let achados = [lugar_do_achado(i) for i in 0..CABEM_NO_HISTORICO]
     assert mapa[0].y >= MAPA.y && fundo_de(mapa[3]) <= MAPA.y + MAPA.a
-    assert achados[0].y >= PRANCHA.y && fundo_de(achados[2]) <= PRANCHA.y + PRANCHA.a
+    assert achados[0].y >= PRANCHA.y && fundo_de(achados[CABEM_NO_HISTORICO - 1]) <= PRANCHA.y + PRANCHA.a
     for rola in [false, true] {
         for i in 0..CABEM_NO_MAPA {
             let b = lugar_do_pegar(i, rola)

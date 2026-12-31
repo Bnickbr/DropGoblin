@@ -132,8 +132,8 @@ fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro
         .Promocoes => { promocoes(p, c); prancha_de_vigiar(p, c) },
     }
     caixa_de_marcar(p, c.iniciar, false)
-    let _ = texto(p, radar.dizer(.IniciarComOWindows), em(44, 576, 238, 23), .Comum, 140, CREME, ESQUERDA, false)
-    if c.versao.is_empty() { let _ = texto(p, c.ronda, em(44, 597, 238, 19), .Comum, 120, CREME_APAGADO, ESQUERDA, false) } else { baixar_versao(p, c.versao, false) }
+    let _ = texto(p, radar.dizer(.IniciarComOWindows), em(44, 648, 238, 23), .Comum, 140, CREME, ESQUERDA, false)
+    if c.versao.is_empty() { let _ = texto(p, c.ronda, em(44, 669, 238, 19), .Comum, 120, CREME_APAGADO, ESQUERDA, false) } else { baixar_versao(p, c.versao, false) }
     botao_escuro(p, radar.dizer(.Ajustes), radar.lugar_dos_ajustes(), false, false)
     botao_farejar(p, c.verificando, false)
     if com_placa(c) {
@@ -547,7 +547,7 @@ fn prancha(mut d: Desenho, p: Papel, c: Cena) needs { Gdi, Dentro, radar.Lingua 
         i = i + 1
     }
     if c.achados.is_empty() {
-        let _ = texto(p, radar.dizer(.HistoricoVazio), em(50, 508, 440, 24), .Inclinada, 140, CREME_APAGADO, ESQUERDA, false)
+        let _ = texto(p, radar.dizer(.HistoricoVazio), em(50, 550, 460, 24), .Inclinada, 140, CREME_APAGADO, ESQUERDA, false)
     }
     setas(p, .Historico, c.historico, false)
 }
@@ -629,6 +629,6 @@ priv fn baixar_versao(p: Papel, nome: str, aceso: bool) needs { Gdi } {
 }
 
 priv fn caixa_de_marcar(p: Papel, sim: bool, acesa: bool) needs { Gdi } {
-    placa(p, em(24, 580, 16, 16), 3, if sim { 0xFFFFD25A } else { 0xFF3A2A20 }, if sim { 0xFFE8A020 } else { 0xFF2A1D16 }, if acesa { LUZ } else { 0xFFE0A63A }, if acesa { 22 } else { 13 })
-    if sim { risco(p, [28, 588, 31, 592, 36, 584], TINTA, 22) }
+    placa(p, em(24, 652, 16, 16), 3, if sim { 0xFFFFD25A } else { 0xFF3A2A20 }, if sim { 0xFFE8A020 } else { 0xFF2A1D16 }, if acesa { LUZ } else { 0xFFE0A63A }, if acesa { 22 } else { 13 })
+    if sim { risco(p, [28, 660, 31, 664, 36, 656], TINTA, 22) }
 }

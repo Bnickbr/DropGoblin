@@ -685,12 +685,12 @@ try {
                 $problemas = if ($c -like 'falha*') { 'Epic', 'Adrenaline' } elseif ($c -eq 'memoria') { 'memoria' } else { @() }
                 if ($c -like 'bau*') { [IO.File]::WriteAllText($guardado, (ConvertTo-Json @{ pegos = $pegos } -Depth 5 -Compress)) } else { Remove-Item $guardado -ErrorAction SilentlyContinue }
                 if ($c -eq 'versao') { [IO.File]::WriteAllText("$dados\latest.json", '{"versao":"10.12.3"}') } else { Remove-Item "$dados\latest.json" -ErrorAction SilentlyContinue }
-                Gravar $casos[$c] $agora $(if ($c -eq 'vazio') { @() } else { $vistos }) $problemas
+                Gravar $casos[$c] $agora $(if ($c -eq 'vazio') { @() } elseif ($c -eq 'rola') { $vistos * 3 } else { $vistos }) $problemas
                 $p = Abrir ''
                 if (Esperar { [J]::Visivel -and [J]::Situacao } 10) { [J]::Foto("$album\$lingua-$c.png"); $n++ }
-                if ($c -eq 'bau') { [J]::Apertar(117); [void](Esperar { [J]::Linhas(630, 5) -eq 5 } 3); [J]::Apertar(631); Start-Sleep -Milliseconds 300; [J]::Foto("$album\$lingua-bau-placa.png"); [J]::TeclaEm(630, 0x1B); [void](Esperar { [J]::Linhas(300, 3) -eq 3 } 3) }
-                $esperadas = "$(if ($c -eq 'bau_cheio') { 0 } else { [Math]::Min(4, $casos[$c].Count) }) $(if ($c -eq 'vazio') { 0 } else { 3 }) False"
-                if ("$([J]::Linhas(200, 4)) $([J]::Linhas(300, 3)) $([J]::Verificando)" -ne $esperadas -or [J]::Linhas(118, 1) -ne [int]($c -eq 'versao') -or [J]::Linhas(107, 1) -ne [int]($c -ne 'versao')) { $erradas += "$lingua-$c" }
+                if ($c -eq 'bau') { [J]::Apertar(117); [void](Esperar { [J]::Linhas(630, 5) -eq 5 } 3); [J]::Apertar(631); Start-Sleep -Milliseconds 300; [J]::Foto("$album\$lingua-bau-placa.png"); [J]::TeclaEm(630, 0x1B); [void](Esperar { [J]::Linhas(300, 6) -eq 3 } 3) }
+                $esperadas = "$(if ($c -eq 'bau_cheio') { 0 } else { [Math]::Min(4, $casos[$c].Count) }) $(if ($c -eq 'vazio') { 0 } elseif ($c -eq 'rola') { 6 } else { 3 }) False"
+                if ("$([J]::Linhas(200, 4)) $([J]::Linhas(300, 6)) $([J]::Verificando)" -ne $esperadas -or [J]::Linhas(118, 1) -ne [int]($c -eq 'versao') -or [J]::Linhas(107, 1) -ne [int]($c -ne 'versao')) { $erradas += "$lingua-$c" }
                 Fechar $p; $p = $null
             }
         }
@@ -731,7 +731,7 @@ try {
                 if (Esperar { [J]::Visivel -and [J]::Situacao } 10) { [J]::Foto("$album\$lingua-$c.png"); $n++ }
                 if ($c -eq 'deals') { [J]::Apertar(501); [void](Esperar { [J]::Linhas(620, 7) -eq 7 } 3); Start-Sleep -Milliseconds 300; [J]::Foto("$album\$lingua-desconto.png"); [J]::TeclaEm(620, 0x1B); [void](Esperar { [J]::Linhas(500, 4) -eq 4 } 3) }
                 if ($c -eq 'deals-vazia') { [J]::Escrever(114, 'witcher'); [J]::Apertar(115); [void](Esperar { [J]::Linhas(630, 5) -ge 2 } 20); Start-Sleep -Milliseconds 300; [J]::Foto("$album\$lingua-busca.png"); [J]::TeclaEm(630, 0x1B); [void](Esperar { [J]::Linhas(105, 1) -eq 1 } 3) }
-                if ("$([J]::Linhas(500, 4)) $([J]::Linhas(300, 3))" -ne "$([Math]::Min(4, $promocoes[$c].Count)) 0") { $erradas += "$lingua-$c" }
+                if ("$([J]::Linhas(500, 4)) $([J]::Linhas(300, 6))" -ne "$([Math]::Min(4, $promocoes[$c].Count)) 0") { $erradas += "$lingua-$c" }
                 Fechar $p; $p = $null
             }
         }

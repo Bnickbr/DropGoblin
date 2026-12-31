@@ -235,10 +235,10 @@ pub fn andar(inicio: u64, foco: u64, tecla: u32, total: u64, cabem: u64) -> Pass
 pub struct Lugar { pub x: i32, pub y: i32, pub l: i32, pub a: i32 }
 
 pub const LARGURA: i32 = 560
-pub const ALTURA: i32 = 620
-pub const PRANCHA: Lugar = Lugar { x: 20, y: 468, l: 520, a: 102 }
+pub const ALTURA: i32 = 692
+pub const PRANCHA: Lugar = Lugar { x: 20, y: 468, l: 520, a: 174 }
 pub const CABEM_NO_MAPA: u64 = 4
-pub const CABEM_NO_HISTORICO: u64 = 3
+pub const CABEM_NO_HISTORICO: u64 = 6
 
 pub fn fundo_de(l: Lugar) -> i32 { l.y + l.a }
 
@@ -263,7 +263,7 @@ pub fn cabem(l: Lista) -> u64 { match l { .Mapa => CABEM_NO_MAPA, .Historico => 
 pub fn seta(l: Lista, baixo: bool) -> Lugar {
     match l {
         .Mapa => Lugar { x: 505, y: if baixo { 401 } else { 197 }, l: 24, a: 24 },
-        .Historico => Lugar { x: 491, y: if baixo { 545 } else { 495 }, l: 24, a: 24 },
+        .Historico => Lugar { x: 491, y: if baixo { 616 } else { 496 }, l: 24, a: 24 },
         .Achados => Lugar { x: 448, y: if baixo { 360 } else { 178 }, l: 24, a: 24 },
     }
 }
@@ -311,17 +311,17 @@ pub fn lugar_do_preco(i: u64, loja: u64, rola: bool) -> Lugar {
     Lugar { x: 96 + largura * loja.to_i32(), y: lugar_do_tesouro(i).y + 34, l: largura - 3, a: 23 }
 }
 
-pub fn lugar_do_campo() -> Lugar { Lugar { x: 44, y: 507, l: 352, a: 34 } }
+pub fn lugar_do_campo() -> Lugar { Lugar { x: 44, y: 554, l: 352, a: 34 } }
 
-pub fn lugar_do_vigiar() -> Lugar { Lugar { x: 405, y: 504, l: 114, a: 41 } }
+pub fn lugar_do_vigiar() -> Lugar { Lugar { x: 405, y: 551, l: 114, a: 41 } }
 
-pub fn lugar_do_iniciar() -> Lugar { Lugar { x: 20, y: 576, l: 220, a: 24 } }
+pub fn lugar_do_iniciar() -> Lugar { Lugar { x: 20, y: 648, l: 220, a: 24 } }
 
-pub fn lugar_da_ronda() -> Lugar { Lugar { x: 46, y: 599, l: 234, a: 17 } }
+pub fn lugar_da_ronda() -> Lugar { Lugar { x: 46, y: 671, l: 234, a: 17 } }
 
 // Toma o lugar da última ronda quando há versão nova.
-pub fn lugar_da_versao() -> Lugar { Lugar { x: 42, y: 597, l: 238, a: 21 } }
+pub fn lugar_da_versao() -> Lugar { Lugar { x: 42, y: 669, l: 238, a: 21 } }
 
-pub fn lugar_dos_ajustes() -> Lugar { Lugar { x: 284, y: 575, l: 104, a: 41 } }
+pub fn lugar_dos_ajustes() -> Lugar { Lugar { x: 284, y: 647, l: 104, a: 41 } }
 
-pub fn lugar_do_farejar() -> Lugar { Lugar { x: 388, y: 575, l: 154, a: 41 } }
+pub fn lugar_do_farejar() -> Lugar { Lugar { x: 388, y: 647, l: 154, a: 41 } }

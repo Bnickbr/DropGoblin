@@ -969,7 +969,7 @@ fn arrumar_campo(c: Cena, tematica: bool) needs { Ponte, radar.Lingua } {
     }
     colocar(TITULO_CAMPO, if tematica { em(50, 470, 400, 25) } else { em(14, 480, 532, 20) }, "${radar.dizer(.VigiarUmJogo)}. ${radar.dizer(.NomeOuLink)}")
     // O texto do campo é da pessoa: aqui só se diz o lugar.
-    let l = if tematica { em(56, 514, 328, 20) } else { em(14, 508, 376, 28) }
+    let l = if tematica { em(56, 561, 328, 20) } else { em(14, 508, 376, 28) }
     Ponte.lugar(CAMPO, l.x, l.y, l.l, l.a)
     colocar(VIGIAR, radar.lugar_do_vigiar(), radar.dizer(.Vigiar))
 }
