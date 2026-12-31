@@ -144,6 +144,20 @@ else: conferir("achar o campo", False)
 tecla("Escape")
 conferir("Esc esconde a janela, e o programa continua", bool(ate(lambda: not janela())) and bool(aberto()))
 foto("linux-9-escondida")
+
+def no_aviso():
+    for i in range(Atspi.get_desktop(0).get_child_count()):
+        x = Atspi.get_desktop(0).get_child_at_index(i)
+        if x and "notifyd" in (x.get_name() or ""):
+            return [b for b in procurar(x, lambda n: n.get_role_name() == "push button" and n.get_name() == "DropGoblin") if b.get_state_set().contains(Atspi.StateType.SHOWING)]
+    return []
+aviso = ate(no_aviso)
+if aviso:
+    r = aviso[-1].get_extents(Atspi.CoordType.SCREEN)
+    rodar("xdotool", "mousemove", str(r.x + r.width // 2), str(r.y + r.height // 2), "click", "1")
+    conferir("clicar na notificação abre a janela", bool(ate(janela)))
+    tecla("Escape"); ate(lambda: not janela())
+else: conferir("achar a notificação", False, str([Atspi.get_desktop(0).get_child_at_index(i).get_name() for i in range(Atspi.get_desktop(0).get_child_count())]))
 pedir(ID, "/StatusNotifierItem", "org.kde.StatusNotifierItem", "Activate", GLib.Variant("(ii)", (0, 0)))
 conferir("clicar no ícone mostra a janela", bool(ate(janela)))
 qual = {n: i for i, n, _ in menu()}
