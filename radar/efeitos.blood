@@ -1,0 +1,42 @@
+// O que dá para desligar: os sons e os movimentos do goblin. A escolha fica em effects.json.
+namespace radar
+
+@derive(std.Json, Copy)
+pub struct Efeitos { pub sons: bool = true, pub gestos: bool = true }
+
+@derive(Copy)
+pub enum Efeito { Sons, Gestos }
+
+pub const TODOS_OS_EFEITOS: [Efeito; 2] = [.Sons, .Gestos]
+
+pub fn ligado_nos_efeitos(e: Efeitos, qual: Efeito) -> bool { match qual { .Sons => e.sons, .Gestos => e.gestos } }
+
+pub fn trocar_efeito(mut e: Efeitos, qual: Efeito) {
+    match qual {
+        .Sons => { e.sons = !e.sons },
+        .Gestos => { e.gestos = !e.gestos },
+    }
+}
+
+pub fn carregar_efeitos(pasta: str) -> Efeitos needs { std.sys.Fs } {
+    try { std.json.decode<Efeitos>(std.sys.Fs.read_text("$pasta\\effects.json")?)? } catch {
+        std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => Efeitos {},
+    }
+}
+
+pub fn salvar_efeitos(pasta: str, e: Efeitos) needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.make_dir_all(pasta)?
+    std.sys.Fs.write_atomic("$pasta\\effects.json", std.json.encode(e))?
+}
+
+pub fn pergunta_dos_efeitos() -> Fala needs { Lingua } { Fala { titulo: dizer(.QuerSossego), texto: dizer(.DesmarqueOQueIncomoda) } }
+
+pub fn nome_do_efeito(qual: Efeito) -> str needs { Lingua } { dizer(match qual { .Sons => .NomeSons, .Gestos => .NomeGestos }) }
+
+pub fn explica_o_efeito(qual: Efeito) -> str needs { Lingua } { dizer(match qual { .Sons => .ExplicaSons, .Gestos => .ExplicaGestos }) }
+
+// Sobra lugar para mais um embaixo.
+pub fn lugar_do_efeito(i: u64) -> Lugar { Lugar { x: 98, y: 184 + 68 * i.to_i32(), l: 364, a: 60 } }
+
+// O botão que abre esta plaquinha, na dos ajustes.
+pub fn lugar_dos_efeitos() -> Lugar { Lugar { x: 98, y: 350, l: 364, a: 42 } }

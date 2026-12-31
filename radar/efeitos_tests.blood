@@ -1,0 +1,33 @@
+// Desligar os sons e os movimentos.
+namespace radar
+
+test "efeitos: comecam ligados, e a escolha fica gravada" {
+    provide { std.sys.MemFs } {
+        let e = carregar_efeitos(PASTA)
+        assert e.sons && e.gestos
+        trocar_efeito(mut e, .Sons)
+        salvar_efeitos(PASTA, e)?
+        let volta = carregar_efeitos(PASTA)
+        assert !volta.sons && volta.gestos
+        trocar_efeito(mut volta, .Sons)
+        trocar_efeito(mut volta, .Gestos)
+        assert volta.sons && !volta.gestos
+        std.sys.write_text("$PASTA\\effects.json", "{estragado")?
+        assert carregar_efeitos(PASTA).sons
+    }
+}
+
+test "efeitos: sem sons, nenhuma notificacao toca" {
+    let a = Aviso { titulo: "A", texto: "B", tesouro: false }
+    assert xml_do_aviso(a, false).contains("<audio silent=\"true\"/>")
+    assert !xml_do_aviso(a, true).contains("<audio")
+}
+
+test "efeitos: cabem na plaquinha, e o botao deles nos ajustes" {
+    let v: Vec<Lugar> = [lugar_do_pronto()]
+    for i in 0..TODOS_OS_EFEITOS.len() { v.push(lugar_do_efeito(i)) }
+    assert separados(v)
+    let ajustes: Vec<Lugar> = [lugar_da_ronda_na_placa(), lugar_dos_efeitos(), lugar_do_sobre(), pronto_dos_ajustes()]
+    for i in 0..TODAS_AS_LOJAS.len() { ajustes.push(lugar_da_loja(i)) }
+    assert separados(ajustes)
+}

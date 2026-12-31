@@ -111,6 +111,13 @@ pub enum Frase {
     VerNoGitHub,
     Fechar,
     LaEstaOProjeto,
+    SonsEGestos,
+    QuerSossego,
+    DesmarqueOQueIncomoda,
+    NomeSons,
+    ExplicaSons,
+    NomeGestos,
+    ExplicaGestos,
     QuandoEuAviso,
     SoDesconto(i64),
     // O baú dos jogos que você já pegou. O valor já vem escrito, como "R$ 89,99", e os

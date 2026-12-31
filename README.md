@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-6FDB4C?labelColor=3A2A1E" alt="Windows: 10 | 11">
-  <img src="https://img.shields.io/badge/Version-0.22.0-6FDB4C?labelColor=3A2A1E" alt="Version: 0.22.0">
+  <img src="https://img.shields.io/badge/Version-0.23.0-6FDB4C?labelColor=3A2A1E" alt="Version: 0.23.0">
   <img src="https://img.shields.io/badge/License-MIT-6FDB4C?labelColor=3A2A1E" alt="License: MIT">
   <img src="https://img.shields.io/badge/Languages-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Languages: EN | ES | FR | IT | PT">
 </p>
@@ -58,6 +58,7 @@ It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new
 | Choose the time of the daily hunt | Click **Settings**, then **Daily hunt**. Scroll the numbers, drag them or type |
 | Put the window away | Close it with the X. The app stays next to the clock |
 | Open the goblin's menu | Right-click the icon. It has **Open**, **Sniff now**, **Settings**, **About** and **Exit**, and shows when the last hunt was |
+| Turn off the sounds or the goblin's movement | In **Settings**, click **Sounds and movement…** and untick what you don't want |
 | See the version and who made it | Click **About**, in the icon's menu or in **Settings**. It has a button to this page |
 | Quit | Right-click the icon, then **Exit** |
 | Turn automatic start on or off | Use **Start with Windows** in the window |
@@ -110,7 +111,7 @@ In the **Deals** tab, the goblin grabs a magnifying glass and compares the price
 
 **With "Do not disturb" on,** the notification does not pop up. It waits in the notification center, which opens when you click the clock. The window still opens, but without sound.
 
-**Want it silent?** Open the Windows volume mixer while the sound is playing and mute DropGoblin.
+**Want it silent or still?** Open **Settings**, then **Sounds and movement…**. You can turn off all sounds, all of the goblin's movement, or both.
 
 **When it checks:** once a day. In automatic mode this is 17:00 UTC, because Epic changes its games shortly before that. In **Settings** you can pick another time, on your PC clock. If it is before the change, new Epic games only show up on the next day's hunt. If the PC is off at the chosen time, it checks when you turn it on. If a store does not answer, it tries again every 15 minutes and tells you after the third failure in a row.
 

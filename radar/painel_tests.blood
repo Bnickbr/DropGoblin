@@ -180,15 +180,15 @@ test "painel: o estado gravado serve para os dois idiomas" {
 }
 
 test "painel: nome de jogo com sinais nao quebra a notificacao" {
-    let x = xml_do_aviso(Aviso { titulo: "A & B", texto: "<Jogo> \"1\"", tesouro: true })
+    let x = xml_do_aviso(Aviso { titulo: "A & B", texto: "<Jogo> \"1\"", tesouro: true }, true)
     assert x.contains("<text>A &amp; B</text><text>&lt;Jogo&gt; &quot;1&quot;</text>")
     assert x.starts_with("<toast activationType=\"protocol\" launch=\"dropgoblin:open\">")
 }
 
 test "painel: com jogo novo a notificacao fica muda, porque o bau ja faz barulho" {
     let mudo = "<audio silent=\"true\"/></toast>"
-    assert xml_do_aviso(Aviso { titulo: "A", texto: "B", tesouro: true }).ends_with(mudo)
-    assert !xml_do_aviso(Aviso { titulo: "A", texto: "B", tesouro: false }).contains("<audio")
+    assert xml_do_aviso(Aviso { titulo: "A", texto: "B", tesouro: true }, true).ends_with(mudo)
+    assert !xml_do_aviso(Aviso { titulo: "A", texto: "B", tesouro: false }, true).contains("<audio")
     provide { LinguaPortuguesa, RelogioEm(DIA_30, -3) } {
         let .Some(a) = montar_aviso([linha(.SemPrazo, 0)], [])? else { assert false; return }
         assert a.tesouro

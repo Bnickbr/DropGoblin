@@ -430,13 +430,50 @@ try {
         Set-ItemProperty HKCU:\Software\DropGoblin Language $linguas[0]
     }
 
+    # Só o rosto: o resto da janela pode mudar por outros motivos, como o mouse passando.
+    $cara = {
+        [J]::Foto("$temporaria\cara.png")
+        $inteira = [Drawing.Bitmap]::FromFile("$temporaria\cara.png")
+        $e = $inteira.Width / 576
+        $rosto = $inteira.Clone([Drawing.Rectangle]::new(110 * $e, 60 * $e, 140 * $e, 120 * $e), $inteira.PixelFormat)
+        $rosto.Save("$temporaria\rosto.png"); $rosto.Dispose(); $inteira.Dispose()
+        (Get-FileHash "$temporaria\rosto.png").Hash
+    }
+    # Desligar os sons e os gestos, nos ajustes.
+    $gravado = { try { [IO.File]::ReadAllText("$dados\effects.json") | ConvertFrom-Json } catch { $null } }
+    $abrirEfeitos = { [J]::Apertar(110); [void](Esperar { [J]::Linhas(652, 1) -eq 1 } 2); [J]::Apertar(652); Esperar { [J]::Linhas(653, 2) -eq 2 } 2 }
+    # Com um jogo na lista: sem nenhum, ele dorme, e a cara nunca mudaria.
+    Gravar @((& $um 'Primeiro' 80)) $agora
+    $p = Abrir '--minute 200'
+    [void](Esperar { [J]::Existe } 5); [J]::Mostrar(); [void](Esperar { [J]::Visivel } 3)
+    $abriu = & $abrirEfeitos
+    [J]::Apertar(653); [J]::Apertar(654)
+    $gravou = Esperar { $e = & $gravado; $e -and -not $e.sons -and -not $e.gestos } 3
+    [J]::TeclaEm(653, 0x1B); [void](Esperar { [J]::Linhas(653, 2) -eq 0 } 2); Start-Sleep -Milliseconds 300
+    $caras = @{}
+    [void](Esperar { $caras[(& $cara)] = 1; $caras.Count -ge 2 } 3)
+    Conferir 'desliga sons e gestos' ($abriu -and $gravou -and $caras.Count -eq 1) "- $abriu $gravou $($caras.Count) cara"
+    Fechar $p; $p = $null
+    Remove-Item "$dados\effects.json" -ErrorAction SilentlyContinue
+    if ($Fotos) {
+        foreach ($lingua in $linguas) {
+            Set-ItemProperty HKCU:\Software\DropGoblin Language $lingua
+            $p = Abrir ''
+            [void](Esperar { [J]::Visivel } 10)
+            [void](& $abrirEfeitos); Start-Sleep -Milliseconds 300; [J]::Foto("$album\$lingua-efeitos.png")
+            Fechar $p; $p = $null
+        }
+        Set-ItemProperty HKCU:\Software\DropGoblin Language $linguas[0]
+    }
+
     # Parado, o goblin se mexe sozinho. Com minutos de 200 ms, em um instante passam vários gestos.
     $p = Abrir '--minute 200'
     [void](Esperar { [J]::Existe } 5); [J]::Mostrar(); [void](Esperar { [J]::Visivel } 3)
     $caras = @{}
-    [void](Esperar { [J]::Foto("$temporaria\cara.png"); $caras[(Get-FileHash "$temporaria\cara.png").Hash] = 1; $caras.Count -ge 4 } 8)
+    [void](Esperar { $caras[(& $cara)] = 1; $caras.Count -ge 4 } 8)
     Conferir 'o goblin se mexe sozinho' ($caras.Count -ge 4) "- $($caras.Count) caras"
     Fechar $p; $p = $null
+    Gravar @() $agora
 
     # A aba das promoções, com a Steam de verdade: procura, escolhe na plaquinha e muda o desconto.
     $lista = "$dados\watched.json"; $precos = "$dados\prices.json"

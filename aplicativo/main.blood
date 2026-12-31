@@ -104,6 +104,8 @@ const JA_PEGUEI: i32 = 640
 const SOBRE: i32 = 650
 const VER_NO_GITHUB: i32 = 651
 const TEXTO_DO_SOBRE: i32 = 120
+const EFEITOS: i32 = 652
+const EFEITO: i32 = 653
 // Três por jogo vigiado: Steam, Epic e GOG.
 const PRECO: i32 = 660
 
@@ -139,7 +141,7 @@ enum Tarefa { Nada, Busca, Precos }
 
 // O baú mostra o que havia nele ao abrir, para que o que você desmarcar continue à vista.
 // As lojas guardam como estavam ao abrir, para saber se alguma foi marcada.
-enum Opcoes { Lojas(radar.Lojas), Desconto(radar.Etiqueta), Achados(Vec<radar.PrecoDoJogo>), Bau(Vec<radar.Pego>), Sobre }
+enum Opcoes { Lojas(radar.Lojas), Desconto(radar.Etiqueta), Achados(Vec<radar.PrecoDoJogo>), Bau(Vec<radar.Pego>), Sobre, Efeitos }
 
 // "y" é de onde o arrasto conta o próximo número.
 @derive(Copy)
@@ -149,6 +151,7 @@ struct Tela {
     pasta: str,
     aba: radar.Aba,
     lojas: radar.Lojas,
+    efeitos: radar.Efeitos,
     // A da ronda diária, em minutos depois da meia-noite, ou nada, que é a automática.
     hora: Option<i64>,
     // A plaquinha de escolher a hora, quando aberta, e o rolo que o mouse segura.
@@ -214,15 +217,16 @@ pub fn main() -> u8 {
 fn checar() -> u8 needs { Ponte, http.Client, radar.Lingua, std.sys.Clock, std.sys.Env, std.sys.Fs } {
     let aviso = try { radar.checar_painel()? } catch { radar.FalhaMemoria { .. } | std.sys.IoError { .. } => return 1 }
     // Primeiro os jogos grátis: nada que aconteça com os preços pode calar este aviso.
-    let erro = notificar(aviso)
+    let sons = try { radar.carregar_efeitos(radar.pasta_dos_dados()?).sons } catch { radar.FalhaMemoria { .. } => true }
+    let erro = notificar(aviso, sons)
     let barato = try { radar.olhar_precos(radar.pasta_dos_dados()?)? } catch { radar.FalhaMemoria { .. } | std.sys.IoError { .. } => .None }
-    if notificar(barato) != 0 { erro = 1 }
+    if notificar(barato, sons) != 0 { erro = 1 }
     let versao = try { radar.procurar_versao(radar.pasta_dos_dados()?)? } catch { radar.FalhaMemoria { .. } | std.sys.IoError { .. } => .None }
-    if notificar(versao) != 0 { 1 } else { erro }
+    if notificar(versao, sons) != 0 { 1 } else { erro }
 }
 
-fn notificar(x: Option<radar.Aviso>) -> u8 needs { Ponte } {
-    if x is .Some(a) && Ponte.notificar(radar.utf16z(radar.xml_do_aviso(a))) != 0 { 1 } else { 0 }
+fn notificar(x: Option<radar.Aviso>, sons: bool) -> u8 needs { Ponte } {
+    if x is .Some(a) && Ponte.notificar(radar.utf16z(radar.xml_do_aviso(a, sons))) != 0 { 1 } else { 0 }
 }
 
 fn trabalhar_nas_promocoes(busca: bool) -> u8 needs { http.Client, radar.Lingua, std.sys.Clock, std.sys.Env, std.sys.Fs } {
@@ -244,10 +248,12 @@ fn ficar_aberto(escondido: bool, aba: radar.Aba, escala: i32, minuto: i32) -> u8
     montar()
     let lojas = radar.carregar_lojas(pasta)
     let hora = radar.carregar_hora(pasta)
+    let efeitos = radar.carregar_efeitos(pasta)
     let t = Tela {
         pasta,
         aba,
         lojas,
+        efeitos,
         hora,
         relogio: .None,
         girando: .None,
@@ -296,7 +302,7 @@ fn ficar_aberto(escondido: bool, aba: radar.Aba, escala: i32, minuto: i32) -> u8
             guardar_tudo(mut t.desenho)
             t.por_escolher = false
             largar_placa(mut t)
-            let _ = notificar(try { radar.primeira_despedida(t.pasta)? } catch { std.sys.IoError { .. } => .None })
+            let _ = notificar(try { radar.primeira_despedida(t.pasta)? } catch { std.sys.IoError { .. } => .None }, t.efeitos.sons)
         }
         if evento == EV_QUADRO {
             // Parado, o descanso acabou: é hora de um gesto.
@@ -448,7 +454,7 @@ fn tecla(mut t: Tela, botao: i32, codigo: u32) needs { Ponte, Gdi, Dentro, radar
         Ponte.focar(JOGO_ACHADO + p.foco.to_i32())
         return
     }
-    if t.opcoes is .Some(o) { Ponte.focar(match o { .Lojas(_) => LOJA, .Desconto(_) => ALVO, .Achados(_) | .Bau(_) => JOGO_ACHADO, .Sobre => VER_NO_GITHUB }); return }
+    if t.opcoes is .Some(o) { Ponte.focar(match o { .Lojas(_) => LOJA, .Desconto(_) => ALVO, .Achados(_) | .Bau(_) => JOGO_ACHADO, .Sobre => VER_NO_GITHUB, .Efeitos => EFEITO }); return }
     let l: radar.Lista = if id >= ACHADO && id < SETAS { .Historico } else { .Mapa }
     let base = if id >= ETIQUETA { ETIQUETA } else if l is .Mapa { PEGAR } else { ACHADO }
     if total(t, l) == 0 { return }
@@ -513,7 +519,7 @@ fn aparecer(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock
     if Ponte.visivel() == 0 { t.aba = if jogo { .Gratis } else { .Promocoes }; t.vigias = 0 }
     desenhar_janela(mut t)
     Ponte.aparecer()
-    if jogo && radar.faz_barulho(quem) { Ponte.som(SOM_DO_BAU) }
+    if jogo && t.efeitos.sons && radar.faz_barulho(quem) { Ponte.som(SOM_DO_BAU) }
     t.sorrindo = false
     t.negocio = false
 }
@@ -536,7 +542,7 @@ fn ultimo_aviso(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.C
         t.mapa = 0
         desenhar_janela(mut t)
         Ponte.aparecer()
-        let _ = Ponte.notificar(radar.utf16z(radar.xml_do_aviso(radar.ultimo_aviso(quais)?)))
+        let _ = Ponte.notificar(radar.utf16z(radar.xml_do_aviso(radar.ultimo_aviso(quais)?, t.efeitos.sons)))
     } catch { std.sys.IoError { .. } => return }
 }
 
@@ -559,7 +565,7 @@ fn descansar(minuto: i32) needs { Ponte, std.sys.Clock } { Ponte.proximo_quadro(
 fn sorte() -> u64 needs { std.sys.Clock } { (std.sys.Clock.wall().ns / 100).to_u64() }
 
 fn animar(mut t: Tela, move quadros: Vec<radar.Quadro>) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
-    t.quadros = if Ponte.pode_animar() != 0 { move quadros } else { [] }
+    t.quadros = if t.efeitos.gestos && Ponte.pode_animar() != 0 { move quadros } else { [] }
     proximo_quadro(mut t)
 }
 
@@ -617,7 +623,9 @@ fn montar() needs { Ponte, radar.Lingua } {
     por(BOTAO, COLAR)
     por(BOTAO, EXTRA)
     for i in 0..radar.CABEM_NA_BUSCA.to_i32() { por(BOTAO, JOGO_ACHADO + i) }
+    por(BOTAO, EFEITOS)
     por(BOTAO, SOBRE)
+    for i in 0..radar.TODOS_OS_EFEITOS.len().to_i32() { por(CAIXA, EFEITO + i) }
     por(TEXTO, TEXTO_DO_SOBRE)
     por(BOTAO, CANCELAR)
     por(BOTAO, VER_NO_GITHUB)
@@ -675,8 +683,9 @@ fn montar_cena(t: Tela) -> Cena needs { Ponte, radar.Lingua, std.sys.Clock, std.
         opcoes: if t.opcoes is .Some(o) { placa_de_opcoes(t, o)? } else { .None },
         busca: if t.opcoes is .Some(o) { placa_da_lista(t, o) } else { .None },
         sobre: t.opcoes is .Some(.Sobre),
+        efeitos: if t.opcoes is .Some(.Efeitos) { .Some(t.efeitos) } else { .None },
         bau: if promocoes || t.bau.is_empty() { "" } else { radar.dizer(.Bau(radar.total_do_bau(t.bau))) },
-        fala: if t.opcoes is .Some(o) { match o { .Lojas(_) => radar.pergunta_das_lojas(), .Desconto(e) => radar.pergunta_do_desconto(radar.encurtar(e.nome, LETRAS_NO_RECADO), t.preco_errado), .Achados(v) => radar.qual_dos_achados(v.len()), .Bau(_) => radar.pergunta_do_bau(t.bau), .Sobre => radar.fala_do_sobre() } } else if t.relogio is .Some(r) { radar.Fala { titulo: radar.dizer(.AQueHoras), texto: radar.dizer(if r.erro { .HoraNaoExiste } else { .GireOuDigite }) } } else if t.recado is .Some(r) { r.clone() } else if promocoes { fala_da_vigia(t) } else if !radar.alguma_loja(t.lojas) { radar.sem_lojas() } else { radar.fala(t.agora, t.estado, t.verificando, t.hora)? },
+        fala: if t.opcoes is .Some(o) { match o { .Lojas(_) => radar.pergunta_das_lojas(), .Desconto(e) => radar.pergunta_do_desconto(radar.encurtar(e.nome, LETRAS_NO_RECADO), t.preco_errado), .Achados(v) => radar.qual_dos_achados(v.len()), .Bau(_) => radar.pergunta_do_bau(t.bau), .Sobre => radar.fala_do_sobre(), .Efeitos => radar.pergunta_dos_efeitos() } } else if t.relogio is .Some(r) { radar.Fala { titulo: radar.dizer(.AQueHoras), texto: radar.dizer(if r.erro { .HoraNaoExiste } else { .GireOuDigite }) } } else if t.recado is .Some(r) { r.clone() } else if promocoes { fala_da_vigia(t) } else if !radar.alguma_loja(t.lojas) { radar.sem_lojas() } else { radar.fala(t.agora, t.estado, t.verificando, t.hora)? },
         rosto: radar.rosto_da_janela(t.quadro, animo),
         vazio: if promocoes { radar.Fala { titulo: radar.dizer(.NenhumVigiado), texto: radar.dizer(.EscolhaUmJogo) } } else if radar.vazio_do_bau(radar.so_validas(t.estado.agora, std.sys.Clock.wall()), t.agora, animo) is .Some(f) { f } else { radar.mapa_vazio(animo) },
         terminou: animo is .Dorme,
@@ -762,7 +771,7 @@ fn placa_de_opcoes(t: Tela, o: Opcoes) -> Option<PlacaDeOpcoes> needs { Ponte, r
             extra: radar.dizer(.RondaDiaria(radar.hora_da_ronda(t.hora)?)),
             fechar: radar.dizer(.Pronto),
         }),
-        .Achados(_) | .Bau(_) | .Sobre => .None,
+        .Achados(_) | .Bau(_) | .Sobre | .Efeitos => .None,
         .Desconto(e) => .Some(PlacaDeOpcoes {
             lojas: false,
             opcoes: [Opcao { nome: radar.dizer(.SoDesconto(a)), lida: radar.nome_do_alvo(a, if e.ate > 0 { 0 } else { e.alvo }), marcada: e.ate == 0 && a == e.alvo } for a in radar.ALVOS],
@@ -803,7 +812,17 @@ fn arrumar_placa(c: Cena) needs { Ponte, radar.Lingua } {
         if o.lojas { esconder(id); continue }
         colocar(id, radar.lugar_do_alvo(i), o.opcoes[i].lida)
     }
-    if c.opcoes is .Some(o) && o.lojas { colocar(SOBRE, radar.lugar_do_sobre(), radar.dizer(.Sobre)) } else { esconder(SOBRE) }
+    if c.opcoes is .Some(o) && o.lojas {
+        colocar(EFEITOS, radar.lugar_dos_efeitos(), radar.dizer(.SonsEGestos))
+        colocar(SOBRE, radar.lugar_do_sobre(), radar.dizer(.Sobre))
+    } else { esconder(EFEITOS); esconder(SOBRE) }
+    for i in 0..radar.TODOS_OS_EFEITOS.len() {
+        let id = EFEITO + i.to_i32()
+        let .Some(e) = c.efeitos else { esconder(id); continue }
+        let qual = radar.TODOS_OS_EFEITOS[i]
+        colocar(id, radar.lugar_do_efeito(i), "${radar.nome_do_efeito(qual)}. ${radar.explica_o_efeito(qual)}.")
+        Ponte.marcar(id, if radar.ligado_nos_efeitos(e, qual) { 1 } else { 0 })
+    }
     if c.sobre {
         let l = radar.linha_do_sobre(0)
         colocar(TEXTO_DO_SOBRE, em(l.x, l.y, l.l, radar.lugar_do_github().y - l.y - 6), radar.texto_do_sobre())
@@ -821,6 +840,7 @@ fn arrumar_placa(c: Cena) needs { Ponte, radar.Lingua } {
         colocar(EXTRA, lugar_do_extra(o), o.extra)
         colocar(CANCELAR, lugar_do_fechar(o), o.fechar)
     }
+    if !c.efeitos.is_none() { colocar(CANCELAR, radar.lugar_do_pronto(), radar.dizer(.Pronto)) }
     if c.sobre { colocar(CANCELAR, radar.lugar_do_fechar_sobre(), radar.dizer(.Fechar)) }
     if c.busca is .Some(b) {
         for i in 0..achados { colocar(JOGO_ACHADO + i.to_i32(), radar.lugar_do_jogo_achado(i, b.rolagem.total > radar.CABEM_NA_BUSCA), b.jogos[i].lida) }
@@ -1210,6 +1230,7 @@ fn comando_das_opcoes(mut t: Tela, o: Opcoes, id: i32) needs { Ponte, Gdi, Dentr
         .Lojas(_) => {
             if id == CANCELAR { fechar_placa(mut t, AJUSTES) }
             if id == EXTRA { escolher_hora(mut t) }
+            if id == EFEITOS { abrir_placa(mut t, .Efeitos, EFEITO) }
             if id == SOBRE { abrir_placa(mut t, .Sobre, VER_NO_GITHUB) }
             if id >= LOJA && id < LOJA + radar.TODAS_AS_LOJAS.len().to_i32() { marcar_loja(mut t, radar.TODAS_AS_LOJAS[(id - LOJA).to_u64()]) }
         },
@@ -1238,6 +1259,10 @@ fn comando_das_opcoes(mut t: Tela, o: Opcoes, id: i32) needs { Ponte, Gdi, Dentr
             let n = t.achados + (id - JOGO_ACHADO).to_u64()
             if id >= JOGO_ACHADO && n < v.len() { fechar_placa(mut t, CAMPO); comecar_a_vigiar(mut t, v[n].clone()) }
         },
+        .Efeitos => {
+            if id == CANCELAR { fechar_placa(mut t, AJUSTES) }
+            if id >= EFEITO && id < EFEITO + radar.TODOS_OS_EFEITOS.len().to_i32() { mudar_efeito(mut t, radar.TODOS_OS_EFEITOS[(id - EFEITO).to_u64()]) }
+        },
         .Sobre => {
             if id == CANCELAR || id == VER_NO_GITHUB { fechar_placa(mut t, AJUSTES) }
             if id == VER_NO_GITHUB { ver_no_github(mut t) }
@@ -1249,6 +1274,16 @@ fn comando_das_opcoes(mut t: Tela, o: Opcoes, id: i32) needs { Ponte, Gdi, Dentr
             if id >= JOGO_ACHADO && n < b.len() { mexer_no_bau(mut t, b[n].clone()) }
         },
     }
+}
+
+fn mudar_efeito(mut t: Tela, qual: radar.Efeito) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    let novos = t.efeitos
+    radar.trocar_efeito(mut novos, qual)
+    try { radar.salvar_efeitos(t.pasta, novos)? } catch { std.sys.IoError { .. } => { fechar_placa(mut t, AJUSTES); nao_salvei(mut t); return } }
+    t.efeitos = novos
+    // Desligado no meio de um gesto, ele para na hora. Ligado, mostra um.
+    if !novos.gestos { t.quadros = []; proximo_quadro(mut t) } else if qual is .Gestos { mexer_se(mut t) }
+    pintar(mut t)
 }
 
 fn marcar_loja(mut t: Tela, loja: radar.Loja) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {

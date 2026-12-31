@@ -16,10 +16,10 @@ pub fn nome_do_alvo(alvo: i64, atual: i64) -> str needs { Lingua } {
 
 // Duas colunas de três lojas.
 pub fn lugar_da_loja(i: u64) -> Lugar {
-    Lugar { x: if i < 3 { 98 } else { 288 }, y: 180 + 42 * (i % 3).to_i32(), l: 180, a: 36 }
+    Lugar { x: if i < 3 { 98 } else { 288 }, y: 174 + 38 * (i % 3).to_i32(), l: 180, a: 36 }
 }
 
-pub fn lugar_da_ronda_na_placa() -> Lugar { Lugar { x: 98, y: 334, l: 364, a: 42 } }
+pub fn lugar_da_ronda_na_placa() -> Lugar { Lugar { x: 98, y: 304, l: 364, a: 42 } }
 
 pub fn lugar_do_pronto() -> Lugar { Lugar { x: 210, y: 396, l: 140, a: 42 } }
 

@@ -762,3 +762,19 @@ Feito em 31/12/2026, na versão 0.22.0.
 - **Menu:** quando dois itens começam com a mesma letra, como Sobre e Sair, a letra passa de um para o outro, e o Enter escolhe.
 - **Não testado:** o clique em "Ver no GitHub", para não abrir o navegador durante os testes. Enquanto o repositório for privado, só o dono vê a página.
 - **Ideia em aberto:** um balão do goblin perto do relógio, com piadas e perguntas sobre os jogos do baú. Perguntada em 31/12/2026, sem pedido para construir.
+
+## Desligar sons e gestos: resultado
+
+Feito em 31/12/2026, na versão 0.23.0.
+
+- **Onde:** Ajustes, botão "Sons e gestos…". A escolha fica em `effects.json`.
+- **Sons:** desligados, o baú não toca e as notificações chegam mudas.
+- **O goblin se mexe:** desligado, ele fica parado na janela e perto do relógio. O sorriso de jogo novo continua, parado, porque é um aviso.
+- **Teste corrigido:** o de "o goblin se mexe sozinho" passava sem provar nada, porque sem jogos ele dorme e a janela mudava por outro motivo. Agora há um jogo na lista e só o rosto é comparado.
+
+## Balão perto do relógio: decidido, por construir
+
+- Só fala e some, sem botões nem perguntas para responder.
+- Assuntos: jogos do baú, total economizado e piadas muito leves sobre jogos e personagens. Nada sexual, religioso ou pesado.
+- Terá a própria caixa em "Sons e gestos…", onde já há lugar para ela.
+- O desenho foi mostrado em 31/12/2026 e espera a aprovação dele.

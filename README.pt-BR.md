@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-6FDB4C?labelColor=3A2A1E" alt="Windows: 10 | 11">
-  <img src="https://img.shields.io/badge/Versão-0.22.0-6FDB4C?labelColor=3A2A1E" alt="Versão: 0.22.0">
+  <img src="https://img.shields.io/badge/Versão-0.23.0-6FDB4C?labelColor=3A2A1E" alt="Versão: 0.23.0">
   <img src="https://img.shields.io/badge/Licença-MIT-6FDB4C?labelColor=3A2A1E" alt="Licença: MIT">
   <img src="https://img.shields.io/badge/Idiomas-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Idiomas: EN | ES | FR | IT | PT">
 </p>
@@ -58,6 +58,7 @@ Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma l
 | Escolher a hora da ronda diária | Clique em **Ajustes** e depois em **Ronda diária**. Gire os números, arraste ou digite |
 | Guardar a janela | Feche no X. O programa continua perto do relógio |
 | Abrir o menu do goblin | Clique com o botão direito no ícone. Ele tem **Abrir**, **Farejar agora**, **Ajustes**, **Sobre** e **Sair**, e mostra quando foi a última ronda |
+| Desligar os sons ou os movimentos do goblin | Em **Ajustes**, clique em **Sons e gestos…** e desmarque o que não quiser |
 | Ver a versão e quem fez | Clique em **Sobre**, no menu do ícone ou em **Ajustes**. Há um botão para esta página |
 | Encerrar de vez | Clique com o botão direito no ícone e depois em **Sair** |
 | Ligar ou desligar o início automático | Marque ou desmarque **Iniciar com o Windows** na janela |
@@ -110,7 +111,7 @@ Na aba **Promoções**, o goblin pega uma lupa e compara o preço dos jogos que 
 
 **Com "Não perturbe" ligado,** a notificação não salta na tela. Ela fica na central de notificações, que abre com um clique no relógio. A janela abre do mesmo jeito, mas sem som.
 
-**Quer tirar o som?** Abra o misturador de volume do Windows enquanto o som toca e silencie o DropGoblin.
+**Quer silêncio ou o goblin parado?** Abra **Ajustes** e clique em **Sons e gestos…**. Dá para desligar todos os sons, todos os movimentos do goblin, ou os dois.
 
 **Quando ele verifica:** uma vez por dia. No modo automático, às 14:00 de Brasília (17:00 UTC), porque a Epic troca os jogos pouco antes. Em **Ajustes** você escolhe outra hora, pelo relógio do PC. Se ela for antes da troca, os jogos novos da Epic só aparecem na ronda do dia seguinte. Se o PC estiver desligado na hora marcada, o programa verifica quando você ligar. Se uma loja não responde, tenta de novo a cada 15 minutos e avisa na terceira falha seguida.
 

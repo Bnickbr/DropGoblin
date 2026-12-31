@@ -99,7 +99,7 @@ test "ultimo: a despedida aparece so na primeira vez que a janela fecha" {
     provide { LinguaPortuguesa, std.sys.MemFs } {
         let .Some(a) = primeira_despedida("C:\\d")? else { assert false; return }
         assert a.titulo == "Continuo de olho!"
-        assert xml_do_aviso(a).contains("silent")
+        assert xml_do_aviso(a, true).contains("silent")
         assert primeira_despedida("C:\\d")?.is_none()
     }
 }

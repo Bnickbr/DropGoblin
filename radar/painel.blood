@@ -295,9 +295,9 @@ priv fn gravar_lista(pasta: str, c: Consulta) needs { Lingua, std.sys.Clock, std
 }
 
 // Clicar na notificação abre o endereço dropgoblin:, que mostra a janela na aba certa. Com jogo novo,
-// quem faz barulho é o baú, e a notificação fica muda.
-pub fn xml_do_aviso(a: Aviso) -> str {
-    let audio = if a.tesouro { "<audio silent=\"true\"/>" } else { "" }
+// quem faz barulho é o baú, e a notificação fica muda. Também fica para quem desligou os sons.
+pub fn xml_do_aviso(a: Aviso, sons: bool) -> str {
+    let audio = if a.tesouro || !sons { "<audio silent=\"true\"/>" } else { "" }
     let onde = if a.promocao { "deals" } else { "open" }
     "<toast activationType=\"protocol\" launch=\"dropgoblin:$onde\"><visual><binding template=\"ToastGeneric\"><text>${para_xml(a.titulo)}</text><text>${para_xml(a.texto)}</text></binding></visual>$audio</toast>"
 }

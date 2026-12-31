@@ -45,6 +45,7 @@ struct Cena {
     opcoes: Option<PlacaDeOpcoes>,
     busca: Option<PlacaDaBusca>,
     sobre: bool,
+    efeitos: Option<radar.Efeitos>,
     aba: radar.Aba,
     fala: radar.Fala,
     rosto: i32,
@@ -143,6 +144,7 @@ fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro
         if c.opcoes is .Some(o) { opcoes_comuns(p, o) }
         if c.busca is .Some(b) { achados_comuns(p, b) }
         if c.sobre { sobre_comum(p) }
+        if c.efeitos is .Some(e) { efeitos_comuns(p, e) }
         por_figura(mut d, p, GOBLIN + radar.CALMO, LUGAR_DO_GOBLIN)
         balao(p, c.fala)
     }
@@ -155,6 +157,7 @@ fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro
         if c.opcoes is .Some(o) { opcoes_acesas(q, o) }
         if c.busca is .Some(b) { achados_acesos(q, b) }
         if c.sobre { sobre_aceso(q) }
+        if c.efeitos is .Some(e) { efeitos_acesos(q, e) }
         let _ = Gdi.fechar_tela(q.g)
         return
     }
@@ -192,7 +195,7 @@ fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro
     let _ = Gdi.fechar_tela(q.g)
 }
 
-fn com_placa(c: Cena) -> bool { !c.relogio.is_none() || !c.opcoes.is_none() || !c.busca.is_none() || c.sobre }
+fn com_placa(c: Cena) -> bool { !c.relogio.is_none() || !c.opcoes.is_none() || !c.busca.is_none() || c.sobre || !c.efeitos.is_none() }
 
 fn moldura(p: Papel) needs { Gdi } {
     let l = radar.PLACA
@@ -255,8 +258,11 @@ fn opcoes_comuns(p: Papel, o: PlacaDeOpcoes) needs { Gdi, radar.Lingua } {
         let l = radar.lugar_da_loja(i)
         loja(p, o.opcoes[i], l, false)
     }
-    if o.lojas { botao_pegar(p, radar.dizer(.Sobre), radar.lugar_do_sobre(), .Discreto) }
-    if o.lojas { tracejado(p, [104, 320, 456, 320], COBRE, 14) } else {
+    if o.lojas {
+        botao_pegar(p, radar.dizer(.SonsEGestos), radar.lugar_dos_efeitos(), .Discreto)
+        botao_pegar(p, radar.dizer(.Sobre), radar.lugar_do_sobre(), .Discreto)
+    }
+    if o.lojas { tracejado(p, [104, 295, 456, 295], COBRE, 14) } else {
         let _ = texto(p, o.recorde, radar.lugar_do_recorde(), .Comum, 135, TINTA, CENTRO, false)
         let _ = texto(p, o.rotulo, radar.rotulo_do_pedido(), .Forte, 140, TINTA, A_DIREITA, false)
         placa(p, radar.lugar_do_pedido(), 7, 0xFF1D130D, 0xFF1D130D, if o.no_campo { 0xFFFFD25A } else { COBRE }, if o.no_campo { 22 } else { 14 })
@@ -274,7 +280,10 @@ fn opcoes_acesas(p: Papel, o: PlacaDeOpcoes) needs { Gdi, radar.Lingua } {
         placa(p, em(l.x + 1, l.y + 2, l.l - 2, l.a - 4), 7, 0xFFFFF8E6, 0xFFF7E9C6, COBRE, 12)
         loja(p, o.opcoes[i], l, true)
     }
-    if o.lojas { botao_pegar(p, radar.dizer(.Sobre), radar.lugar_do_sobre(), .Aceso) } else {
+    if o.lojas {
+        botao_pegar(p, radar.dizer(.SonsEGestos), radar.lugar_dos_efeitos(), .Aceso)
+        botao_pegar(p, radar.dizer(.Sobre), radar.lugar_do_sobre(), .Aceso)
+    } else {
         botao_pegar(p, o.avisar, radar.lugar_do_avisar(), .Aceso)
         botao_pegar(p, o.colar, radar.lugar_do_colar(), .Aceso)
     }
@@ -285,6 +294,28 @@ fn opcoes_acesas(p: Papel, o: PlacaDeOpcoes) needs { Gdi, radar.Lingua } {
 priv fn loja(p: Papel, o: Opcao, l: radar.Lugar, acesa: bool) needs { Gdi } {
     marca(p, l.x + 4, l.y + 10, o.marcada, acesa)
     let _ = texto(p, o.nome, em(l.x + 30, l.y, l.l - 30, l.a), .Forte, 150, TINTA, ESQUERDA, false)
+}
+
+fn efeitos_comuns(p: Papel, e: radar.Efeitos) needs { Gdi, radar.Lingua } {
+    for i in 0..radar.TODOS_OS_EFEITOS.len() { efeito(p, e, i, false) }
+    botao_pegar(p, radar.dizer(.Pronto), radar.lugar_do_pronto(), .Ouro)
+}
+
+fn efeitos_acesos(p: Papel, e: radar.Efeitos) needs { Gdi, radar.Lingua } {
+    for i in 0..radar.TODOS_OS_EFEITOS.len() {
+        let l = radar.lugar_do_efeito(i)
+        placa(p, em(l.x + 1, l.y + 2, l.l - 2, l.a - 4), 7, 0xFFFFF8E6, 0xFFF7E9C6, COBRE, 12)
+        efeito(p, e, i, true)
+    }
+    botao_pegar(p, radar.dizer(.Pronto), radar.lugar_do_pronto(), .Aceso)
+}
+
+priv fn efeito(p: Papel, e: radar.Efeitos, i: u64, aceso: bool) needs { Gdi, radar.Lingua } {
+    let qual = radar.TODOS_OS_EFEITOS[i]
+    let l = radar.lugar_do_efeito(i)
+    marca(p, l.x + 8, l.y + 11, radar.ligado_nos_efeitos(e, qual), aceso)
+    let _ = texto(p, radar.nome_do_efeito(qual), em(l.x + 34, l.y + 5, l.l - 40, 28), .Forte, 150, TINTA, ESQUERDA, false)
+    let _ = texto(p, radar.explica_o_efeito(qual), em(l.x + 34, l.y + 31, l.l - 40, 22), .Comum, 130, TINTA_CLARA, ESQUERDA, false)
 }
 
 fn sobre_comum(p: Papel) needs { Gdi, radar.Lingua } {
