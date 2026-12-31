@@ -1,6 +1,6 @@
 # Plano: radar e resgate de jogos grátis em Blood
 
-Situação: **etapas 0 a 5 concluídas em 30/12/2026**. A 6, a checagem diária, está pronta e em uso, e falta conferir um caso com o PC desligado. A 7, a Luna, está pronta, e falta você conferir o "Sim". A próxima é a 8, a Epic automática.
+Situação: **etapas 0 a 5 concluídas em 30/12/2026**. A 6 e a 7 foram refeitas dentro do [aplicativo](#aplicativo-resultado), que tem janela, ícone e instalador. Falta o uso no dia a dia. A 8, a Epic automática, espera esse uso.
 Pesquisa de 30/12/2026. Sobre a linguagem, veja [BLOOD.md](BLOOD.md).
 
 ## O que você já decidiu
@@ -20,7 +20,7 @@ Pesquisa de 30/12/2026. Sobre a linguagem, veja [BLOOD.md](BLOOD.md).
 | Parte | Avaliação |
 |---|---|
 | Radar, memória e checagem diária | **Viável** |
-| Aviso na tela do Windows | **Viável com contorno**: Blood ainda não tem notificação nativa |
+| Aviso na tela do Windows | **Feito com contorno**: Blood não tem notificação nem ícone de bandeja, e uma ponte em C cobre a falta |
 | Abrir a página certa para você clicar | **Viável** em todas as lojas |
 | Clique automático na Epic | **Arriscado**: regra contra bots e CAPTCHA frequente |
 | Clique automático na GOG e na Luna | **Incerto**: não consegui ler os termos |
@@ -39,14 +39,14 @@ Não encontrei número confiável de contas punidas por resgate automático. O r
 ## Arquitetura recomendada
 
 ```text
-Agendador do Windows (todo dia)
+Ícone perto do relógio (todo dia)
         |
         v
-  diario.exe (Blood)
+  resgate-jogos.exe (Blood)
    1. Notícias:     GamerPower e, para a Luna, Adrenaline
    2. Confirmação:  Epic, Steam, GOG
    3. Memória:      vistos.json
-   4. Aviso:        janela "Abrir agora?"
+   4. Aviso:        notificação e janela
         |
         +-- modo assistido:   abre a loja no seu Chrome normal, você clica
         +-- modo automático:  Chrome com perfil separado, só onde você ligar
@@ -216,6 +216,8 @@ O que descobrimos sobre a GOG:
 
 ## Etapa 6: resultado
 
+> Substituída pelo [aplicativo](#aplicativo-resultado). O `diario.exe` e a tarefa agendada saíram do projeto. O texto fica como registro.
+
 Pronta em 30/12/2026. São 59 testes sem acesso às lojas, todos passando.
 
 | O que foi testado no Windows | Resultado |
@@ -236,6 +238,8 @@ Decisões:
 
 ## Etapa 7: resultado
 
+> A regra continua a mesma, mas agora a Luna aparece na lista e na notificação, e não em janelas de pergunta.
+
 Pronta em 30/12/2026. São 72 testes sem acesso às lojas, todos passando.
 
 | O que foi testado | Resultado |
@@ -252,6 +256,29 @@ Decisões:
 - **No máximo uma pergunta sobre a Luna por dia.** A lista nova vale pelo lembrete.
 - **A primeira checagem só marca o começo**, a menos que caia em uma sexta.
 - **O programa não lê nenhum site da Amazon.**
+
+## Aplicativo: resultado
+
+Pronto em 30/12/2026. São 74 testes sem acesso às lojas, todos passando.
+
+| O que foi testado neste PC | Resultado |
+|---|---|
+| Consulta real ao abrir | 4 ofertas em cerca de 2 segundos, sem travar a janela |
+| Notificação | Chegou à central do Windows, mesmo com "Não perturbe" ligado |
+| Endereço que a notificação abre | Mostrou a janela |
+| Abrir página, fechar no X, ícone, menu, segunda abertura, sair | Passaram |
+| Iniciar com o Windows | Liga e desliga a entrada certa. **Falta conferir reiniciando o PC** |
+| Instalar, atualizar com o programa aberto e desinstalar | Passaram, no modo silencioso |
+| Memória e processador em espera | 13 a 18 MB e 0 ms em 15 segundos |
+
+Decisões:
+
+- **Janela comum do Windows**, escolhida por você. A do kit do Blood usava 83 MB quase vazia.
+- **Um programa só, com dois papéis.** Para consultar, ele abre uma cópia de si mesmo, que grava o resultado e termina. A janela não trava, e a memória da consulta é devolvida.
+- **Notificação moderna.** O aviso antigo da bandeja não chegava nem à central neste PC, inclusive quando feito por um programa .NET.
+- **Uma ponte em C.** O Blood 0.0.28 não deixa a função que responde ao Windows chamar o próprio Windows. O kit oficial de janelas dele também usa C para isso.
+- **Ícone e manifesto entram depois da compilação**, porque o Blood não os inclui.
+- **O instalador apaga a tarefa agendada antiga**, para não haver dois avisos.
 
 ## Projetos de referência
 

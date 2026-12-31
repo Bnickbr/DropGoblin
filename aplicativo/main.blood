@@ -1,0 +1,213 @@
+// O aplicativo: ícone perto do relógio, janela e checagem diária.
+//   (nada) ou resgate-jogos:abrir   mostra a janela, abrindo o programa se preciso
+//   --minimizado                    abre só o ícone; é o que o Windows usa ao ligar
+//   --checar                        consulta as lojas, notifica e termina
+//   --sair                          fecha o programa que está aberto
+namespace aplicativo
+
+extern service Ponte {
+    fn criar_janela(largura: i32, altura: i32) -> i32 = "resgate_criar_janela"
+    fn controle(tipo: i32, id: i32, @ptr texto: [u16], x: i32, y: i32, largura: i32, altura: i32) -> i32 = "resgate_controle"
+    fn coluna(id: i32, indice: i32, @ptr nome: [u16], largura: i32) = "resgate_coluna"
+    fn celula(id: i32, linha: i32, coluna: i32, @ptr texto: [u16]) = "resgate_celula"
+    fn limpar(id: i32) = "resgate_limpar"
+    fn selecionada(id: i32) -> i32 = "resgate_selecionada"
+    fn selecionar(id: i32, linha: i32) = "resgate_selecionar"
+    fn texto(id: i32, @ptr texto: [u16]) = "resgate_texto"
+    fn ativar(id: i32, sim: i32) = "resgate_ativar"
+    fn marcada(id: i32) -> i32 = "resgate_marcada"
+    fn marcar(id: i32, sim: i32) = "resgate_marcar"
+    fn mostrar() = "resgate_mostrar"
+    fn icone(@ptr dica: [u16]) -> i32 = "resgate_icone"
+    fn menu(@ptr a: [u16], @ptr b: [u16], @ptr c: [u16]) -> i32 = "resgate_menu"
+    fn esperar() -> u32 = "resgate_esperar"
+    fn iniciar_checagem() -> i32 = "resgate_iniciar_checagem"
+    fn encerrar() = "resgate_encerrar"
+    fn chamar_aberto(sair: i32) -> i32 = "resgate_chamar_aberto"
+    fn inicia_com_windows() -> i32 = "resgate_inicia_com_windows"
+    fn iniciar_com_windows(sim: i32) -> i32 = "resgate_iniciar_com_windows"
+    fn registrar() -> i32 = "resgate_registrar"
+    fn notificar(@ptr xml: [u16]) -> i32 = "resgate_notificar"
+}
+
+const TEXTO: i32 = 0
+const BOTAO: i32 = 1
+const CAIXA: i32 = 2
+const LISTA: i32 = 3
+
+// Quem é quem na janela.
+const AGORA: i32 = 101
+const HISTORICO: i32 = 102
+const ABRIR: i32 = 103
+const INICIAR: i32 = 104
+const VERIFICAR: i32 = 105
+const SITUACAO: i32 = 106
+const ROTULO: i32 = 107
+
+// Eventos que a ponte devolve, com os mesmos números de ponte.c.
+const EV_MOSTRAR: u32 = 1
+const EV_MENU: u32 = 2
+const EV_COMANDO: u32 = 3
+const EV_RELOGIO: u32 = 4
+const EV_CHECOU: u32 = 5
+const EV_SAIR: u32 = 6
+const EV_DOIS_CLIQUES: u32 = 7
+
+// Minutos até tentar de novo quando uma loja não responde.
+const PAUSA: u64 = 15
+
+struct Tela {
+    pasta: str,
+    agora: Vec<radar.Linha>,
+    historico: Vec<radar.Linha>,
+    verificando: bool,
+    espera: u64,
+}
+
+pub fn main() -> u8 {
+    provide { Ponte, http.Client.Host, tls.awslc.Sys, tls.awslc.Live, radar.User32, radar.Shell32, radar.JanelaWindows } {
+        let modo = std.sys.Env.arg(0) ?? ""
+        if modo == "--checar" { return checar() }
+        if modo == "--sair" { let _ = Ponte.chamar_aberto(1); return 0 }
+        if Ponte.chamar_aberto(0) != 0 { return 0 }
+        ficar_aberto(modo == "--minimizado")
+    }
+}
+
+fn checar() -> u8 needs { Ponte, http.Client, std.sys.Clock, std.sys.Env, std.sys.Fs } {
+    let aviso = try { radar.checar_painel()? } catch { radar.FalhaMemoria { .. } | std.sys.IoError { .. } => return 1 }
+    if aviso is .Some(a) {
+        if Ponte.notificar(radar.utf16z(radar.xml_do_aviso(a))) != 0 { return 1 }
+    }
+    0
+}
+
+fn ficar_aberto(escondido: bool) -> u8 needs { Ponte, radar.Janela, std.sys.Clock, std.sys.Env, std.sys.Fs } {
+    let pasta = try { radar.pasta_dos_dados()? } catch { radar.FalhaMemoria { .. } => return 1 }
+    if Ponte.criar_janela(540, 484) == 0 { return 1 }
+    let _ = Ponte.registrar()
+    montar()
+    // Logo depois de ligar o PC, a internet pode demorar.
+    let t = Tela { pasta, agora: [], historico: [], verificando: false, espera: if escondido { 1 } else { 0 } }
+    atualizar(mut t)
+    if !escondido { Ponte.mostrar(); checar_se_for_hora(mut t) }
+    while true {
+        let e = Ponte.esperar()
+        let dado = (e % 65536).to_i32()
+        let evento = e / 65536
+        if evento == EV_SAIR { break }
+        if evento == EV_MOSTRAR { atualizar(mut t); Ponte.mostrar() }
+        if evento == EV_MENU {
+            let escolha = Ponte.menu(radar.utf16z("Abrir"), radar.utf16z("Verificar agora"), radar.utf16z("Sair"))
+            if escolha == 1 { atualizar(mut t); Ponte.mostrar() }
+            if escolha == 2 { verificar(mut t) }
+            if escolha == 3 { break }
+        }
+        if evento == EV_COMANDO {
+            if dado == ABRIR { abrir_linha(mut t, AGORA) }
+            if dado == VERIFICAR { verificar(mut t) }
+            if dado == INICIAR { trocar_inicio() }
+        }
+        if evento == EV_DOIS_CLIQUES { abrir_linha(mut t, dado) }
+        if evento == EV_RELOGIO {
+            if t.espera > 0 { t.espera = t.espera - 1 }
+            checar_se_for_hora(mut t)
+        }
+        if evento == EV_CHECOU {
+            t.verificando = false
+            t.espera = PAUSA
+            atualizar(mut t)
+            if dado != 0 { situacao("A checagem falhou. Tento de novo em $PAUSA minutos.") }
+        }
+    }
+    Ponte.encerrar()
+    0
+}
+
+fn montar() needs { Ponte } {
+    por(TEXTO, 0, "Agora", 14, 12, 200, 18)
+    por(LISTA, AGORA, "", 14, 32, 512, 150)
+    por(BOTAO, ABRIR, "Abrir página", 14, 190, 120, 28)
+    por(TEXTO, ROTULO, "Você resgata na página da loja, com a sua conta.", 146, 196, 380, 18)
+    por(TEXTO, 0, "Histórico", 14, 234, 200, 18)
+    por(LISTA, HISTORICO, "", 14, 254, 512, 140)
+    por(CAIXA, INICIAR, "Iniciar com o Windows", 14, 406, 220, 22)
+    por(BOTAO, VERIFICAR, "Verificar agora", 406, 403, 120, 28)
+    por(TEXTO, SITUACAO, "", 14, 440, 512, 36)
+    colunas(AGORA, "Prazo", 150, "")
+    colunas(HISTORICO, "Avisado em", 90, "Página")
+    Ponte.marcar(INICIAR, Ponte.inicia_com_windows())
+}
+
+fn por(tipo: i32, id: i32, texto: str, x: i32, y: i32, largura: i32, altura: i32) needs { Ponte } {
+    let _ = Ponte.controle(tipo, id, radar.utf16z(texto), x, y, largura, altura)
+}
+
+// A última coluna só existe no histórico. Sobram 20 para a barra de rolagem.
+fn colunas(lista: i32, data: str, largura: i32, ultima: str) needs { Ponte } {
+    let resto = if ultima.is_empty() { 0 } else { 60 }
+    Ponte.coluna(lista, 0, radar.utf16z("Nome"), 512 - 24 - 60 - largura - resto)
+    Ponte.coluna(lista, 1, radar.utf16z("Loja"), 60)
+    Ponte.coluna(lista, 2, radar.utf16z(data), largura)
+    if resto > 0 { Ponte.coluna(lista, 3, radar.utf16z(ultima), resto) }
+}
+
+fn atualizar(mut t: Tela) needs { Ponte, std.sys.Clock, std.sys.Fs } {
+    let e = radar.carregar_estado(t.pasta)
+    t.agora = radar.so_validas(e.agora, std.sys.Clock.wall())
+    t.historico = e.historico.clone()
+    preencher(t, AGORA)
+    preencher(t, HISTORICO)
+    if !t.agora.is_empty() { Ponte.selecionar(AGORA, 0) }
+    Ponte.ativar(ABRIR, if t.agora.is_empty() { 0 } else { 1 })
+    Ponte.ativar(VERIFICAR, if t.verificando { 0 } else { 1 })
+    situacao(if t.verificando { "Verificando as lojas..." } else { radar.texto_do_estado(e) })
+    let _ = Ponte.icone(radar.utf16z("Jogos grátis: ${t.agora.len()} agora"))
+}
+
+fn preencher(t: Tela, lista: i32) needs { Ponte, std.sys.Fs } {
+    Ponte.limpar(lista)
+    let linha: i32 = 0
+    for l in if lista == AGORA { t.agora.clone() } else { t.historico.clone() } {
+        Ponte.celula(lista, linha, 0, radar.utf16z(l.titulo))
+        Ponte.celula(lista, linha, 1, radar.utf16z(l.loja))
+        Ponte.celula(lista, linha, 2, radar.utf16z(l.quando))
+        if lista == HISTORICO && radar.foi_aberta(t.pasta, l) { Ponte.celula(lista, linha, 3, radar.utf16z("Aberta")) }
+        linha = linha + 1
+    }
+}
+
+fn situacao(texto: str) needs { Ponte } { Ponte.texto(SITUACAO, radar.utf16z(texto)) }
+
+fn abrir_linha(mut t: Tela, lista: i32) needs { Ponte, radar.Janela, std.sys.Fs } {
+    let n = Ponte.selecionada(lista)
+    if n < 0 { return }
+    let linhas = if lista == AGORA { t.agora.clone() } else { t.historico.clone() }
+    let l = linhas[n.to_u64()].clone()
+    if !radar.link_seguro(l.link) { situacao("O link de ${l.titulo} não parece seguro, e não abri."); return }
+    try {
+        radar.Janela.abrir(l.link)?
+        radar.marcar_aberta(t.pasta, l)?
+    } catch { radar.FalhaAviso { .. } | std.sys.IoError { .. } => { situacao("Não consegui abrir a página de ${l.titulo}."); return } }
+    preencher(t, HISTORICO)
+    // Condição escrita no próprio botão de resgate da GOG.
+    if l.loja == "GOG" { situacao("Atenção: na GOG, resgatar autoriza e-mails de marketing.") }
+}
+
+fn checar_se_for_hora(mut t: Tela) needs { Ponte, std.sys.Clock, std.sys.Fs } {
+    if t.verificando || t.espera > 0 { return }
+    if radar.hora_de_checar(radar.carregar_estado(t.pasta).ultima) ?? true { verificar(mut t) }
+}
+
+fn verificar(mut t: Tela) needs { Ponte, std.sys.Clock, std.sys.Fs } {
+    if t.verificando { return }
+    t.verificando = Ponte.iniciar_checagem() != 0
+    atualizar(mut t)
+    if !t.verificando { t.espera = PAUSA; situacao("Não consegui começar a checagem.") }
+}
+
+fn trocar_inicio() needs { Ponte } {
+    let _ = Ponte.iniciar_com_windows(Ponte.marcada(INICIAR))
+    // Mostra o que ficou gravado, e não o que foi pedido.
+    Ponte.marcar(INICIAR, Ponte.inicia_com_windows())
+}

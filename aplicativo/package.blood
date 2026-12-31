@@ -1,9 +1,16 @@
 Package {
-    name: "diario"
-    version: "0.1.0"
-    entry: "diario.main"
-    // Programa sem terminal: o Agendador não abre uma janela preta todo dia.
-    ffi: Ffi { windows: Link { ld_flags: ["-Wl,/SUBSYSTEM:WINDOWS"] } }
+    name: "aplicativo"
+    version: "0.2.0"
+    entry: "aplicativo.main"
+    ffi: Ffi {
+        symbols: ["resgate_*"]
+        windows: Link {
+            c_sources: ["ponte.c"]
+            libs: ["user32", "shell32", "gdi32", "comctl32", "advapi32", "runtimeobject"]
+            // Programa sem terminal.
+            ld_flags: ["-Wl,/SUBSYSTEM:WINDOWS"]
+        }
+    }
     deps: [
         Dep { name: "radar", source: .Path { path: "../radar" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler], allow_ffi: true }
         Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }

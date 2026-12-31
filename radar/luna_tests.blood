@@ -1,6 +1,5 @@
 namespace radar
 
-const LUNA: str = "https://luna.amazon.com/claims/home\n"
 const LINK_LISTA: str = "https://www.adrenaline.com.br/games/pc-games/amazon-luna-prime-gaming-de-dezembro-traz-6-jogos-veja-lista-completa/"
 
 // Feed do Adrenaline em 10/12/2026, reduzido ao que o programa lê.
@@ -30,63 +29,46 @@ layer RelogioEm(quando: str, fuso: i64): std.sys.Clock {
     fn sleep(d: std.time.Duration) { () }
 }
 
-// Abre a Luna nesse instante? A memória fica em ARQ.
-fn abriu(quando: str, feed: Option<str>) -> bool needs { Janela, std.sys.Fs } fails { FalhaAviso, FalhaConsulta, FalhaMemoria, std.sys.IoError } {
-    std.sys.write_text("aberto.txt", "")?
+// O que a Luna traz de novo nesse instante. A memória fica em ARQ.
+fn novidades(quando: str, feed: Option<str>) -> Vec<Linha> needs { std.sys.Fs } fails { FalhaConsulta, FalhaMemoria, std.sys.IoError } {
     let lista: Option<ListaLuna> = .None
     if feed is .Some(f) { lista = ler_lista_luna(f)? }
-    provide { RelogioEm(quando, -3) } {
-        let m = carregar(ARQ)?
-        cuidar_da_luna(mut m, ARQ, lista)?
-    }
-    lido("aberto.txt") == LUNA
+    let m = carregar(ARQ)?
+    let linhas = provide { RelogioEm(quando, -3) } { novidades_da_luna(mut m, lista)? }
+    salvar(ARQ, m)?
+    linhas
+}
+
+fn lembrou(quando: str) -> bool needs { std.sys.Fs } fails { FalhaConsulta, FalhaMemoria, std.sys.IoError } {
+    let l = novidades(quando, .None)?
+    l.len() == 1 && l[0].titulo == LEMBRETE && l[0].link == PAGINA_LUNA
 }
 
 test "luna: lembra na sexta, uma vez por semana" {
-    provide { std.sys.MemFs, JanelaFalsa(true, true) } {
-        assert !abriu("2026-12-31T17:00:00Z", .None)?
-        assert abriu("2027-01-01T17:00:00Z", .None)?
-        assert !abriu("2027-01-01T18:00:00Z", .None)?
-        assert !abriu("2027-01-07T17:00:00Z", .None)?
-        assert abriu("2027-01-08T17:00:00Z", .None)?
+    provide { std.sys.MemFs } {
+        assert !lembrou("2026-12-31T17:00:00Z")?
+        assert lembrou("2027-01-01T17:00:00Z")?
+        assert !lembrou("2027-01-01T18:00:00Z")?
+        assert !lembrou("2027-01-07T17:00:00Z")?
+        assert lembrou("2027-01-08T17:00:00Z")?
     }
 }
 
 test "luna: sexta com o PC desligado passa para a checagem seguinte" {
-    provide { std.sys.MemFs, JanelaFalsa(true, true) } {
-        assert !abriu("2026-12-31T17:00:00Z", .None)?
-        assert abriu("2027-01-03T17:00:00Z", .None)?
-        assert !abriu("2027-01-04T17:00:00Z", .None)?
-        assert abriu("2027-01-08T17:00:00Z", .None)?
+    provide { std.sys.MemFs } {
+        assert !lembrou("2026-12-31T17:00:00Z")?
+        assert lembrou("2027-01-03T17:00:00Z")?
+        assert !lembrou("2027-01-04T17:00:00Z")?
+        assert lembrou("2027-01-08T17:00:00Z")?
     }
 }
 
 test "luna: a sexta e a do fuso do computador" {
-    provide { std.sys.MemFs, JanelaFalsa(true, true) } {
-        assert !abriu("2026-12-31T17:00:00Z", .None)?
-        // Já é sexta em UTC, mas ainda é quinta à noite no Brasil.
-        assert !abriu("2027-01-01T01:00:00Z", .None)?
-        assert abriu("2027-01-01T04:00:00Z", .None)?
-    }
-}
-
-test "luna: nao tambem espera a proxima sexta, sem abrir nada" {
-    provide { std.sys.MemFs, JanelaFalsa(false, true) } {
-        assert !abriu("2027-01-01T17:00:00Z", .None)?
-        assert carregar(ARQ)?.luna == .Some("2027-01-01")
-    }
-}
-
-test "luna: se a pagina nao abre, lembra de novo no dia seguinte" {
     provide { std.sys.MemFs } {
-        salvar(ARQ, Memoria { vistos: [], luna: .Some("2026-12-31") })?
-        provide { JanelaFalsa(true, false) } {
-            let falhou = try { let _ = abriu("2027-01-01T17:00:00Z", .None)?; false } catch { FalhaAviso { .. } => true, _ => ? }
-            assert falhou
-        }
-        provide { JanelaFalsa(true, true) } {
-            assert abriu("2027-01-02T17:00:00Z", .None)?
-        }
+        assert !lembrou("2026-12-31T17:00:00Z")?
+        // Já é sexta em UTC, mas ainda é quinta à noite no Brasil.
+        assert !lembrou("2027-01-01T01:00:00Z")?
+        assert lembrou("2027-01-01T04:00:00Z")?
     }
 }
 
@@ -122,31 +104,24 @@ test "lista da luna: feed sem a noticia e normal, mas pagina estranha e falha" {
     assert motivo.contains("formato")
 }
 
-test "lista da luna: pergunta uma vez, em qualquer dia, e vale pelo lembrete do dia" {
-    provide { std.sys.MemFs, JanelaFalsa(true, true) } {
-        assert abriu("2027-01-01T17:00:00Z", .Some(FEED))?
-        assert !abriu("2027-01-02T17:00:00Z", .Some(FEED))?
+test "lista da luna: cada jogo vira uma linha, uma vez, e vale pelo lembrete do dia" {
+    provide { std.sys.MemFs } {
+        let l = novidades("2027-01-01T17:00:00Z", .Some(FEED))?
+        assert l.len() == 3
+        assert l[0].titulo == "Bloodshed (Epic Games Store)"
+        assert l[0].loja == "Luna"
+        assert l[0].quando == "já disponível"
+        assert l[2].titulo == "Construction Simulator 3 (GOG)"
+        assert l[2].quando == "29 de dezembro"
+        assert novidades("2027-01-02T17:00:00Z", .Some(FEED))?.is_empty()
         assert carregar(ARQ)?.luna == .Some("2027-01-01")
     }
 }
 
-test "diario: inclui a lista da luna" {
-    provide { std.sys.MemFs, http.Client.Stub(.empty()), RelogioEm("2026-12-30T17:00:00Z", -3), JanelaFalsa(true, true), std.sys.Env.Test } {
-        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
-        http.ClientStubCtrl.on_get("/feed/", 200, FEED)
-        lojas_no_ar(200)
-        assert checar_diario() == 0
-        assert lido("aberto.txt").ends_with(LUNA)
-    }
-}
-
-test "diario: sem o Adrenaline, o lembrete de sexta continua e a falha aparece" {
-    provide { std.sys.MemFs, http.Client.Stub(.empty()), RelogioEm("2027-01-01T17:00:00Z", -3), JanelaFalsa(true, true), std.sys.Env.Test } {
-        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
-        http.ClientStubCtrl.on_get("/feed/", 503, "")
-        lojas_no_ar(200)
-        assert checar_diario() == 1
-        assert lido("aberto.txt").ends_with(LUNA)
-        assert lido("informado.txt").contains("Adrenaline: ")
+test "lista da luna: sem os nomes, mostra o titulo da noticia" {
+    provide { std.sys.MemFs } {
+        let l = novidades("2027-01-01T17:00:00Z", .Some(FEED.replace("NO AMAZON LUNA</h2>", "GRATIS</h2>")))?
+        assert l.len() == 1
+        assert l[0].titulo.starts_with("Amazon Luna")
     }
 }

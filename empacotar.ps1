@@ -1,0 +1,46 @@
+﻿# Compila o aplicativo e gera o instalador em instalador\saida.
+# Precisa do Blood, do LLVM e do Inno Setup 6 (winget install JRSoftware.InnoSetup).
+#   .\empacotar.ps1              tudo
+#   .\empacotar.ps1 -SoPrograma  só o programa, sem instalador
+param([switch]$SoPrograma)
+$ErrorActionPreference = 'Stop'
+Set-Location $PSScriptRoot
+$exe = Join-Path $PSScriptRoot 'aplicativo\resgate-jogos.exe'
+
+blood build --release aplicativo.main -o aplicativo/resgate-jogos.exe
+if ($LASTEXITCODE -ne 0) { throw 'A compilação falhou.' }
+
+# O Blood 0.0.28 não inclui ícone nem manifesto no programa: entram aqui.
+Add-Type -Namespace Win -Name Recursos -MemberDefinition @"
+[DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)] public static extern IntPtr BeginUpdateResourceW(string arquivo, bool apagar);
+[DllImport("kernel32.dll", SetLastError=true)] public static extern bool UpdateResourceW(IntPtr h, IntPtr tipo, IntPtr nome, ushort idioma, byte[] dados, int tamanho);
+[DllImport("kernel32.dll", SetLastError=true)] public static extern bool EndUpdateResourceW(IntPtr h, bool descartar);
+"@
+$h = [Win.Recursos]::BeginUpdateResourceW($exe, $false)
+if ($h -eq [IntPtr]::Zero) { throw "Não consegui abrir $exe. O programa está aberto?" }
+function Add-Recurso([int]$Tipo, [int]$Nome, [byte[]]$Dados) {
+    if (-not [Win.Recursos]::UpdateResourceW($h, [IntPtr]$Tipo, [IntPtr]$Nome, 0, $Dados, $Dados.Length)) { throw "Falha no recurso $Tipo/$Nome." }
+}
+Add-Recurso 24 1 ([IO.File]::ReadAllBytes("$PSScriptRoot\aplicativo\manifesto.xml"))
+# No arquivo .ico, cada imagem é indicada por posição. No programa, por número.
+$ico = [IO.File]::ReadAllBytes("$PSScriptRoot\aplicativo\icone.ico")
+$n = [BitConverter]::ToUInt16($ico, 4)
+$grupo = New-Object Collections.Generic.List[byte]
+$grupo.AddRange([byte[]]$ico[0..5])
+for ($i = 0; $i -lt $n; $i++) {
+    $p = 6 + 16 * $i
+    $tamanho = [BitConverter]::ToInt32($ico, $p + 8)
+    $inicio = [BitConverter]::ToInt32($ico, $p + 12)
+    Add-Recurso 3 ($i + 1) ([byte[]]$ico[$inicio..($inicio + $tamanho - 1)])
+    $grupo.AddRange([byte[]]$ico[$p..($p + 11)])
+    $grupo.AddRange([BitConverter]::GetBytes([uint16]($i + 1)))
+}
+Add-Recurso 14 1 $grupo.ToArray()
+if (-not [Win.Recursos]::EndUpdateResourceW($h, $false)) { throw 'Não consegui gravar os recursos.' }
+if ($SoPrograma) { return }
+
+$iscc = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $iscc) { throw 'Falta o Inno Setup 6: winget install JRSoftware.InnoSetup' }
+& $iscc /Q instalador\instalador.iss
+if ($LASTEXITCODE -ne 0) { throw 'O instalador falhou.' }
+Get-ChildItem instalador\saida\*.exe | Select-Object Name, Length

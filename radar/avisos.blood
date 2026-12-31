@@ -5,7 +5,6 @@ pub struct FalhaAviso { pub motivo: str }
 
 pub service Janela {
     fn perguntar(titulo: str, texto: str) -> bool fails { FalhaAviso };
-    fn informar(titulo: str, texto: str) fails { FalhaAviso };
     fn abrir(link: str) fails { FalhaAviso };
 }
 

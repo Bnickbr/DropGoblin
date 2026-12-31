@@ -3,10 +3,6 @@ namespace radar
 // Janela de mentira: responde sempre igual e anota em um arquivo o que foi aberto.
 layer JanelaFalsa(sim: bool, abre: bool): Janela needs { std.sys.Fs } {
     fn perguntar(titulo: str, texto: str) -> bool { sim }
-    fn informar(titulo: str, texto: str) {
-        let antes = std.sys.Fs.read_text("informado.txt") ?? ""
-        std.sys.write_text("informado.txt", "$antes$titulo: $texto\n") ?? ()
-    }
     fn abrir(link: str) fails { FalhaAviso } {
         if !abre { fail FalhaAviso { motivo: "não abriu" } }
         let antes = std.sys.Fs.read_text("aberto.txt") ?? ""

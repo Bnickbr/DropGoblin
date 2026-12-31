@@ -101,6 +101,19 @@ No Windows também não há `blood update`: para atualizar, roda-se o instalador
 
 O relato 13097 traz uma boa notícia: nele, a v0.0.28 acessou sites por HTTPS em um Windows 11.
 
+### O que faltou para fazer um aplicativo de janela
+
+Descoberto neste projeto, com a v0.0.28, em 30/12/2026:
+
+| Falta | Contorno usado |
+|---|---|
+| Ícone perto do relógio e notificações | Funções do Windows, chamadas por uma [ponte em C](aplicativo/ponte.c) |
+| Função que o Windows chama de volta não pode chamar o Windows | A mesma ponte guarda os eventos em uma fila, e o Blood os lê |
+| Ícone e manifesto dentro do programa | O [empacotar.ps1](empacotar.ps1) os acrescenta depois |
+| Instalador | Inno Setup |
+
+O kit de janelas do Blood existe e funciona, mas uma janela quase vazia usou 83 MB.
+
 ## Blood Browser
 
 [Blood Browser](https://github.com/context-dot-dev/blood-browser) é um navegador escrito do zero em Blood pela Context.dev. A versão atual é a 0.1.13, de 30/12/2026, com licença MIT.

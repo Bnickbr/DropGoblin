@@ -1,102 +1,59 @@
 # Resgate de jogos grátis, em Blood
 
-Um programa para Windows que vai avisar quando um jogo pago ficar grátis na Epic, GOG, Steam ou Prime Gaming/Luna, e abrir a página certa para você resgatar.
+Um programa pequeno para Windows que fica perto do relógio, avisa quando um jogo pago fica grátis na Epic, GOG ou Steam, e abre a página certa para você resgatar. Também lembra você dos jogos do Prime na Luna.
 
 Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma linguagem nova, pensada para ser escrita por IA.
 
-> **Situação em 30/12/2026:** o programa consulta Epic, Steam, GOG e GamerPower, lembra o que já mostrou, pergunta se deve abrir a página e pode rodar sozinho todo dia. Para a Luna, lembra você de olhar a página.
+> **Situação em 30/12/2026:** o aplicativo e o instalador funcionam nos testes deste PC. Ainda falta o uso no dia a dia.
 
-## O que já funciona
+![Janela do programa, com a lista de jogos grátis agora e o histórico](aplicativo/janela.png)
 
-O [`radar`](radar) mostra só o que há de novo desde a última vez:
+## Como usar
 
-```text
-Grátis agora, confirmado na loja:
-  Another Crab's Treasure
-    Epic, jogo, até 31/12/2026 às 13:00
-    https://store.epicgames.com/pt-BR/p/another-crabs-treasure-643c46
-  The Holiday Express
-    Steam, DLC, até 04/01/2027 às 15:00
-    https://store.steampowered.com/app/222621
-  Anna's Quest
-    GOG, jogo, até 02/01/2027 às 11:00
-    https://www.gog.com/en/#giveaway
+1. Abra o `instalar-jogos-gratis.exe`. Não precisa de administrador.
+2. O Windows pode mostrar "O Windows protegeu o computador", porque o instalador não tem assinatura paga. Clique em **Mais informações** e em **Executar assim mesmo**.
+3. Pronto. O programa verifica as lojas uma vez por dia e manda uma notificação quando há novidade.
 
-Não confirmado, segundo o GamerPower (https://www.gamerpower.com):
-  Dwarven Realms (Steam) Key
-    Steam, jogo, prazo não informado
-    https://www.gamerpower.com/dwarven-realms-steam-key-giveaway
-```
-
-Para cada oferta confirmada, abre uma janela com **Sim** e **Não**:
-
-- **Sim** abre a página no Chrome, ou no navegador padrão se não houver Chrome. O resgate é com você.
-- **Não** só registra a resposta. O aviso não volta.
-
-| Comando | O que faz |
+| Você quer | Faça |
 |---|---|
-| `radar.exe` | Mostra as novidades e pergunta sobre cada oferta confirmada |
-| `radar.exe --tudo` | Lista tudo no terminal, sem perguntar e sem mexer na memória |
+| Ver a lista | Clique no ícone de presente ou na notificação |
+| Resgatar | Escolha o jogo e clique em **Abrir página**. O resgate é na loja, com a sua conta |
+| Guardar a janela | Feche no X. O programa continua perto do relógio |
+| Encerrar de vez | Botão direito no ícone e **Sair** |
+| Ligar ou desligar o início automático | Marque **Iniciar com o Windows** na janela |
 
-**O que é "não confirmado":** o GamerPower divulgou, mas o programa não conseguiu verificar na loja. Não abre janela: aparece no terminal e na lista da checagem diária. Pode ser uma chave distribuída por outro site, um item sempre gratuito ou uma promoção que a loja não lista.
+**Não achou o ícone?** O Windows 11 guarda ícones novos atrás da setinha `^`. Arraste o presente para perto do relógio.
 
-**Na GOG, resgatar autoriza e-mails de marketing.** Está escrito no botão da loja, e a janela lembra você disso.
+**Com "Não perturbe" ligado,** a notificação não salta na tela. Ela fica na central de notificações, no relógio.
+
+**Quando ele verifica:** depois das 14:00, uma vez por dia. Se o PC estava desligado, verifica quando ligar. Se uma loja não responde, tenta de novo a cada 15 minutos e avisa na terceira falha seguida.
+
+**Peso:** cerca de 13 a 18 MB de memória e nenhum uso do processador enquanto espera, medidos neste PC.
+
+O programa não usa suas contas. Os dados ficam em `%LOCALAPPDATA%\resgate-jogos`, e a desinstalação pergunta se você quer apagá-los.
+
+## O que ele mostra
+
+O programa só avisa o que confirmou na própria loja.
+
+**O que é "não confirmado":** o GamerPower divulgou, mas o programa não conseguiu verificar na loja. Não aparece na janela: fica em `%LOCALAPPDATA%\resgate-jogos\ultima-checagem.txt`, junto com o que vem em breve. Pode ser uma chave distribuída por outro site, um item sempre gratuito ou uma promoção que a loja não lista.
+
+**Na GOG, resgatar autoriza e-mails de marketing.** Está escrito no botão da loja, e a janela lembra você disso ao abrir a página.
 
 **DLC precisa do jogo.** O programa ainda não verifica se você tem o jogo principal.
 
-O programa não usa suas contas. Se uma fonte falhar, ele avisa qual foi, mostra as outras e sai com código 1.
-
-A memória fica em `%LOCALAPPDATA%\resgate-jogos\vistos.json`. Apagar o arquivo faz tudo aparecer de novo.
-
-### Checagem diária
-
-O script [`agendar.ps1`](agendar.ps1) cria uma tarefa no Agendador do Windows. Todo dia, às 14:00, ela procura ofertas em silêncio e só abre uma janela quando há algo confirmado.
-
-| Comando | O que faz |
-|---|---|
-| `.\agendar.ps1` | Cria ou atualiza a tarefa, às 14:00 |
-| `.\agendar.ps1 -Hora 19:30` | Usa outro horário |
-| `.\agendar.ps1 -Remover` | Apaga a tarefa |
-
-Se o Windows bloquear o script, use `powershell -ExecutionPolicy RemoteSigned -File .\agendar.ps1`.
-
-- **PC desligado às 14:00:** o Windows roda a checagem depois que o PC liga. A espera padrão é de cerca de 10 minutos.
-- **Você precisa estar com a sessão aberta**, porque a janela aparece nela.
-- **Sem internet ou com loja fora do ar:** o programa tenta 3 vezes, com 5 minutos de intervalo. Se a falha continuar, uma janela diz qual loja falhou.
-- **Lista completa:** fica em `%LOCALAPPDATA%\resgate-jogos\ultima-checagem.txt`, com os itens não confirmados.
-- **Não mova a pasta do projeto** sem rodar o script de novo. A tarefa guarda o caminho do programa.
-
 ### Jogos do Prime na Luna
 
-O programa **não confirma nada na Luna**. A checagem diária faz duas coisas:
+O programa **não confirma nada na Luna**. Ele faz duas coisas:
 
-- **Lembrete semanal:** toda sexta, pergunta se você quer abrir a [página de resgate](https://luna.amazon.com/claims/home). Se o PC ficar desligado na sexta, pergunta na checagem seguinte.
-- **Lista do mês:** quando o site [Adrenaline](https://www.adrenaline.com.br) publica a lista, uma janela mostra os jogos, as datas e onde resgatar cada um.
+- **Lembrete semanal:** toda sexta, avisa e põe na lista o link da [página de resgate](https://luna.amazon.com/claims/home). Se o PC ficar desligado na sexta, avisa na checagem seguinte.
+- **Lista do mês:** quando o site [Adrenaline](https://www.adrenaline.com.br) publica a lista, os jogos entram na janela, com as datas e onde resgatar cada um.
 
 O programa lê o feed público do Adrenaline, que guarda só cerca de dois dias de notícias. Com o PC desligado por mais tempo, a lista pode passar, e o lembrete semanal cobre essa falta.
 
 O resgate exige uma assinatura Prime. Alguns jogos dão um código para usar em outra loja, e essa parte é com você.
 
-### Teste de conexão
-
-O teste em [`experimentos/ola_https`](experimentos/ola_https) compila no Windows 11 e acessa por HTTPS as quatro fontes que o programa vai usar:
-
-```text
-Epic: status 200
-GamerPower: status 200
-GOG: status 200
-Steam: status 200
-```
-
-Isso prova que a linguagem compila e que a conexão funciona com as quatro.
-
-## Como vai funcionar
-
-1. Uma vez por dia, o programa consulta as promoções.
-2. Confirma na própria loja se o item está mesmo grátis.
-3. Ignora o que você já viu.
-4. Mostra um aviso com o nome, o tipo (jogo ou DLC) e o prazo.
-5. Se você aceitar, abre a página no seu navegador. **O clique final é seu.**
+## Resgate automático
 
 O resgate automático fica para um teste futuro e virá desligado. Os termos da Epic têm regra contra bots e os da Steam proíbem automação. Os detalhes estão no [plano](PLANO.md#o-que-dizem-os-termos).
 
@@ -106,9 +63,9 @@ O resgate automático fica para um teste futuro e virá desligado. Os termos da 
 - Não contorna CAPTCHA nem proteção contra robôs.
 - Fim de semana grátis é só aviso, porque o jogo não fica na conta.
 
-## Como rodar
+## Como compilar
 
-Você precisa do Windows 10 ou 11 de 64 bits, de um processador com AVX2 e do Visual Studio Build Tools com C++ e o SDK do Windows.
+Esta parte é só para quem quer mexer no código. Você precisa do Windows 10 ou 11 de 64 bits, de um processador com AVX2 e do Visual Studio Build Tools com C++ e o SDK do Windows.
 
 **1. Instale o LLVM:**
 
@@ -136,27 +93,25 @@ powershell -ExecutionPolicy RemoteSigned -File .\install-blood.ps1 -Version 0.0.
 blood test
 ```
 
-**6. Veja os jogos grátis:**
+**6. Instale o criador de instaladores:**
+
+```powershell
+winget install --id JRSoftware.InnoSetup --exact
+```
+
+**7. Gere o programa e o instalador, que fica em `instalador\saida`:**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\empacotar.ps1
+```
+
+Há também uma versão de terminal, que pergunta sobre cada oferta. Ela usa a mesma memória: o que você vir nela não vira notificação nem entra no histórico do aplicativo.
 
 ```powershell
 blood run terminal.main
 ```
 
-**7. Gere o programa de terminal, que abre sem o Blood:**
-
-```powershell
-blood build --release terminal.main -o radar/radar.exe
-```
-
-**8. Gere o programa da checagem diária e crie a tarefa:**
-
-```powershell
-blood build --release diario.main -o diario/diario.exe
-```
-
-```powershell
-.\agendar.ps1
-```
+Com `blood run terminal.main -- --tudo`, ela lista tudo sem mexer na memória.
 
 O teste de conexão roda com `blood run`, na pasta `experimentos\ola_https`.
 
@@ -176,8 +131,9 @@ O teste de conexão roda com `blood run`, na pasta `experimentos\ola_https`.
 | [BLOOD.md](BLOOD.md) | O que é a linguagem, para que serve e onde ainda falha |
 | [radar](radar) | A lógica e os testes |
 | [terminal](terminal) | O programa que você abre no terminal |
-| [diario](diario) | O programa da checagem diária, sem terminal |
-| [agendar.ps1](agendar.ps1) | Cria e remove a tarefa no Windows |
+| [aplicativo](aplicativo) | A janela, o ícone e as notificações. `ponte.c` é a única parte que não é em Blood |
+| [instalador](instalador) | A receita do instalador |
+| [empacotar.ps1](empacotar.ps1) | Compila e gera o instalador |
 | [experimentos/ola_https](experimentos/ola_https) | O teste de compilação e HTTPS |
 
 ## Aviso

@@ -1,0 +1,170 @@
+namespace radar
+
+const PASTA: str = "C:\\u\\resgate-jogos"
+const DIA_30: str = "2026-12-30T17:00:00Z"
+const DIA_31: str = "2026-12-31T12:00:00Z"
+
+fn lojas_no_ar(epic: u16) needs { http.ClientStubCtrl } {
+    http.ClientStubCtrl.on_get("/freeGamesPromotions", epic, GRAVADA)
+    http.ClientStubCtrl.on_get("/search/results/", 200, BUSCA)
+    http.ClientStubCtrl.on_get("/IStoreBrowseService/GetItems/v1/", 200, ITENS)
+    http.ClientStubCtrl.on_get("/v1/pages/2f", 200, PAGINA_GOG.replace("GIVEAWAY_SECTION", "X"))
+    http.ClientStubCtrl.on_get("/api/filter", 200, NOTICIAS)
+    http.ClientStubCtrl.on_get("/feed/", 200, "<rss><channel><item><title>Outra</title></item></channel></rss>")
+}
+
+fn lido(caminho: str) -> str needs { std.sys.Fs } { std.sys.Fs.read_text(caminho) ?? "" }
+
+fn checou(quando: str) -> Option<Aviso> needs { http.Client, std.sys.Env, std.sys.Fs } fails { FalhaMemoria, std.sys.IoError } {
+    provide { RelogioEm(quando, -3) } { checar_painel()? }
+}
+
+fn estado() -> Estado needs { std.sys.Fs } { carregar_estado(PASTA) }
+
+fn tem(linhas: Vec<Linha>, titulo: str) -> bool {
+    for l in linhas { if l.titulo == titulo { return true } }
+    false
+}
+
+test "painel: avisa, lista o que esta gratis e guarda no historico" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
+        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        lojas_no_ar(200)
+        let .Some(a) = checou(DIA_30)? else { assert false; return }
+        assert a.texto.contains("Another Crab's Treasure (Epic)")
+        assert a.texto.contains("The Holiday Express (DLC) (Steam)")
+        let e = estado()
+        assert tem(e.agora, "Another Crab's Treasure")
+        assert tem(e.historico, "The Holiday Express (DLC)")
+        assert e.historico[0].quando == "30/12/2026"
+        assert e.falhas.is_empty()
+        assert e.ultima_texto == "30/12/2026 às 14:00"
+        assert lido("$PASTA\\ultima-checagem.txt").starts_with("Checagem de 30/12/2026 às 14:00")
+    }
+}
+
+test "painel: no dia seguinte nao avisa de novo, mas a lista continua" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
+        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        lojas_no_ar(200)
+        let _ = checou(DIA_30)?
+        let antes = estado().historico.len()
+        assert checou(DIA_31)?.is_none()
+        assert estado().historico.len() == antes
+        assert tem(estado().agora, "The Holiday Express (DLC)")
+    }
+}
+
+test "painel: loja fora do ar mantem o que ja se sabia e tenta de novo" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
+        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        lojas_no_ar(200)
+        let _ = checou(DIA_30)?
+        let boa = estado().ultima
+        http.ClientStubCtrl.clear_routes()
+        lojas_no_ar(503)
+        assert checou(DIA_31)?.is_none()
+        let e = estado()
+        assert e.falhas.len() == 1
+        assert e.falhas[0].contains("Epic: ")
+        assert tem(e.agora, "Another Crab's Treasure")
+        assert e.ultima == boa
+    }
+}
+
+test "painel: avisa da falha so na terceira tentativa seguida" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
+        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        lojas_no_ar(503)
+        let _ = checou(DIA_30)?
+        assert checou(DIA_30)?.is_none()
+        let .Some(a) = checou(DIA_30)? else { assert false; return }
+        assert a.texto.contains("Epic")
+        assert checou(DIA_30)?.is_none()
+    }
+}
+
+test "painel: memoria estragada recomeca e conta o que houve" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
+        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        lojas_no_ar(200)
+        salvar("$PASTA\\vistos.json", Memoria { vistos: [] })?
+        std.sys.write_text("$PASTA\\vistos.json", "{estragado")?
+        assert checou(DIA_30)?.is_some()
+        assert estado().falhas[0].contains("vistos.json")
+        let _ = checou(DIA_30)?
+        assert estado().falhas.is_empty()
+    }
+}
+
+test "painel: a lista da luna entra e uma nova substitui a antiga" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
+        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        http.ClientStubCtrl.on_get("/feed/", 200, FEED)
+        lojas_no_ar(200)
+        let .Some(a) = checou(DIA_30)? else { assert false; return }
+        assert a.texto.contains("3 jogos na Luna")
+        assert tem(estado().agora, "Bloodshed (Epic Games Store)")
+        http.ClientStubCtrl.clear_routes()
+        http.ClientStubCtrl.on_get("/feed/", 200, FEED.replace("Bloodshed", "Outro").replace("de-dezembro", "de-janeiro"))
+        lojas_no_ar(200)
+        let _ = checou(DIA_31)?
+        assert tem(estado().agora, "Outro (Epic Games Store)")
+        assert !tem(estado().agora, "Bloodshed (Epic Games Store)")
+        assert tem(estado().historico, "Bloodshed (Epic Games Store)")
+    }
+}
+
+test "painel: um jogo so aparece no titulo do aviso" {
+    let l = Linha { titulo: "X", loja: "GOG", quando: "até 02/01 às 11:00", link: "https://a", vence: 0 }
+    let .Some(a) = montar_aviso([l], []) else { assert false; return }
+    assert a.titulo == "Grátis na GOG"
+    assert a.texto == "X, até 02/01 às 11:00"
+    assert montar_aviso([], []).is_none()
+}
+
+test "painel: oferta vencida some da janela" {
+    let l = Linha { titulo: "X", loja: "GOG", quando: "", link: "https://a", vence: 100 }
+    assert so_validas([l.clone()], std.time.Timestamp { ns: 99 }).len() == 1
+    assert so_validas([l.clone()], std.time.Timestamp { ns: 100 }).is_empty()
+    assert so_validas([Linha { titulo: "X", loja: "GOG", quando: "", link: "https://a", vence: 0 }], std.time.Timestamp { ns: 100 }).len() == 1
+}
+
+fn deve(ultima: str, agora: str) -> bool fails { std.Malformed, std.sys.IoError } {
+    provide { RelogioEm(agora, -3) } { hora_de_checar(std.time.parse_rfc3339(ultima)?.ns)? }
+}
+
+test "painel: uma checagem por dia, depois das 14h, ou ao ligar o PC" {
+    // 14:00 no Brasil são 17:00 em UTC.
+    assert !deve("2026-12-30T17:00:00Z", "2026-12-30T23:00:00Z")?
+    assert !deve("2026-12-30T17:00:00Z", "2026-12-31T16:59:00Z")?
+    assert deve("2026-12-30T17:00:00Z", "2026-12-31T17:00:00Z")?
+    assert deve("2026-12-29T17:00:00Z", "2026-12-31T12:00:00Z")?
+    assert deve("1970-01-01T00:00:00Z", "2026-12-31T12:00:00Z")?
+    // Relógio que voltou no tempo não pode parar as checagens para sempre.
+    assert deve("2030-01-01T00:00:00Z", "2026-12-31T12:00:00Z")?
+}
+
+test "painel: abertas ficam marcadas" {
+    provide { std.sys.MemFs } {
+        let l = Linha { titulo: "X", loja: "GOG", quando: "", link: "https://a", vence: 0 }
+        assert !foi_aberta(PASTA, l)
+        marcar_aberta(PASTA, l)?
+        assert foi_aberta(PASTA, l)
+    }
+}
+
+test "painel: frase da ultima checagem" {
+    let e = Estado { agora: [], historico: [], ultima: 0, ultima_texto: "", falhas: [], tentativas: 0 }
+    assert texto_do_estado(e) == "Ainda não verifiquei."
+    e.ultima_texto = "30/12/2026 às 14:00"
+    assert texto_do_estado(e) == "Última checagem: 30/12/2026 às 14:00."
+    e.falhas = ["Epic: a consulta não funcionou: x", "Adrenaline: y"]
+    assert texto_do_estado(e) == "Última checagem: 30/12/2026 às 14:00. Com problema: Epic, Adrenaline."
+}
+
+test "painel: nome de jogo com sinais nao quebra a notificacao" {
+    let x = xml_do_aviso(Aviso { titulo: "A & B", texto: "<Jogo> \"1\"" })
+    assert x.contains("<text>A &amp; B</text><text>&lt;Jogo&gt; &quot;1&quot;</text>")
+    assert x.starts_with("<toast activationType=\"protocol\" launch=\"resgate-jogos:abrir\">")
+}
