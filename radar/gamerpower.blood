@@ -1,6 +1,6 @@
 // GamerPower: as notícias. Serve para descobrir ofertas que as consultas às lojas não
-// mostram. O que nenhuma loja confirmar aparece como "não confirmado", menos na GOG, que não
-// aceita consultas de programas.
+// mostram. O que nenhuma loja confirmar aparece como "não confirmado", menos na GOG e na
+// IndieGala, que não aceitam consultas de programas.
 namespace radar
 
 const SITE_GAMERPOWER: str = "https://www.gamerpower.com/"
@@ -22,6 +22,7 @@ pub fn plataformas_do_gamerpower(l: Lojas) -> str {
     if l.gog { nomes.push("gog") }
     if l.itch { nomes.push("itchio") }
     if l.ubisoft { nomes.push("ubisoft") }
+    if l.indiegala { nomes.push("drm-free") }
     std.text.join(nomes, ".")
 }
 
@@ -50,7 +51,7 @@ pub fn ler_gamerpower(texto: str, agora: std.time.Timestamp) -> Vec<Oferta> fail
             prazo = .Dia(d)
         }
         ofertas.push(Oferta {
-            loja: lojas_de(n.platforms),
+            loja: lojas_de(n.platforms, n.title),
             titulo: nome_limpo(sem_final(n.title.trim(), " Giveaway")),
             tipo: if n.tipo == "Game" { .Jogo } else if n.tipo == "DLC" { .Dlc } else { .NaoInformado },
             link: if n.gamerpower_url.starts_with(SITE_GAMERPOWER) && link_seguro(n.gamerpower_url) { n.gamerpower_url.clone() } else { "${SITE_GAMERPOWER}giveaways" },
@@ -68,17 +69,22 @@ pub fn pelo_gamerpower(link: str) -> bool { link.starts_with(SITE_GAMERPOWER) }
 pub fn loja_e_origem(l: Linha) -> str needs { Lingua } { if pelo_gamerpower(l.link) { dizer(.PeloGamerPower(l.loja.clone())) } else { l.loja.clone() } }
 
 priv fn alguma_marcada(nomes: str, lojas: Lojas) -> bool {
-    for nome in nomes.split(", ") { if usa_a_fonte(lojas, nome) { return true } }
+    for nome in nomes.split(", ") { if !nome.is_empty() && usa_a_fonte(lojas, nome) { return true } }
     false
 }
 
-priv fn lojas_de(plataformas: str) -> str {
+// Destas lojas, o que vale é a palavra do GamerPower: elas proíbem consultas de programas.
+pub fn so_pelo_gamerpower(loja: str) -> bool { loja == "GOG" || loja == "IndieGala" }
+
+// Para o GamerPower, a IndieGala não é uma plataforma. O nome dela só aparece no título.
+priv fn lojas_de(plataformas: str, titulo: str) -> str {
     let lojas: Vec<str> = []
     for p in plataformas.split(",") {
         let nome = p.trim()
         if nome == "Epic Games Store" { lojas.push("Epic") }
         if nome == "Itch.io" { lojas.push("itch.io") }
         if nome.starts_with("Ubisoft") { lojas.push("Ubisoft") }
+        if nome == "DRM-Free" && titulo.contains(" (IndieGala)") { lojas.push("IndieGala") }
         if nome == "Steam" || nome == "GOG" { lojas.push(nome.clone()) }
     }
     std.text.join(lojas, ", ")

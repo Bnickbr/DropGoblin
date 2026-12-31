@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-6FDB4C?labelColor=3A2A1E" alt="Windows: 10 | 11">
-  <img src="https://img.shields.io/badge/Versão-0.25.0-6FDB4C?labelColor=3A2A1E" alt="Versão: 0.25.0">
+  <img src="https://img.shields.io/badge/Versão-0.26.0-6FDB4C?labelColor=3A2A1E" alt="Versão: 0.26.0">
   <img src="https://img.shields.io/badge/Licença-MIT-6FDB4C?labelColor=3A2A1E" alt="Licença: MIT">
   <img src="https://img.shields.io/badge/Idiomas-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Idiomas: EN | ES | FR | IT | PT">
 </p>
@@ -27,7 +27,7 @@
 
 <p align="center">Escrito por <a href="#créditos"><b>Claude</b></a>, a IA da Anthropic, com ideia e direção de <a href="https://github.com/Bnickbr"><b>Bnickbr</b></a></p>
 
-**O goblin que fareja jogo grátis.** Um programa pequeno para Windows que fica perto do relógio, avisa quando um jogo pago fica grátis na Epic, na GOG, na Steam, na Ubisoft ou na itch.io e abre a página certa para você resgatar. Também compara o preço dos jogos que você escolher na Steam e na Epic e lembra você dos jogos do Prime na Luna. Em português, inglês, espanhol, francês e italiano.
+**O goblin que fareja jogo grátis.** Um programa pequeno para Windows que fica perto do relógio, avisa quando um jogo pago fica grátis na Epic, na GOG, na Steam, na Ubisoft, na itch.io ou na IndieGala e abre a página certa para você resgatar. Também compara o preço dos jogos que você escolher na Steam e na Epic e lembra você dos jogos do Prime na Luna. Em português, inglês, espanhol, francês e italiano.
 
 Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma linguagem nova, pensada para ser escrita por IA.
 
@@ -132,7 +132,7 @@ O programa não usa suas contas. Os dados ficam em `%LOCALAPPDATA%\DropGoblin`, 
 
 ## O que ele mostra
 
-O programa só avisa o que confirmou na própria loja. A exceção é a GOG: as regras dela proíbem a consulta por programas, então os jogos grátis dela vêm do GamerPower, e a lista diz isso. Na Epic e na Steam, vale o país configurado no Windows.
+O programa só avisa o que confirmou na própria loja. As exceções são a GOG e a IndieGala: as regras delas proíbem a consulta por programas, então os jogos grátis delas vêm do GamerPower, e a lista diz isso. Na Epic e na Steam, vale o país configurado no Windows.
 
 | Loja | Começa marcada? | Observação |
 |---|---|---|
@@ -140,6 +140,7 @@ O programa só avisa o que confirmou na própria loja. A exceção é a GOG: as 
 | GOG | Sim | Divulgado pelo GamerPower e não confirmado na loja. O botão abre a página do GamerPower, que leva à GOG |
 | Ubisoft | Sim | Dá jogos poucas vezes por ano. Teste, demonstração e jogo que é sempre grátis não entram |
 | itch.io | Não | São muitos jogos pequenos, quase todo dia. Só entra jogo pago com 100% de desconto, que fica na sua conta |
+| IndieGala | Não | Quase tudo é jogo pequeno. Divulgado pelo GamerPower, como na GOG, e quase sempre sem prazo. Sem prazo, não há último aviso |
 | Prime Gaming (Luna) | Sim | Só lembrete e lista do mês, como explicado abaixo. Sem assinatura Prime, desmarque |
 
 **Marcou uma loja?** O programa busca na hora. **Desmarcou?** Os jogos dela somem da lista, mas o histórico continua.

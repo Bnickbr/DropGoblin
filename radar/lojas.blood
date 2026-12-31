@@ -2,12 +2,12 @@
 namespace radar
 
 @derive(Copy)
-pub enum Loja { Epic, Gog, Steam, Luna, Ubisoft, Itch }
+pub enum Loja { Epic, Gog, Steam, Luna, Ubisoft, Itch, IndieGala }
 
-pub const TODAS_AS_LOJAS: [Loja; 6] = [.Epic, .Gog, .Steam, .Luna, .Ubisoft, .Itch]
+pub const TODAS_AS_LOJAS: [Loja; 7] = [.Epic, .Gog, .Steam, .Luna, .Ubisoft, .Itch, .IndieGala]
 
-// O que faltar no arquivo vale o que está aqui. A itch.io começa desmarcada: são muitos
-// jogos pequenos, quase todo dia.
+// O que faltar no arquivo vale o que está aqui. A itch.io e a IndieGala começam
+// desmarcadas: quase tudo nelas é jogo pequeno.
 @derive(Copy, std.Json)
 pub struct Lojas {
     pub epic: bool = true,
@@ -16,6 +16,7 @@ pub struct Lojas {
     pub luna: bool = true,
     pub ubisoft: bool = true,
     pub itch: bool = false,
+    pub indiegala: bool = false,
     pub dlc: bool = true,
 }
 
@@ -28,6 +29,7 @@ pub fn nome_da_loja(l: Loja) -> str {
         .Luna => "Prime Gaming (Luna)",
         .Ubisoft => "Ubisoft",
         .Itch => "itch.io",
+        .IndieGala => "IndieGala",
     }
 }
 
@@ -40,6 +42,7 @@ priv fn loja_da_fonte(fonte: str) -> Option<Loja> {
         "Luna" | "Adrenaline" => .Some(.Luna),
         "Ubisoft" => .Some(.Ubisoft),
         "itch.io" => .Some(.Itch),
+        "IndieGala" => .Some(.IndieGala),
         _ => .None,
     }
 }
@@ -52,6 +55,7 @@ pub fn usa(l: Lojas, loja: Loja) -> bool {
         .Luna => l.luna,
         .Ubisoft => l.ubisoft,
         .Itch => l.itch,
+        .IndieGala => l.indiegala,
     }
 }
 
@@ -79,6 +83,7 @@ pub fn trocar_loja(mut l: Lojas, loja: Loja) {
         .Luna => { l.luna = !l.luna },
         .Ubisoft => { l.ubisoft = !l.ubisoft },
         .Itch => { l.itch = !l.itch },
+        .IndieGala => { l.indiegala = !l.indiegala },
     }
 }
 

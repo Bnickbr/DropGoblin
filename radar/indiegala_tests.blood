@@ -1,0 +1,36 @@
+// A IndieGala proíbe a coleta por programas. Dela, como da GOG, só se sabe o que o GamerPower diz.
+namespace radar
+
+// Como o GamerPower respondeu em 31/12/2026 a "drm-free", só com o que o programa lê.
+const SEM_TRAVA: str = r#"[
+{"title":"My Darkest Witch (IndieGala) Giveaway","gamerpower_url":"https://www.gamerpower.com/my-darkest-witch-indiegala-giveaway","type":"Game","platforms":"PC, DRM-Free","end_date":"N/A"},
+{"title":"Jogo da itch (Itch.io) Giveaway","gamerpower_url":"https://www.gamerpower.com/itch","type":"Game","platforms":"PC, Itch.io, DRM-Free","end_date":"N/A"},
+{"title":"Jogo de outro site Giveaway","gamerpower_url":"https://www.gamerpower.com/outro","type":"Game","platforms":"PC, DRM-Free","end_date":"N/A"},
+{"title":"Chave da Steam (IndieGala) Key Giveaway","gamerpower_url":"https://www.gamerpower.com/chave","type":"Game","platforms":"PC, Steam","end_date":"N/A"}]"#
+
+fn so_indiegala() -> Lojas { Lojas { epic: false, gog: false, steam: false, luna: false, ubisoft: false, indiegala: true } }
+
+test "indiegala: so entra o que e dela, pelo GamerPower e sem consultar a loja" {
+    provide { LinguaPortuguesa, http.Client.Stub(.empty()), RelogioEm(DIA_30, -3) } {
+        http.ClientStubCtrl.on_get("/api/filter", 200, SEM_TRAVA)
+        let c = consultar_tudo(as_22h()?, so_indiegala())
+        assert c.falhas.is_empty() && c.promocoes.nao_confirmadas.is_empty() && c.promocoes.agora.len() == 1
+        assert http.ClientStubCtrl.request_count() == 1
+        let o = c.promocoes.agora[0]
+        assert o.titulo == "My Darkest Witch" && o.loja == "IndieGala"
+        assert tesouro(linha_da_oferta(o))?.detalhe.starts_with("IndieGala, pelo GamerPower · jogo")
+    }
+}
+
+test "indiegala: o GamerPower fora do ar nao apaga o jogo, e desmarcar a loja esconde" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
+        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        salvar_lojas(PASTA, so_indiegala())?
+        http.ClientStubCtrl.on_get("/api/filter", 200, SEM_TRAVA)
+        assert checou(DIA_30)?.is_some() && tem(estado().agora, "My Darkest Witch")
+        http.ClientStubCtrl.clear_routes()
+        let _ = checou(DIA_31)?
+        assert tem(so_da_escolha(estado(), so_indiegala()).agora, "My Darkest Witch")
+        assert so_da_escolha(estado(), Lojas {}).agora.is_empty()
+    }
+}

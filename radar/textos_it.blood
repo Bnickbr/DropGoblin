@@ -70,7 +70,7 @@ pub fn em_italiano(f: Frase) -> str {
         .Cancelar => "Annulla",
         .OndeEuFarejo => "Dove fiuto?",
         .MarqueAsLojas => "Seleziona solo i negozi che usi.",
-        .MostrarDlc => "Mostra i DLC (extra dei giochi)",
+        .MostrarDlc => "Mostra i DLC",
         .Pronto => "Fatto",
         .Sobre => "Info",
         .SouODropGoblin => "Sono DropGoblin!",

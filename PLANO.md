@@ -792,7 +792,7 @@ Feito em 31/12/2026, na versão 0.25.0. A caixa "Mostrar DLCs" fica nos Ajustes,
 
 ## Mais lojas: estudo de 31/12/2026
 
-Só estudo: nada foi construído. A regra é a de sempre: nenhuma consulta a um site que a proíba.
+**A IndieGala entrou na versão 0.26.0,** no mesmo dia, como descrito abaixo. As outras ficaram só no estudo. A regra é a de sempre: nenhuma consulta a um site que a proíba.
 
 | Loja | Dá jogos para ficar? | Dá para incluir? |
 | --- | --- | --- |
@@ -805,5 +805,5 @@ Só estudo: nada foi construído. A regra é a de sempre: nenhuma consulta a um 
 | Fanatical | Não pesquisei a fundo | Sem resposta: não consegui ler as regras |
 
 - **IndieGala:** as regras dela (atualizadas em 25/05/2020) proíbem coleta por programa. Mas o [GamerPower](https://www.gamerpower.com/api-read) permite o uso por programas, com crédito e link. Em 31/12/2026, ele listava sete jogos dela, com o filtro `drm-free` e "(IndieGala)" no título. Nenhum tinha prazo, então o último aviso não funcionaria. Pelas instruções dele, o jogo entra na biblioteca da conta.
-- **Como ficaria:** igual à GOG. O item viria do GamerPower, marcado como não confirmado na loja, e o botão abriria a página dele. A caixa começaria desmarcada, como a da itch.io.
+- **Como ficou:** igual à GOG. O item vem do GamerPower, a lista diz isso, e o botão abre a página dele. A caixa começa desmarcada, como a da itch.io. Só entram os itens sem trava com "(IndieGala)" no título, não chaves da Steam. Conferido com a resposta real: vieram os sete jogos. O preço cheio é o do jogo de mesmo nome na Steam. Não testado: resgatar um deles.
 - **Fontes, lidas em 31/12/2026:** [IndieGala](https://www.indiegala.com/terms-of-service), [EA](https://tos.ea.com/legalapp/WEBTERMS/US/en/PC/), [Microsoft](https://www.microsoft.com/en-us/servicesagreement/), [Blizzard](https://www.blizzard.com/en-us/legal/fba4d00f-c7e4-4883-b8b9-1b4500a402ea/blizzard-end-user-license-agreement) e [PC Gamer](https://www.pcgamer.com/origins-free-game-program-on-the-house-has-been-retired), sobre o fim do "On the House". As da EA, da Microsoft e da Blizzard foram lidas só em parte.

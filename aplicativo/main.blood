@@ -106,7 +106,7 @@ const AVISAR: i32 = 609
 const ROTULO_DO_PEDIDO: i32 = 119
 const LOJA: i32 = 610
 // Logo depois da última loja.
-const DLC: i32 = 616
+const DLC: i32 = 617
 const ALVO: i32 = 620
 // Estes também servem para os jogos do baú.
 const JOGO_ACHADO: i32 = 630

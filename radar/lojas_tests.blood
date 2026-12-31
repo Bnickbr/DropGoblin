@@ -4,10 +4,10 @@ namespace radar
 // As lojas dos testes que não tratam da escolha.
 fn so_as_classicas() -> Lojas { Lojas { ubisoft: false } }
 
-test "lojas: sem escolha gravada, todas menos a itch.io" {
+test "lojas: sem escolha gravada, todas menos a itch.io e a IndieGala" {
     provide { std.sys.MemFs } {
         let l = carregar_lojas(PASTA)
-        for loja in TODAS_AS_LOJAS { assert usa(l, loja) == !(loja is .Itch) }
+        for loja in TODAS_AS_LOJAS { assert usa(l, loja) == !(loja is .Itch || loja is .IndieGala) }
     }
 }
 
@@ -48,6 +48,7 @@ test "lojas: a janela so mostra jogos e problemas das lojas marcadas" {
 test "lojas: o GamerPower so procura nas lojas marcadas" {
     assert plataformas_do_gamerpower(Lojas {}) == "epic-games-store.steam.gog.ubisoft"
     assert plataformas_do_gamerpower(Lojas { epic: false, gog: false, steam: false, ubisoft: false, itch: true }) == "itchio"
+    assert plataformas_do_gamerpower(Lojas { epic: false, gog: false, steam: false, ubisoft: false, indiegala: true }) == "drm-free"
     assert plataformas_do_gamerpower(Lojas { epic: false, gog: false, steam: false, ubisoft: false }) == ""
 }
 

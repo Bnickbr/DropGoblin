@@ -14,12 +14,13 @@ pub fn nome_do_alvo(alvo: i64, atual: i64) -> str needs { Lingua } {
     if alvo == atual { dizer(.Atual(nome)) } else { nome }
 }
 
-// Duas colunas de três lojas. Embaixo delas, a linha das DLCs.
+// Duas colunas de três lojas. Na quarta linha, a última loja e as DLCs.
 pub fn lugar_da_loja(i: u64) -> Lugar {
+    if i == 6 { return Lugar { x: 98, y: 266, l: 180, a: 30 } }
     Lugar { x: if i < 3 { 98 } else { 288 }, y: 170 + 32 * (i % 3).to_i32(), l: 180, a: 30 }
 }
 
-pub fn lugar_da_dlc() -> Lugar { Lugar { x: 98, y: 266, l: 364, a: 30 } }
+pub fn lugar_da_dlc() -> Lugar { Lugar { x: 288, y: 266, l: 180, a: 30 } }
 
 // As caixas da plaquinha: as lojas e, por último, as DLCs.
 pub fn lugar_da_caixa(i: u64) -> Lugar { if i < TODAS_AS_LOJAS.len() { lugar_da_loja(i) } else { lugar_da_dlc() } }

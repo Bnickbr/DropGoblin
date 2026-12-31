@@ -300,15 +300,15 @@ try {
         [void](Esperar { [J]::Visivel -and [J]::Situacao } 10)
         $antes = [J]::Linhas(200, 4)
         [J]::Apertar(110)
-        $abriu = Esperar { [J]::Linhas(610, 6) -eq 6 } 3
+        $abriu = Esperar { [J]::Linhas(610, 7) -eq 7 } 3
         [J]::Apertar(610)
         $gravou = Esperar { try { -not ([IO.File]::ReadAllText("$dados\stores.json") | ConvertFrom-Json).epic } catch { $false } } 3
         [J]::TeclaEm(610, 0x1B)
-        $sumiu = Esperar { [J]::Linhas(610, 6) -eq 0 -and [J]::Linhas(200, 4) -eq 1 } 3
+        $sumiu = Esperar { [J]::Linhas(610, 7) -eq 0 -and [J]::Linhas(200, 4) -eq 1 } 3
         Conferir 'escolha de lojas' ($antes -eq 2 -and $abriu -and $gravou -and $sumiu -and -not [J]::Verificando) "- $antes $abriu $gravou $sumiu"
 
         # Marca de novo: o jogo volta, e a busca só começa em Pronto.
-        [J]::Apertar(110); [void](Esperar { [J]::Linhas(610, 6) -eq 6 } 3); [J]::Apertar(610)
+        [J]::Apertar(110); [void](Esperar { [J]::Linhas(610, 7) -eq 7 } 3); [J]::Apertar(610)
         $gravou = Esperar { try { ([IO.File]::ReadAllText("$dados\stores.json") | ConvertFrom-Json).epic } catch { $false } } 3
         [J]::Apertar(605)
         Conferir 'loja marcada pede uma busca' ($gravou -and (Esperar { [J]::Linhas(200, 4) -eq 2 } 3) -and (Esperar { [J]::Verificando } 3)) "- $gravou"
@@ -323,8 +323,8 @@ try {
         [void](Esperar { [J]::Visivel -and [J]::Situacao } 10)
         $antes = [J]::Linhas(200, 4)
         $vistas = foreach ($falta in 1, 2) {
-            [J]::Apertar(110); [void](Esperar { [J]::Linhas(616, 1) -eq 1 } 3); [J]::Apertar(616); [J]::Apertar(605)
-            Esperar { [J]::Linhas(616, 1) -eq 0 -and [J]::Linhas(200, 4) -eq $falta } 3
+            [J]::Apertar(110); [void](Esperar { [J]::Linhas(617, 1) -eq 1 } 3); [J]::Apertar(617); [J]::Apertar(605)
+            Esperar { [J]::Linhas(617, 1) -eq 0 -and [J]::Linhas(200, 4) -eq $falta } 3
         }
         Conferir 'esconde e mostra as DLCs' ($antes -eq 2 -and $vistas -notcontains $false -and -not [J]::Verificando) "- $antes $vistas"
         Fechar $p; $p = $null
@@ -372,7 +372,7 @@ try {
     $p = Abrir ''
     [void](Esperar { [J]::Visivel -and [J]::Situacao } 10)
     $lingua = $linguas[0]
-    $abrirPlaca = { [J]::Apertar(110); [void](Esperar { [J]::Linhas(610, 6) -eq 6 } 3); if ($Fotos) { Start-Sleep -Milliseconds 300; [J]::Foto("$album\$lingua-lojas.png") }; [J]::Apertar(606); Esperar { [J]::Linhas(600, 2) -eq 2 } 3 }
+    $abrirPlaca = { [J]::Apertar(110); [void](Esperar { [J]::Linhas(610, 7) -eq 7 } 3); if ($Fotos) { Start-Sleep -Milliseconds 300; [J]::Foto("$album\$lingua-lojas.png") }; [J]::Apertar(606); Esperar { [J]::Linhas(600, 2) -eq 2 } 3 }
     $abriu = & $abrirPlaca
     if ($Fotos) { Start-Sleep -Milliseconds 300; [J]::Foto("$album\hora-automatica.png") }
     $sozinha = $abriu -and [J]::Linhas(104, 12) -eq 1 -and [J]::Linhas(606, 14) -eq 0

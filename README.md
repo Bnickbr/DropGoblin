@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-6FDB4C?labelColor=3A2A1E" alt="Windows: 10 | 11">
-  <img src="https://img.shields.io/badge/Version-0.25.0-6FDB4C?labelColor=3A2A1E" alt="Version: 0.25.0">
+  <img src="https://img.shields.io/badge/Version-0.26.0-6FDB4C?labelColor=3A2A1E" alt="Version: 0.26.0">
   <img src="https://img.shields.io/badge/License-MIT-6FDB4C?labelColor=3A2A1E" alt="License: MIT">
   <img src="https://img.shields.io/badge/Languages-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Languages: EN | ES | FR | IT | PT">
 </p>
@@ -27,7 +27,7 @@
 
 <p align="center">Written by <a href="#credits"><b>Claude</b></a>, Anthropic's AI, from an idea by <a href="https://github.com/Bnickbr"><b>Bnickbr</b></a>, who directed the project</p>
 
-**The goblin that sniffs out free games.** A small Windows app that sits next to the clock, tells you when a paid game becomes free on Epic, GOG, Steam, Ubisoft or itch.io, and opens the right page so you can claim it. It also compares the price of the games you pick on Steam and Epic and reminds you about the Prime games on Luna. Available in English, Spanish, French, Italian and Brazilian Portuguese.
+**The goblin that sniffs out free games.** A small Windows app that sits next to the clock, tells you when a paid game becomes free on Epic, GOG, Steam, Ubisoft, itch.io or IndieGala, and opens the right page so you can claim it. It also compares the price of the games you pick on Steam and Epic and reminds you about the Prime games on Luna. Available in English, Spanish, French, Italian and Brazilian Portuguese.
 
 It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new language designed to be written by AI.
 
@@ -132,7 +132,7 @@ The app does not use your accounts. Its data stays in `%LOCALAPPDATA%\DropGoblin
 
 ## What it shows
 
-The app only alerts you about what it has confirmed in the store itself. GOG is the exception: its rules forbid programs from looking, so its free games come from GamerPower, and the list says so. On Epic and Steam, it uses the country set in Windows.
+The app only alerts you about what it has confirmed in the store itself. GOG and IndieGala are the exceptions: their rules forbid programs from looking, so their free games come from GamerPower, and the list says so. On Epic and Steam, it uses the country set in Windows.
 
 | Store | On by default? | Notes |
 |---|---|---|
@@ -140,6 +140,7 @@ The app only alerts you about what it has confirmed in the store itself. GOG is 
 | GOG | Yes | Announced by GamerPower and not confirmed in the store. The button opens GamerPower's page, which leads to GOG |
 | Ubisoft | Yes | It gives games away a few times a year. Trials, demos and games that are always free are left out |
 | itch.io | No | It has many small games, almost every day. Only paid games at 100% off are included, because you keep those in your account |
+| IndieGala | No | Mostly small games. Announced by GamerPower, like GOG, and almost always without an end date. With no end date, there is no last call |
 | Prime Gaming (Luna) | Yes | Only a reminder and a monthly list, as explained below. If you do not have Prime, turn it off |
 
 **Turned a store on?** The app checks right away. **Turned one off?** Its games leave the list, but your history stays.

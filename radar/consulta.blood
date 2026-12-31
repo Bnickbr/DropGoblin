@@ -35,12 +35,11 @@ pub fn consultar_tudo(agora: std.time.Timestamp, lojas: Lojas) -> Consulta needs
     }
     let itch = consultar_itch(move noticias, agora)
     if itch.falha is .Some(motivo) { falhas.push(Falha { fonte: "itch.io", motivo: motivo.clone() }) }
-    // A GOG não aceita consultas de programas. Dela, vale o que o GamerPower diz.
     for o in sem_confirmacao(itch.resto.clone(), p.agora) {
-        if o.loja != "GOG" { p.nao_confirmadas.push(o.clone()); continue }
-        let da_gog = o.clone()
-        da_gog.titulo = o.titulo.replace(" (GOG)", "")
-        p.agora.push(move da_gog)
+        if !so_pelo_gamerpower(o.loja) { p.nao_confirmadas.push(o.clone()); continue }
+        let divulgada = o.clone()
+        divulgada.titulo = o.titulo.replace(" (${o.loja})", "")
+        p.agora.push(move divulgada)
     }
     for o in itch.confirmadas { p.agora.push(o.clone()) }
     Consulta { promocoes: move p, falhas: move falhas }

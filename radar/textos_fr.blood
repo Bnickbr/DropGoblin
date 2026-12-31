@@ -71,7 +71,7 @@ pub fn em_frances(f: Frase) -> str {
         .Cancelar => "Annuler",
         .OndeEuFarejo => "Où dois-je flairer\u{A0}?",
         .MarqueAsLojas => "Coche seulement les boutiques que tu utilises.",
-        .MostrarDlc => "Afficher les DLC (extras de jeux)",
+        .MostrarDlc => "Afficher les DLC",
         .Pronto => "Terminé",
         .Sobre => "À propos",
         .SouODropGoblin => "Je suis DropGoblin\u{A0}!",

@@ -130,8 +130,8 @@ priv fn continua_valendo(l: Linha, falhas: Vec<Falha>, da_luna: Vec<Linha>, loja
         return true
     }
     for f in falhas {
-        // Sem o GamerPower, não dá para saber o que há na itch.io nem na GOG.
-        if f.fonte == l.loja || (f.fonte == "GamerPower" && (l.loja == "itch.io" || l.loja == "GOG")) { return true }
+        // Sem o GamerPower, não dá para saber o que há nestas lojas.
+        if f.fonte == l.loja || (f.fonte == "GamerPower" && (l.loja == "itch.io" || so_pelo_gamerpower(l.loja))) { return true }
     }
     false
 }
