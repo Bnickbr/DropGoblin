@@ -621,3 +621,4 @@ Pronto em 31/12/2026, na versão 0.17.0. São 244 testes sem acesso às lojas, t
 1. Mude o número em `radar/versao.blood`, `aplicativo/package.blood` e `instalador/instalador.iss`. O `empacotar.ps1` para se eles forem diferentes.
 2. Rode `testar.ps1 -Completo` e depois `empacotar.ps1`.
 3. No GitHub, crie uma versão (Release) com a etiqueta `v` e o número, como `v0.17.0`, e anexe o `DropGoblin-Setup.exe`. Sem a etiqueta nesse formato, ninguém é avisado. Rascunhos e versões de teste também não contam.
+4. No `README.md` e no `README.pt-BR.md`, mude o número do selo da versão. Na primeira publicação, tire esse selo e ligue os de estrelas, downloads e última versão, que estão prontos em um comentário: eles só funcionam com o repositório aberto.

@@ -1,8 +1,29 @@
-<img src="aplicativo/icone.png" width="96" align="right" alt="Green goblin, the app icon">
+<p align="center"><img src="site/banner.png" alt="DropGoblin: the goblin that sniffs out free games. Two app windows, one with free games and one with deals"></p>
 
-# DropGoblin
+<h1 align="center">DropGoblin</h1>
 
-**English** | [Português](README.pt-BR.md)
+<p align="center">
+  <a href="https://github.com/Bnickbr/DropGoblin/releases/latest"><b>Download for Windows</b></a> ·
+  <a href="#how-to-use-it">How to use it</a> ·
+  <a href="https://github.com/Bnickbr/DropGoblin/issues">Report a problem</a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-6FDB4C?labelColor=3A2A1E" alt="Windows: 10 | 11">
+  <img src="https://img.shields.io/badge/Version-0.17.0-6FDB4C?labelColor=3A2A1E" alt="Version: 0.17.0">
+  <img src="https://img.shields.io/badge/License-MIT-6FDB4C?labelColor=3A2A1E" alt="License: MIT">
+  <img src="https://img.shields.io/badge/Languages-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Languages: EN | ES | FR | IT | PT">
+</p>
+
+<!-- Turn on when the repository is public and has a release
+<p align="center">
+  <img src="https://img.shields.io/github/stars/Bnickbr/DropGoblin?color=6FDB4C&labelColor=3A2A1E" alt="Stars">
+  <img src="https://img.shields.io/github/downloads/Bnickbr/DropGoblin/total?color=6FDB4C&labelColor=3A2A1E" alt="Downloads">
+  <img src="https://img.shields.io/github/v/release/Bnickbr/DropGoblin?color=6FDB4C&labelColor=3A2A1E" alt="Latest">
+</p>
+-->
+
+<p align="center"><b>English</b> · <a href="README.pt-BR.md">Português</a></p>
 
 **The goblin that sniffs out free games.** A small Windows app that sits next to the clock, tells you when a paid game becomes free on Epic, GOG, Steam, Ubisoft or itch.io, and opens the right page so you can claim it. It also watches the price of any Steam games you pick and reminds you about the Prime games on Luna. Available in English, Spanish, French, Italian and Brazilian Portuguese.
 

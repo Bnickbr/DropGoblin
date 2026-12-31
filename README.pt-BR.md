@@ -1,8 +1,29 @@
-<img src="aplicativo/icone.png" width="96" align="right" alt="Goblin verde, o ícone do programa">
+<p align="center"><img src="site/banner.pt-BR.png" alt="DropGoblin: o goblin que fareja jogo grátis. Duas janelas do programa, uma com jogos grátis e outra com promoções"></p>
 
-# DropGoblin
+<h1 align="center">DropGoblin</h1>
 
-[English](README.md) | **Português**
+<p align="center">
+  <a href="https://github.com/Bnickbr/DropGoblin/releases/latest"><b>Baixar para Windows</b></a> ·
+  <a href="#como-usar">Como usar</a> ·
+  <a href="https://github.com/Bnickbr/DropGoblin/issues">Relatar um problema</a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-6FDB4C?labelColor=3A2A1E" alt="Windows: 10 | 11">
+  <img src="https://img.shields.io/badge/Versão-0.17.0-6FDB4C?labelColor=3A2A1E" alt="Versão: 0.17.0">
+  <img src="https://img.shields.io/badge/Licença-MIT-6FDB4C?labelColor=3A2A1E" alt="Licença: MIT">
+  <img src="https://img.shields.io/badge/Idiomas-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Idiomas: EN | ES | FR | IT | PT">
+</p>
+
+<!-- Ligar quando o repositório for público e tiver uma versão publicada
+<p align="center">
+  <img src="https://img.shields.io/github/stars/Bnickbr/DropGoblin?color=6FDB4C&labelColor=3A2A1E" alt="Stars">
+  <img src="https://img.shields.io/github/downloads/Bnickbr/DropGoblin/total?color=6FDB4C&labelColor=3A2A1E" alt="Downloads">
+  <img src="https://img.shields.io/github/v/release/Bnickbr/DropGoblin?color=6FDB4C&labelColor=3A2A1E" alt="Latest">
+</p>
+-->
+
+<p align="center"><a href="README.md">English</a> · <b>Português</b></p>
 
 **O goblin que fareja jogo grátis.** Um programa pequeno para Windows que fica perto do relógio, avisa quando um jogo pago fica grátis na Epic, na GOG, na Steam, na Ubisoft ou na itch.io e abre a página certa para você resgatar. Também vigia o preço dos jogos da Steam que você escolher e lembra você dos jogos do Prime na Luna. Em português, inglês, espanhol, francês e italiano.
 
