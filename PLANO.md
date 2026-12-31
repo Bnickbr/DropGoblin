@@ -785,3 +785,25 @@ Feito em 31/12/2026, na versão 0.24.0.
 - **O balão** não tira o teclado de ninguém, some em 8 segundos ou com um clique, e fica enquanto o mouse estiver em cima. O desenho é feito em Blood (`aplicativo/balao.blood`).
 - **O que já foi dito** fica em `chat.json`. A caixa para desligar fica em Ajustes, "Sons, gestos e frases…".
 - **Não testado:** barra do Windows em cima ou dos lados, ícone escondido na setinha `^`, alto contraste, dois monitores com escalas diferentes e um leitor de telas de verdade.
+
+## Esconder as DLCs: resultado
+
+Feito em 31/12/2026, na versão 0.25.0. A caixa "Mostrar DLCs" fica nos Ajustes, abaixo das lojas, e começa marcada. Desmarcada, as DLCs não aparecem, não geram aviso e não entram no histórico. Marcada de novo, elas voltam na hora, sem aviso atrasado. Um item de tipo desconhecido aparece sempre. A aba Promoções não muda.
+
+## Mais lojas: estudo de 31/12/2026
+
+Só estudo: nada foi construído. A regra é a de sempre: nenhuma consulta a um site que a proíba.
+
+| Loja | Dá jogos para ficar? | Dá para incluir? |
+| --- | --- | --- |
+| IndieGala | Sim, cerca de dois por mês, quase todos pequenos | **Sim, pelo GamerPower,** sem tocar no site dela |
+| STOVE | Às vezes. Havia um no GamerPower, o GigaBash | Dá, pelo GamerPower, mas é um jogo só |
+| EA | O programa "On the House" acabou em julho de 2018, e não achei outro | Não vale a pena |
+| Microsoft / Xbox | Não achei nenhum para ficar. O que aparece são extras e assinatura | Não. O contrato cita coleta não permitida |
+| Battle.net | Não achei nenhum | Não. A licença proíbe coletar dados com programa não autorizado |
+| Humble Bundle | Não achei nenhum em 2026 | Sem resposta: não consegui ler as regras |
+| Fanatical | Não pesquisei a fundo | Sem resposta: não consegui ler as regras |
+
+- **IndieGala:** as regras dela (atualizadas em 25/05/2020) proíbem coleta por programa. Mas o [GamerPower](https://www.gamerpower.com/api-read) permite o uso por programas, com crédito e link. Em 31/12/2026, ele listava sete jogos dela, com o filtro `drm-free` e "(IndieGala)" no título. Nenhum tinha prazo, então o último aviso não funcionaria. Pelas instruções dele, o jogo entra na biblioteca da conta.
+- **Como ficaria:** igual à GOG. O item viria do GamerPower, marcado como não confirmado na loja, e o botão abriria a página dele. A caixa começaria desmarcada, como a da itch.io.
+- **Fontes, lidas em 31/12/2026:** [IndieGala](https://www.indiegala.com/terms-of-service), [EA](https://tos.ea.com/legalapp/WEBTERMS/US/en/PC/), [Microsoft](https://www.microsoft.com/en-us/servicesagreement/), [Blizzard](https://www.blizzard.com/en-us/legal/fba4d00f-c7e4-4883-b8b9-1b4500a402ea/blizzard-end-user-license-agreement) e [PC Gamer](https://www.pcgamer.com/origins-free-game-program-on-the-house-has-been-retired), sobre o fim do "On the House". As da EA, da Microsoft e da Blizzard foram lidas só em parte.

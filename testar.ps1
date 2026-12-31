@@ -316,6 +316,20 @@ try {
         Fechar $p; $p = $null
         Remove-Item "$dados\stores.json" -ErrorAction SilentlyContinue
 
+        # Desmarca as DLCs: só a DLC some, e marcar de novo a traz de volta sem busca.
+        $extra = & $um 'Roupas (DLC)' 'Epic'; $extra.tipo = 'Dlc'
+        Gravar @((& $um 'Da Epic' 'Epic'), $extra) $agora
+        $p = Abrir ''
+        [void](Esperar { [J]::Visivel -and [J]::Situacao } 10)
+        $antes = [J]::Linhas(200, 4)
+        $vistas = foreach ($falta in 1, 2) {
+            [J]::Apertar(110); [void](Esperar { [J]::Linhas(616, 1) -eq 1 } 3); [J]::Apertar(616); [J]::Apertar(605)
+            Esperar { [J]::Linhas(616, 1) -eq 0 -and [J]::Linhas(200, 4) -eq $falta } 3
+        }
+        Conferir 'esconde e mostra as DLCs' ($antes -eq 2 -and $vistas -notcontains $false -and -not [J]::Verificando) "- $antes $vistas"
+        Fechar $p; $p = $null
+        Remove-Item "$dados\stores.json" -ErrorAction SilentlyContinue
+
         # A hora desta ronda acabou de passar. Só busca se a última foi antes dela.
         [IO.File]::WriteAllText("$dados\schedule.json", "{`"hora`":$((Get-Date).Hour)}")
         foreach ($caso in @(@('PC ligado depois da hora confere', 26, $true), @('com a ronda de hoje feita, espera', 0, $false))) {

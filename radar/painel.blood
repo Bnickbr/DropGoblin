@@ -82,7 +82,7 @@ pub fn checar_painel() -> Option<Aviso> needs { http.Client, Lingua, std.sys.Clo
         let l = linha_da_oferta(o)
         // O GamerPower corrige prazos, e isso não é um jogo novo.
         let so_mudou = pelo_gamerpower(l.link) && tem_a_linha(e.agora, l)
-        if !so_mudou && !ja_pegou(bau, l) { novas.push(move l) }
+        if !so_mudou && !ja_pegou(bau, l) && combina(lojas, l) { novas.push(move l) }
         marcar_uma(mut memoria, o, "agora")
     }
     let aviso = montar_aviso(novas, da_luna)?

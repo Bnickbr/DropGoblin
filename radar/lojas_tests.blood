@@ -110,3 +110,29 @@ test "lojas: so uma loja recem-marcada pede outra busca" {
     assert tem_loja_nova(Lojas { epic: false }, Lojas {})
     assert tem_loja_nova(Lojas {}, Lojas { epic: false, itch: true })
 }
+
+test "lojas: sem as DLCs, elas nao aparecem nem viram aviso, e voltam ao marcar" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
+        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        lojas_no_ar(200)
+        let sem = Lojas { dlc: false }
+        salvar_lojas(PASTA, sem)?
+        assert !carregar_lojas(PASTA).dlc && carregar_lojas(PASTA).epic
+        let .Some(a) = checou(DIA_30)? else { assert false; return }
+        assert a.texto.contains("Another Crab's Treasure") && !a.texto.contains("Holiday Express")
+        assert !tem(estado().historico, "The Holiday Express (DLC)")
+        assert !tem(so_da_escolha(estado(), sem).agora, "The Holiday Express (DLC)")
+        // Marcada de novo, a DLC volta na hora, sem aviso atrasado.
+        salvar_lojas(PASTA, Lojas {})?
+        assert tem(so_da_escolha(estado(), Lojas {}).agora, "The Holiday Express (DLC)")
+        assert checou(DIA_31)?.is_none()
+    }
+}
+
+test "lojas: um item sem tipo informado aparece mesmo sem as DLCs" {
+    let l = achado("A", "Epic")
+    l.tipo = .None
+    assert combina(Lojas { dlc: false }, l)
+    l.tipo = .Some(.Dlc)
+    assert !combina(Lojas { dlc: false }, l) && combina(Lojas {}, l)
+}

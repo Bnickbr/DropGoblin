@@ -1,4 +1,4 @@
-// As lojas que você marcou. A escolha fica em stores.json, gravado só pela janela.
+// As lojas que você marcou, e se as DLCs aparecem. A escolha fica em stores.json, gravado só pela janela.
 namespace radar
 
 @derive(Copy)
@@ -16,6 +16,7 @@ pub struct Lojas {
     pub luna: bool = true,
     pub ubisoft: bool = true,
     pub itch: bool = false,
+    pub dlc: bool = true,
 }
 
 // Como cada uma aparece na lista de escolha.
@@ -92,10 +93,13 @@ pub fn salvar_lojas(pasta: str, l: Lojas) needs { std.sys.Fs } fails { std.sys.I
     std.sys.Fs.write_atomic("$pasta\\stores.json", std.json.encode(l))?
 }
 
+// O que você quer ver. Um item sem tipo informado aparece: pode ser um jogo.
+pub fn combina(l: Lojas, x: Linha) -> bool { usa_a_fonte(l, x.loja) && (l.dlc || !(x.tipo is .Some(.Dlc))) }
+
 // O histórico fica inteiro: ele conta o que já aconteceu.
 pub fn so_da_escolha(e: Estado, l: Lojas) -> Estado {
     let r = e.clone()
-    r.agora.retain({ x => usa_a_fonte(l, x.loja) })
+    r.agora.retain({ x => combina(l, x) })
     r.problemas.retain({ fonte => usa_a_fonte(l, fonte) })
     r
 }

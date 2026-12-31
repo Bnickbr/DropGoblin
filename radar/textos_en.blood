@@ -70,6 +70,7 @@ pub fn em_ingles(f: Frase) -> str {
         .Cancelar => "Cancel",
         .OndeEuFarejo => "Where should I sniff?",
         .MarqueAsLojas => "Tick only the stores you use.",
+        .MostrarDlc => "Show DLC (game add-ons)",
         .Pronto => "Done",
         .Sobre => "About",
         .SouODropGoblin => "I'm DropGoblin!",

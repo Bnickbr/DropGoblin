@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-6FDB4C?labelColor=3A2A1E" alt="Windows: 10 | 11">
-  <img src="https://img.shields.io/badge/Versão-0.24.2-6FDB4C?labelColor=3A2A1E" alt="Versão: 0.24.2">
+  <img src="https://img.shields.io/badge/Versão-0.25.0-6FDB4C?labelColor=3A2A1E" alt="Versão: 0.25.0">
   <img src="https://img.shields.io/badge/Licença-MIT-6FDB4C?labelColor=3A2A1E" alt="Licença: MIT">
   <img src="https://img.shields.io/badge/Idiomas-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Idiomas: EN | ES | FR | IT | PT">
 </p>
@@ -55,6 +55,7 @@ Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma l
 | Rever um jogo antigo | Clique em uma linha de **Já farejados** para abrir a página |
 | Verificar na hora | Clique em **Farejar agora** |
 | Escolher as lojas | Clique em **Ajustes** e marque só as que você usa. Também está no menu do botão direito no ícone |
+| Esconder as DLCs | Em **Ajustes**, desmarque **Mostrar DLCs** |
 | Escolher a hora da ronda diária | Clique em **Ajustes** e depois em **Ronda diária**. Gire os números, arraste ou digite |
 | Guardar a janela | Feche no X. O programa continua perto do relógio |
 | Abrir o menu do goblin | Clique com o botão direito no ícone. Ele tem **Abrir**, **Farejar agora**, **Ajustes**, **Sobre** e **Sair**, e mostra quando foi a última ronda |
@@ -142,6 +143,8 @@ O programa só avisa o que confirmou na própria loja. A exceção é a GOG: as 
 | Prime Gaming (Luna) | Sim | Só lembrete e lista do mês, como explicado abaixo. Sem assinatura Prime, desmarque |
 
 **Marcou uma loja?** O programa busca na hora. **Desmarcou?** Os jogos dela somem da lista, mas o histórico continua.
+
+**Só quer jogos completos?** Desmarque **Mostrar DLCs** em **Ajustes**. As DLCs somem da lista e não geram aviso. Se a fonte não disser o que o item é, ele aparece assim mesmo. Os jogos que você vigia em Promoções não mudam.
 
 **A Ubisoft ainda não foi provada com um jogo de verdade.** Em 31/12/2026 não havia nenhum sendo dado. O programa procura o tipo "Giveaway", que aparece no código da página da loja.
 

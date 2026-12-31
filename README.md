@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-6FDB4C?labelColor=3A2A1E" alt="Windows: 10 | 11">
-  <img src="https://img.shields.io/badge/Version-0.24.2-6FDB4C?labelColor=3A2A1E" alt="Version: 0.24.2">
+  <img src="https://img.shields.io/badge/Version-0.25.0-6FDB4C?labelColor=3A2A1E" alt="Version: 0.25.0">
   <img src="https://img.shields.io/badge/License-MIT-6FDB4C?labelColor=3A2A1E" alt="License: MIT">
   <img src="https://img.shields.io/badge/Languages-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Languages: EN | ES | FR | IT | PT">
 </p>
@@ -55,6 +55,7 @@ It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new
 | See older finds again | Click a line under **Past finds** to open its page |
 | Check right away | Click **Sniff now** |
 | Choose the stores | Click **Settings** and tick only the ones you use. It is also in the icon's right-click menu |
+| Hide DLC | In **Settings**, untick **Show DLC** |
 | Choose the time of the daily hunt | Click **Settings**, then **Daily hunt**. Scroll the numbers, drag them or type |
 | Put the window away | Close it with the X. The app stays next to the clock |
 | Open the goblin's menu | Right-click the icon. It has **Open**, **Sniff now**, **Settings**, **About** and **Exit**, and shows when the last hunt was |
@@ -142,6 +143,8 @@ The app only alerts you about what it has confirmed in the store itself. GOG is 
 | Prime Gaming (Luna) | Yes | Only a reminder and a monthly list, as explained below. If you do not have Prime, turn it off |
 
 **Turned a store on?** The app checks right away. **Turned one off?** Its games leave the list, but your history stays.
+
+**Only want full games?** Untick **Show DLC** in **Settings**. DLC leaves the list and sends no alert. If the source does not say what an item is, it still shows up. The games you watch in Deals do not change.
 
 **Ubisoft has not been proven with a real giveaway yet.** There was none on December 31, 2026. The app looks for the type "Giveaway", which appears in the code of the store's page.
 

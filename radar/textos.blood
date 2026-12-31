@@ -95,6 +95,7 @@ pub enum Frase {
     // As plaquinhas das lojas e do desconto. A pergunta fica no balão.
     OndeEuFarejo,
     MarqueAsLojas,
+    MostrarDlc,
     Pronto,
     Sobre,
     SouODropGoblin,

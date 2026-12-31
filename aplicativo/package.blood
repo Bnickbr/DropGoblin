@@ -1,6 +1,6 @@
 Package {
     name: "aplicativo"
-    version: "0.24.2"
+    version: "0.25.0"
     entry: "aplicativo.main"
     ffi: Ffi {
         symbols: ["resgate_*", "GdiplusStartup", "Gdip*", "FindResourceW", "LoadResource", "LockResource", "SizeofResource", "SHCreateMemStream", "IUnknown_AtomicRelease", "BitBlt"]

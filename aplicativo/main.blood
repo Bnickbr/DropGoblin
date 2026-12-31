@@ -105,6 +105,8 @@ const PEDIDO: i32 = 608
 const AVISAR: i32 = 609
 const ROTULO_DO_PEDIDO: i32 = 119
 const LOJA: i32 = 610
+// Logo depois da última loja.
+const DLC: i32 = 616
 const ALVO: i32 = 620
 // Estes também servem para os jogos do baú.
 const JOGO_ACHADO: i32 = 630
@@ -646,6 +648,7 @@ fn montar() needs { Ponte, radar.Lingua } {
     por(BOTAO, METADE)
     por(CAIXA, AUTOMATICO)
     for i in 0..radar.TODAS_AS_LOJAS.len().to_i32() { por(CAIXA, LOJA + i) }
+    por(CAIXA, DLC)
     for i in 0..radar.ALVOS.len().to_i32() { por(BOTAO, ALVO + i) }
     por(TEXTO, ROTULO_DO_PEDIDO)
     por(CAMPO_DE_TEXTO, PEDIDO)
@@ -788,11 +791,17 @@ fn placa_da_lista(t: Tela, o: Opcoes) -> Option<PlacaDaBusca> needs { radar.Ling
     }
 }
 
+fn caixas_das_lojas(l: radar.Lojas) -> Vec<Opcao> needs { radar.Lingua } {
+    let v: Vec<Opcao> = [Opcao { nome: radar.nome_da_loja(x), lida: radar.nome_da_loja(x), marcada: radar.usa(l, x) } for x in radar.TODAS_AS_LOJAS]
+    v.push(Opcao { nome: radar.dizer(.MostrarDlc), lida: radar.dizer(.MostrarDlc), marcada: l.dlc })
+    v
+}
+
 fn placa_de_opcoes(t: Tela, o: Opcoes) -> Option<PlacaDeOpcoes> needs { Ponte, radar.Lingua, std.sys.Clock } fails { std.sys.IoError } {
     match o {
         .Lojas(_) => .Some(PlacaDeOpcoes {
             lojas: true,
-            opcoes: [Opcao { nome: radar.nome_da_loja(l), lida: radar.nome_da_loja(l), marcada: radar.usa(t.lojas, l) } for l in radar.TODAS_AS_LOJAS],
+            opcoes: caixas_das_lojas(t.lojas),
             recorde: "",
             rotulo: "",
             avisar: "",
@@ -829,11 +838,11 @@ fn arrumar_placa(c: Cena) needs { Ponte, radar.Lingua } {
         Ponte.lugar(PEDIDO, l.x + 9, l.y + 7, l.l - 18, l.a - 13)
         colocar(AVISAR, radar.lugar_do_avisar(), o.avisar)
     } else { for id in [COLAR, ROTULO_DO_PEDIDO, PEDIDO, AVISAR] { esconder(id) } }
-    for i in 0..radar.TODAS_AS_LOJAS.len() {
+    for i in 0..radar.TODAS_AS_LOJAS.len() + 1 {
         let id = LOJA + i.to_i32()
         let .Some(o) = c.opcoes else { esconder(id); continue }
         if !o.lojas { esconder(id); continue }
-        colocar(id, radar.lugar_da_loja(i), o.opcoes[i].lida)
+        colocar(id, radar.lugar_da_caixa(i), o.opcoes[i].lida)
         Ponte.marcar(id, if o.opcoes[i].marcada { 1 } else { 0 })
     }
     for i in 0..radar.ALVOS.len() {
@@ -1262,7 +1271,8 @@ fn comando_das_opcoes(mut t: Tela, o: Opcoes, id: i32) needs { Ponte, Gdi, Dentr
             if id == EXTRA { escolher_hora(mut t) }
             if id == EFEITOS { abrir_placa(mut t, .Efeitos, EFEITO) }
             if id == SOBRE { abrir_placa(mut t, .Sobre, VER_NO_GITHUB) }
-            if id >= LOJA && id < LOJA + radar.TODAS_AS_LOJAS.len().to_i32() { marcar_loja(mut t, radar.TODAS_AS_LOJAS[(id - LOJA).to_u64()]) }
+            if id >= LOJA && id < LOJA + radar.TODAS_AS_LOJAS.len().to_i32() { marcar_loja(mut t, .Some(radar.TODAS_AS_LOJAS[(id - LOJA).to_u64()])) }
+            if id == DLC { marcar_loja(mut t, .None) }
         },
         .Desconto(e) => {
             let n = (id - ALVO).to_u64()
@@ -1316,9 +1326,10 @@ fn mudar_efeito(mut t: Tela, qual: radar.Efeito) needs { Ponte, Gdi, Dentro, rad
     pintar(mut t)
 }
 
-fn marcar_loja(mut t: Tela, loja: radar.Loja) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+// Sem loja, a caixa é a das DLCs.
+fn marcar_loja(mut t: Tela, loja: Option<radar.Loja>) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
     let nova = t.lojas
-    radar.trocar_loja(mut nova, loja)
+    if loja is .Some(l) { radar.trocar_loja(mut nova, l) } else { nova.dlc = !nova.dlc }
     try { radar.salvar_lojas(t.pasta, nova)? } catch { std.sys.IoError { .. } => { fechar_placa(mut t, AJUSTES); nao_salvei(mut t); return } }
     t.lojas = nova
     t.recado = .None
