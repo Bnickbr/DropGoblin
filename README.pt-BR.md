@@ -1,0 +1,153 @@
+<img src="aplicativo/icone.png" width="96" align="right" alt="Goblin verde, o ícone do programa">
+
+# DropGoblin
+
+[English](README.md) | **Português**
+
+**O goblin que fareja jogo grátis.** Um programa pequeno para Windows que fica perto do relógio, avisa quando um jogo pago fica grátis na Epic, GOG ou Steam, e abre a página certa para você resgatar. Também lembra você dos jogos do Prime na Luna. Em português e em inglês.
+
+Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma linguagem nova, pensada para ser escrita por IA.
+
+> **Situação em 30/12/2026:** o aplicativo e o instalador funcionam nos testes deste PC. Ainda falta o uso no dia a dia.
+
+![Janela do programa, com a lista de jogos grátis agora e o histórico](aplicativo/janela.png)
+
+## Como usar
+
+1. Abra o `DropGoblin-Setup.exe`. Não precisa de administrador.
+2. O Windows pode mostrar "O Windows protegeu o computador", porque o instalador não tem assinatura paga. Clique em **Mais informações** e em **Executar assim mesmo**.
+3. Escolha o idioma: português ou inglês. Ele vale para o instalador e para o programa.
+4. Pronto. O programa verifica as lojas uma vez por dia e manda uma notificação quando há novidade.
+
+| Você quer | Faça |
+|---|---|
+| Ver a lista | Clique no goblin ou na notificação |
+| Resgatar | Escolha o jogo e clique em **Abrir página**. O resgate é na loja, com a sua conta |
+| Guardar a janela | Feche no X. O programa continua perto do relógio |
+| Encerrar de vez | Botão direito no ícone e **Sair** |
+| Ligar ou desligar o início automático | Marque **Iniciar com o Windows** na janela |
+| Trocar o idioma | Abra o instalador de novo e escolha o outro. A lista e o histórico continuam |
+
+**Não achou o ícone?** O Windows 11 guarda ícones novos atrás da setinha `^`. Arraste o goblin para perto do relógio.
+
+**Com "Não perturbe" ligado,** a notificação não salta na tela. Ela fica na central de notificações, no relógio.
+
+**Quando ele verifica:** uma vez por dia, depois das 14:00 de Brasília (17:00 UTC). A Epic troca os jogos pouco antes. Se o PC estava desligado, verifica quando ligar. Se uma loja não responde, tenta de novo a cada 15 minutos e avisa na terceira falha seguida.
+
+**Peso:** cerca de 13 a 18 MB de memória e nenhum uso do processador enquanto espera, medidos neste PC.
+
+O programa não usa suas contas. Os dados ficam em `%LOCALAPPDATA%\DropGoblin`, e a desinstalação pergunta se você quer apagá-los.
+
+## O que ele mostra
+
+O programa só avisa o que confirmou na própria loja, no país configurado no Windows.
+
+**O que é "não confirmado":** o GamerPower divulgou, mas o programa não conseguiu verificar na loja. Não aparece na janela: fica em `%LOCALAPPDATA%\DropGoblin\last-check.txt`, junto com o que vem em breve. Pode ser uma chave distribuída por outro site, um item sempre gratuito ou uma promoção que a loja não lista.
+
+**Na GOG, resgatar autoriza e-mails de marketing.** Está escrito no botão da loja, e a janela lembra você disso ao abrir a página.
+
+**DLC precisa do jogo.** O programa ainda não verifica se você tem o jogo principal.
+
+### Jogos do Prime na Luna
+
+O programa **não confirma nada na Luna**. Ele faz duas coisas:
+
+- **Lembrete semanal:** toda sexta, avisa e põe na lista o link da [página de resgate](https://luna.amazon.com/claims/home). Se o PC ficar desligado na sexta, avisa na checagem seguinte.
+- **Lista do mês:** quando o site [Adrenaline](https://www.adrenaline.com.br) publica a lista, os jogos entram na janela, com as datas e onde resgatar cada um.
+
+O programa lê o feed público do Adrenaline, que guarda só cerca de dois dias de notícias. Com o PC desligado por mais tempo, a lista pode passar, e o lembrete semanal cobre essa falta.
+
+O resgate exige uma assinatura Prime. Alguns jogos dão um código para usar em outra loja, e essa parte é com você.
+
+## Resgate automático
+
+O resgate automático fica para um teste futuro e virá desligado. Os termos da Epic têm regra contra bots e os da Steam proíbem automação. Os detalhes estão no [plano](PLANO.md#o-que-dizem-os-termos).
+
+### Limites que o programa respeita
+
+- Não guarda nem digita senhas ou códigos de verificação.
+- Não contorna CAPTCHA nem proteção contra robôs.
+- Fim de semana grátis é só aviso, porque o jogo não fica na conta.
+
+## Como compilar
+
+Esta parte é só para quem quer mexer no código. Você precisa do Windows 10 ou 11 de 64 bits, de um processador com AVX2 e do Visual Studio Build Tools com C++ e o SDK do Windows.
+
+**1. Instale o LLVM:**
+
+```powershell
+winget install --id LLVM.LLVM --exact
+```
+
+**2. Baixe o instalador do Blood 0.0.28:**
+
+```powershell
+Invoke-WebRequest https://raw.githubusercontent.com/anomalyco/blood/v0.0.28/tools/install/install.ps1 -OutFile install-blood.ps1
+```
+
+**3. Leia o arquivo e depois execute:**
+
+```powershell
+powershell -ExecutionPolicy RemoteSigned -File .\install-blood.ps1 -Version 0.0.28
+```
+
+**4. Abra um PowerShell novo na pasta do projeto.**
+
+**5. Rode os testes, que não usam a internet depois da primeira compilação:**
+
+```powershell
+blood test
+```
+
+**6. Instale o criador de instaladores:**
+
+```powershell
+winget install --id JRSoftware.InnoSetup --exact
+```
+
+**7. Gere o programa e o instalador, que fica em `instalador\saida`:**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\empacotar.ps1
+```
+
+Há também uma versão de terminal, que pergunta sobre cada oferta. Ela usa a mesma memória: o que você vir nela não vira notificação nem entra no histórico do aplicativo.
+
+```powershell
+blood run terminal.main
+```
+
+Com `blood run terminal.main -- --tudo`, ela lista tudo sem mexer na memória.
+
+O teste de conexão roda com `blood run`, na pasta `experimentos\ola_https`.
+
+### Se der erro
+
+| Mensagem | Causa | Solução |
+|---|---|---|
+| `failed to inspect native archive` | O comando foi rodado no Git Bash, cujo `tar` não abre zip | Use o PowerShell |
+| `UnknownIssuer` | O Windows ainda não baixou o certificado do site ([issue 13097](https://github.com/anomalyco/blood/issues/13097)) | Abra o site uma vez no navegador e tente de novo |
+| Falha ao ligar o programa | Falta o `lld-link` ou o Visual Studio não foi encontrado | Confira o LLVM e use o "x64 Native Tools Command Prompt" |
+
+## Arquivos
+
+| Arquivo | Conteúdo |
+|---|---|
+| [PLANO.md](PLANO.md) | Decisões, riscos, arquitetura e etapas |
+| [BLOOD.md](BLOOD.md) | O que é a linguagem, para que serve e onde ainda falha |
+| [radar](radar) | A lógica e os testes. Os textos nos dois idiomas ficam junto do código, em pares |
+| [terminal](terminal) | O programa que você abre no terminal |
+| [aplicativo](aplicativo) | A janela, o ícone e as notificações. `ponte.c` é a única parte que não é em Blood |
+| [instalador](instalador) | A receita do instalador |
+| [empacotar.ps1](empacotar.ps1) | Compila e gera o instalador |
+| [experimentos/ola_https](experimentos/ola_https) | O teste de compilação e HTTPS |
+
+## Aviso
+
+Projeto pessoal e experimental, sem ligação com as lojas citadas. Blood é pré-alfa e muda quase todo dia, por isso a versão está fixada em 0.0.28.
+
+As notícias de promoções vêm do [GamerPower](https://www.gamerpower.com). A lista mensal da Luna vem do [Adrenaline](https://www.adrenaline.com.br).
+
+## Licença
+
+[MIT](LICENSE).

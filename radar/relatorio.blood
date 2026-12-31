@@ -3,21 +3,22 @@ namespace radar
 
 // Com so_novidades, seções vazias somem: dizer "nenhuma" seria falso, porque pode
 // haver ofertas que você já viu.
-pub fn relatorio(p: Promocoes, so_novidades: bool) -> str needs { std.sys.Clock } fails { std.sys.IoError } {
+pub fn relatorio(p: Promocoes, so_novidades: bool) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
     let s = ""
-    secao(mut s, "Grátis agora, confirmado na loja:", p.agora, "Nenhuma oferta grátis agora.", so_novidades)?
-    secao(mut s, "Em breve:", p.em_breve, "Nenhuma oferta anunciada.", so_novidades)?
-    secao(mut s, "Não confirmado, segundo o GamerPower (https://www.gamerpower.com):", p.nao_confirmadas, "Nenhuma notícia pendente.", so_novidades)?
+    secao(mut s, dizer("Grátis agora, confirmado na loja:", "Free now, confirmed by the store:"), p.agora, dizer("Nenhuma oferta grátis agora.", "Nothing free right now."), so_novidades)?
+    secao(mut s, dizer("Em breve:", "Coming soon:"), p.em_breve, dizer("Nenhuma oferta anunciada.", "Nothing announced."), so_novidades)?
+    secao(mut s, dizer("Não confirmado, segundo o GamerPower (https://www.gamerpower.com):", "Not confirmed, according to GamerPower (https://www.gamerpower.com):"), p.nao_confirmadas, dizer("Nenhuma notícia pendente.", "No pending news."), so_novidades)?
     s
 }
 
-priv fn secao(mut s: str, titulo: str, ofertas: Vec<Oferta>, vazia: str, so_novidades: bool) needs { std.sys.Clock } fails { std.sys.IoError } {
+priv fn secao(mut s: str, titulo: str, ofertas: Vec<Oferta>, vazia: str, so_novidades: bool) needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
     if ofertas.is_empty() && so_novidades { return }
     if !s.is_empty() { s.push("\n") }
     s.push("$titulo\n")
     if ofertas.is_empty() { s.push("  $vazia\n") }
     for o in ofertas {
-        let inicio = if o.inicio is .Some(t) { "de ${data(t)?} " } else { "" }
-        s.push("  ${o.titulo}\n    ${o.loja}, ${nome_do_tipo(o.tipo)}, $inicio${texto_do_prazo(o.prazo)?}\n    ${o.link}\n")
+        let inicio = if o.inicio is .Some(i) { "${dizer("de", "from")} ${data(i)?} " } else { "" }
+        let loja = if o.loja.is_empty() { dizer("loja não informada", "store not given") } else { o.loja.clone() }
+        s.push("  ${o.titulo}\n    $loja, ${nome_do_tipo(o.tipo)}, $inicio${texto_do_prazo(o.prazo)?}\n    ${o.link}\n")
     }
 }

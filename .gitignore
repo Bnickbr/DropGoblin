@@ -17,3 +17,6 @@ perfil-chrome/
 
 # Instalador gerado
 instalador/saida/
+
+# Cópia do ícone, feita ao compilar
+aplicativo/DropGoblin.png

@@ -11,11 +11,11 @@
 #include <windows.data.xml.dom.h>
 #include <windows.ui.notifications.h>
 
-#define CLASSE L"ResgateDeJogos"
-#define NOME L"Jogos grátis"
-#define ID_APP L"Bnickbr.ResgateDeJogos"
+#define CLASSE L"DropGoblin"
+#define NOME L"DropGoblin"
+#define ID_APP L"Bnickbr.DropGoblin"
 #define CHAVE_INICIO L"Software\\Microsoft\\Windows\\CurrentVersion\\Run"
-#define VALOR_INICIO L"ResgateDeJogos"
+#define VALOR_INICIO L"DropGoblin"
 
 enum { MSG_ICONE = WM_APP + 1, MSG_MOSTRAR, MSG_SAIR };
 // Os mesmos números estão em main.blood.
@@ -186,7 +186,7 @@ unsigned resgate_esperar(void) {
 int resgate_iniciar_checagem(void) {
     wchar_t eu[MAX_PATH], linha[MAX_PATH + 32];
     if (checagem || !GetModuleFileNameW(NULL, eu, MAX_PATH)) return 0;
-    wsprintfW(linha, L"\"%s\" --checar", eu);
+    wsprintfW(linha, L"\"%s\" --check", eu);
     STARTUPINFOW s = {sizeof s};
     PROCESS_INFORMATION p;
     if (!CreateProcessW(eu, linha, NULL, NULL, FALSE, 0, NULL, NULL, &s, &p)) return 0;
@@ -222,20 +222,24 @@ int resgate_iniciar_com_windows(int sim) {
     wchar_t eu[MAX_PATH], linha[MAX_PATH + 32];
     if (!sim) return RegDeleteKeyValueW(HKEY_CURRENT_USER, CHAVE_INICIO, VALOR_INICIO) == ERROR_SUCCESS;
     if (!GetModuleFileNameW(NULL, eu, MAX_PATH)) return 0;
-    wsprintfW(linha, L"\"%s\" --minimizado", eu);
+    wsprintfW(linha, L"\"%s\" --minimized", eu);
     return gravar(CHAVE_INICIO, VALOR_INICIO, linha) == ERROR_SUCCESS;
 }
 
 // O Windows só aceita notificações de programas com nome registrado. O endereço
-// resgate-jogos: é o que o clique na notificação abre. Tudo na conta do usuário.
+// dropgoblin: é o que o clique na notificação abre. Tudo na conta do usuário.
 int resgate_registrar(void) {
     wchar_t eu[MAX_PATH], linha[MAX_PATH + 32];
     if (!GetModuleFileNameW(NULL, eu, MAX_PATH)) return 0;
     wsprintfW(linha, L"\"%s\" \"%%1\"", eu);
+    // O desenho da notificação fica ao lado do programa, com o mesmo nome.
+    lstrcpyW(eu + lstrlenW(eu) - 3, L"png");
+    if (GetFileAttributesW(eu) != INVALID_FILE_ATTRIBUTES)
+        gravar(L"Software\\Classes\\AppUserModelId\\" ID_APP, L"IconUri", eu);
     return gravar(L"Software\\Classes\\AppUserModelId\\" ID_APP, L"DisplayName", NOME) == ERROR_SUCCESS
-        && gravar(L"Software\\Classes\\resgate-jogos", NULL, L"URL:" NOME) == ERROR_SUCCESS
-        && gravar(L"Software\\Classes\\resgate-jogos", L"URL Protocol", L"") == ERROR_SUCCESS
-        && gravar(L"Software\\Classes\\resgate-jogos\\shell\\open\\command", NULL, linha) == ERROR_SUCCESS;
+        && gravar(L"Software\\Classes\\dropgoblin", NULL, L"URL:" NOME) == ERROR_SUCCESS
+        && gravar(L"Software\\Classes\\dropgoblin", L"URL Protocol", L"") == ERROR_SUCCESS
+        && gravar(L"Software\\Classes\\dropgoblin\\shell\\open\\command", NULL, linha) == ERROR_SUCCESS;
 }
 
 typedef __x_ABI_CWindows_CData_CXml_CDom_CIXmlDocument Documento;

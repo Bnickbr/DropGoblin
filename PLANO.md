@@ -1,4 +1,6 @@
-# Plano: radar e resgate de jogos grátis em Blood
+# Plano: DropGoblin, radar de jogos grátis em Blood
+
+> Até 30/12/2026 o projeto se chamava `resgate-jogos`. Os resultados das etapas 1 a 7 usam os nomes daquela época: `vistos.json` hoje é `seen.json`, e `ultima-checagem.txt` é `last-check.txt`.
 
 Situação: **etapas 0 a 5 concluídas em 30/12/2026**. A 6 e a 7 foram refeitas dentro do [aplicativo](#aplicativo-resultado), que tem janela, ícone e instalador. Falta o uso no dia a dia. A 8, a Epic automática, espera esse uso.
 Pesquisa de 30/12/2026. Sobre a linguagem, veja [BLOOD.md](BLOOD.md).
@@ -42,10 +44,10 @@ Não encontrei número confiável de contas punidas por resgate automático. O r
 Ícone perto do relógio (todo dia)
         |
         v
-  resgate-jogos.exe (Blood)
+  DropGoblin.exe (Blood)
    1. Notícias:     GamerPower e, para a Luna, Adrenaline
    2. Confirmação:  Epic, Steam, GOG
-   3. Memória:      vistos.json
+   3. Memória:      seen.json
    4. Aviso:        notificação e janela
         |
         +-- modo assistido:   abre a loja no seu Chrome normal, você clica
@@ -279,6 +281,27 @@ Decisões:
 - **Uma ponte em C.** O Blood 0.0.28 não deixa a função que responde ao Windows chamar o próprio Windows. O kit oficial de janelas dele também usa C para isso.
 - **Ícone e manifesto entram depois da compilação**, porque o Blood não os inclui.
 - **O instalador apaga a tarefa agendada antiga**, para não haver dois avisos.
+
+## Nome, ícone e idiomas: resultado
+
+Pronto em 30/12/2026. São 84 testes sem acesso às lojas, todos passando.
+
+| O que foi testado neste PC | Resultado |
+|---|---|
+| Instalador pelas telas, em inglês e depois em português por cima | Passou. O idioma escolhido aparece no programa |
+| Os mesmos dados abertos nos dois idiomas | Lista, histórico e "Aberta" continuaram |
+| Sem escolha gravada | Usou o idioma do Windows |
+| Consulta real em inglês | 4 ofertas, com links em inglês |
+| Consultas às lojas como EUA, Alemanha e Japão | Responderam com as mesmas ofertas do Brasil naquele momento |
+| Instalar, atualizar com o programa aberto e desinstalar | Passaram. Não sobrou nada no Registro |
+
+Decisões:
+
+- **Nome DropGoblin**, escolhido por você. Em 30/12/2026, a busca no GitHub e na web não achou outro programa com esse nome. Não foi uma pesquisa de marca registrada.
+- **Ícone desenhado ponto a ponto em 16, 20 e 24 pixels**, os tamanhos usados perto do relógio. Reduzir o desenho grande deixava o rosto borrado.
+- **O que fica gravado não depende do idioma.** As datas vão em formato neutro, e os textos, em pares. A escolha só acontece na hora de mostrar.
+- **O país vem do Windows** e vai nas consultas da Epic, Steam e GOG.
+- **A checagem passou de 14:00 locais para 17:00 em UTC.** Em Brasília dá no mesmo, e nos outros países ela também fica depois da troca da Epic.
 
 ## Projetos de referência
 

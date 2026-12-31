@@ -1,61 +1,83 @@
 ﻿; Instalador para a conta do usuário, sem pedir administrador.
+; Os textos em inglês e português ficam em [Messages] e [CustomMessages].
 [Setup]
 AppId={{6B0B1C59-3C0E-4C57-9C39-0E7E6D5B2F41}
-AppName=Jogos grátis
-AppVersion=0.2.0
+AppName=DropGoblin
+AppVersion=0.3.0
 AppPublisher=Bnickbr
 PrivilegesRequired=lowest
-DefaultDirName={localappdata}\Programs\Jogos gratis
+DefaultDirName={localappdata}\Programs\DropGoblin
 DisableProgramGroupPage=yes
 DisableDirPage=yes
-UninstallDisplayName=Jogos grátis
-UninstallDisplayIcon={app}\resgate-jogos.exe
+UninstallDisplayName=DropGoblin
+UninstallDisplayIcon={app}\DropGoblin.exe
 SetupIconFile=..\aplicativo\icone.ico
+WizardSmallImageFile=..\aplicativo\icone.png
 OutputDir=saida
-OutputBaseFilename=instalar-jogos-gratis
+OutputBaseFilename=DropGoblin-Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 CloseApplications=no
+; Sempre pergunta o idioma. O do Windows, ou o da instalação anterior, já vem escolhido.
+ShowLanguageDialog=yes
 
+; Os nomes "en" e "pt" são o que o programa lê no Registro.
 [Languages]
-Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
+Name: "en"; MessagesFile: "compiler:Default.isl"
+Name: "pt"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
+
+[Messages]
+en.SelectLanguageLabel=Choose the language for Setup and for DropGoblin:
+pt.SelectLanguageLabel=Escolha o idioma do instalador e do DropGoblin:
+
+[CustomMessages]
+en.Iniciar=Start with Windows (recommended)
+pt.Iniciar=Iniciar com o Windows (recomendado)
+en.Atalho=Create a desktop shortcut
+pt.Atalho=Criar atalho na área de trabalho
+en.Abrir=Open now
+pt.Abrir=Abrir agora
+en.Apagar=Delete the game history too?
+pt.Apagar=Apagar também o histórico de jogos?
 
 [Tasks]
-Name: "iniciar"; Description: "Iniciar com o Windows (recomendado)"
-Name: "atalho"; Description: "Criar atalho na área de trabalho"; Flags: unchecked
+Name: "iniciar"; Description: "{cm:Iniciar}"
+Name: "atalho"; Description: "{cm:Atalho}"; Flags: unchecked
 
 [Files]
-Source: "..\aplicativo\resgate-jogos.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\aplicativo\DropGoblin.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\aplicativo\icone.png"; DestDir: "{app}"; DestName: "DropGoblin.png"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{userprograms}\Jogos grátis"; Filename: "{app}\resgate-jogos.exe"
-Name: "{userdesktop}\Jogos grátis"; Filename: "{app}\resgate-jogos.exe"; Tasks: atalho
+Name: "{userprograms}\DropGoblin"; Filename: "{app}\DropGoblin.exe"
+Name: "{userdesktop}\DropGoblin"; Filename: "{app}\DropGoblin.exe"; Tasks: atalho
 
 [Registry]
+Root: HKCU; Subkey: "Software\DropGoblin"; ValueType: string; ValueName: "Language"; ValueData: "{language}"; Flags: uninsdeletekey
 ; O próprio programa grava estas chaves. Aqui elas entram para sair na desinstalação.
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "ResgateDeJogos"; ValueData: """{app}\resgate-jogos.exe"" --minimizado"; Tasks: iniciar
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "ResgateDeJogos"; Flags: uninsdeletevalue
-Root: HKCU; Subkey: "Software\Classes\AppUserModelId\Bnickbr.ResgateDeJogos"; ValueType: none; Flags: uninsdeletekey
-Root: HKCU; Subkey: "Software\Classes\resgate-jogos"; ValueType: none; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "DropGoblin"; ValueData: """{app}\DropGoblin.exe"" --minimized"; Tasks: iniciar
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "DropGoblin"; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\AppUserModelId\Bnickbr.DropGoblin"; ValueType: none; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\dropgoblin"; ValueType: none; Flags: uninsdeletekey
 
 [Run]
-Filename: "{app}\resgate-jogos.exe"; Description: "Abrir agora"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\DropGoblin.exe"; Description: "{cm:Abrir}"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
-Filename: "{app}\resgate-jogos.exe"; Parameters: "--sair"; RunOnceId: "sair"
+Filename: "{app}\DropGoblin.exe"; Parameters: "--exit"; RunOnceId: "sair"
 
 [Code]
 // Na atualização, fecha o programa antes de trocar o arquivo.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var Codigo: Integer; Programa: String;
 begin
-  Programa := ExpandConstant('{app}\resgate-jogos.exe');
+  Programa := ExpandConstant('{app}\DropGoblin.exe');
   if FileExists(Programa) then
-    Exec(Programa, '--sair', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
+    Exec(Programa, '--exit', '', SW_HIDE, ewWaitUntilTerminated, Codigo);
   Result := '';
 end;
 
@@ -69,7 +91,7 @@ end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
-  if (CurUninstallStep = usPostUninstall) and DirExists(ExpandConstant('{localappdata}\resgate-jogos')) then
-    if SuppressibleMsgBox('Apagar também o histórico de jogos?', mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES then
-      DelTree(ExpandConstant('{localappdata}\resgate-jogos'), True, True, True);
+  if (CurUninstallStep = usPostUninstall) and DirExists(ExpandConstant('{localappdata}\DropGoblin')) then
+    if SuppressibleMsgBox(CustomMessage('Apagar'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES then
+      DelTree(ExpandConstant('{localappdata}\DropGoblin'), True, True, True);
 end;

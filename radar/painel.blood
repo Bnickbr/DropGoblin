@@ -1,25 +1,31 @@
-// O que a janela do aplicativo mostra. Quem consulta as lojas grava em estado.json, e
-// a janela só lê. O que você abriu fica em outro arquivo, abertas.json, gravado só pela
+// O que a janela do aplicativo mostra. Quem consulta as lojas grava em state.json, e
+// a janela só lê. O que você abriu fica em outro arquivo, opened.json, gravado só pela
 // janela: assim os dois podem trabalhar ao mesmo tempo sem apagar nada um do outro.
 namespace radar
 
-const HORA_DA_CHECAGEM: i64 = 14
+// Em UTC, para valer no mundo todo. A Epic troca de jogo às 16:00 no inverno americano e
+// às 15:00 no verão. Em Brasília, 17:00 em UTC são 14:00.
+const HORA_DA_CHECAGEM: i64 = 17
 const TENTATIVAS_ATE_AVISAR: u64 = 3
 const MAIOR_HISTORICO: u64 = 500
 const NS_POR_DIA: i64 = 86_400_000_000_000
 
+// Dias em texto são "2026-12-30". Desde guarda dia e mês. Os dois últimos são do histórico.
+@derive(std.Json)
+pub enum Quando { Ate, NoDia(str), SemPrazo, Disponivel, Desde(i64, i64), Lembrete, ListaDoMes, Avisado(str), ListaAvisada(str) }
+
 // "vence" é o instante em nanossegundos, ou 0 quando a loja não informa.
 @derive(std.Json)
-pub struct Linha { pub titulo: str, pub loja: str, pub quando: str, pub link: str, pub vence: i64 }
+pub struct Linha { pub titulo: str, pub loja: str, pub quando: Quando, pub link: str, pub vence: i64 }
 
-// "ultima" é a última checagem sem falha nas lojas. "ultima_texto" é a última de todas.
+// "ultima" é a última checagem sem falha nas lojas. "ultima_tentativa" é a última de todas.
 @derive(std.Json)
 pub struct Estado {
     pub agora: Vec<Linha>,
     pub historico: Vec<Linha>,
     pub ultima: i64,
-    pub ultima_texto: str,
-    pub falhas: Vec<str>,
+    pub ultima_tentativa: i64,
+    pub falhas: Vec<Texto>,
     pub tentativas: u64,
 }
 
@@ -33,7 +39,7 @@ pub fn pasta_dos_dados() -> str needs { std.sys.Env } fails { FalhaMemoria } {
 }
 
 // Consulta tudo, grava o estado e devolve o que merece notificação.
-pub fn checar_painel() -> Option<Aviso> needs { http.Client, std.sys.Clock, std.sys.Env, std.sys.Fs } fails { FalhaMemoria, std.sys.IoError } {
+pub fn checar_painel() -> Option<Aviso> needs { http.Client, Lingua, std.sys.Clock, std.sys.Env, std.sys.Fs } fails { FalhaMemoria, std.sys.IoError } {
     let agora = std.sys.Clock.wall()
     let pasta = pasta_dos_dados()?
     let caminho = caminho_da_memoria()?
@@ -42,20 +48,20 @@ pub fn checar_painel() -> Option<Aviso> needs { http.Client, std.sys.Clock, std.
     gravar_lista(pasta, c)?
     let falhas = c.falhas.clone()
     let lista = try { consultar_lista_luna()? } catch {
-        FalhaConsulta { motivo } => { falhas.push("Adrenaline: $motivo"); .None },
+        FalhaConsulta { motivo } => { falhas.push(falha_de("Adrenaline", motivo)); .None },
     }
     // Falha de memória não se resolve consultando de novo: não conta como tentativa.
     let consultas_ok = falhas.is_empty()
     let memoria = carregar(caminho) catch {
         FalhaMemoria { motivo } => {
-            falhas.push("Memória: $motivo. Comecei uma nova, e avisos antigos podem se repetir.")
+            falhas.push(t("Memória: ${motivo.pt}. Comecei uma nova, e avisos antigos podem se repetir.", "Memory: ${motivo.en}. Started a new one, so old alerts may repeat."))
             Memoria { vistos: [] }
         },
     }
     let da_luna = novidades_da_luna(mut memoria, lista)?
 
     let validas: Vec<Linha> = []
-    for o in c.promocoes.agora { validas.push(linha_da_oferta(o)?) }
+    for o in c.promocoes.agora { validas.push(linha_da_oferta(o)) }
     for l in so_validas(e.agora, agora) {
         if continua_valendo(l, falhas, da_luna) { validas.push(l.clone()) }
     }
@@ -63,18 +69,18 @@ pub fn checar_painel() -> Option<Aviso> needs { http.Client, std.sys.Clock, std.
 
     let novas: Vec<Linha> = []
     for o in so_novas(memoria, move c.promocoes).agora {
-        novas.push(linha_da_oferta(o)?)
+        novas.push(linha_da_oferta(o))
         marcar_uma(mut memoria, o, "agora")
     }
-    let aviso = montar_aviso(novas, da_luna)
+    let aviso = montar_aviso(novas, da_luna)?
 
-    let hoje = std.time.format_civil(std.time.local(agora)?, "%d/%m/%Y")
+    let hoje = std.time.format_date(std.time.local(agora)?.date)
     let historico: Vec<Linha> = []
     for grupo in [novas, da_luna] {
         for l in grupo {
-            if l.titulo == LEMBRETE { continue }
+            if l.quando is .Lembrete { continue }
             let h = l.clone()
-            h.quando = hoje.clone()
+            h.quando = if l.quando is .ListaDoMes { .ListaAvisada(hoje.clone()) } else { .Avisado(hoje.clone()) }
             historico.push(move h)
         }
     }
@@ -84,13 +90,13 @@ pub fn checar_painel() -> Option<Aviso> needs { http.Client, std.sys.Clock, std.
 
     let tentativas = if consultas_ok { 0 } else { e.tentativas + 1 }
     if aviso.is_none() && tentativas == TENTATIVAS_ATE_AVISAR {
-        aviso = .Some(Aviso { titulo: "Não consegui ver tudo", texto: std.text.join(falhas, "\n") })
+        aviso = .Some(Aviso { titulo: dizer("Não consegui ver tudo", "Could not check everything"), texto: std.text.join([tr(f) for f in falhas], "\n") })
     }
     salvar_estado(pasta, Estado {
         agora: move validas,
         historico: move historico,
         ultima: if consultas_ok { agora.ns } else { e.ultima },
-        ultima_texto: data(agora)?,
+        ultima_tentativa: agora.ns,
         falhas: move falhas,
         tentativas,
     })?
@@ -101,34 +107,64 @@ pub fn checar_painel() -> Option<Aviso> needs { http.Client, std.sys.Clock, std.
 
 // O que já se sabia continua na janela se a loja está fora do ar. Da Luna, até vencer
 // ou até chegar algo do mesmo tipo.
-priv fn continua_valendo(l: Linha, falhas: Vec<str>, da_luna: Vec<Linha>) -> bool {
+priv fn continua_valendo(l: Linha, falhas: Vec<Texto>, da_luna: Vec<Linha>) -> bool {
     if l.loja == "Luna" {
         for nova in da_luna {
-            if (nova.titulo == LEMBRETE) == (l.titulo == LEMBRETE) { return false }
+            if (nova.quando is .Lembrete) == (l.quando is .Lembrete) { return false }
         }
         return true
     }
-    for f in falhas { if f.starts_with("${l.loja}: ") { return true } }
+    for f in falhas { if f.pt.starts_with("${l.loja}: ") { return true } }
     false
 }
 
-priv fn linha_da_oferta(o: Oferta) -> Linha needs { std.sys.Clock } fails { std.sys.IoError } {
+priv fn linha_da_oferta(o: Oferta) -> Linha {
     let titulo = if o.tipo is .Dlc { "${o.titulo} (DLC)" } else { o.titulo.clone() }
-    let quando = ""
+    let quando: Quando = .SemPrazo
     let vence: i64 = 0
     match o.prazo {
-        .Exato(t) => {
-            quando = std.time.format_civil(std.time.local(t)?, "até %d/%m às %H:%M")
-            vence = t.ns
-        },
-        .Dia(d) => {
-            quando = texto_do_prazo(o.prazo)?
-            vence = (std.time.days_from_civil(d) + 2) * NS_POR_DIA
-        },
-        .NaoInformado => { quando = "prazo não informado" },
+        .Exato(fim) => { quando = .Ate; vence = fim.ns },
+        .Dia(d) => { quando = .NoDia(std.time.format_date(d)); vence = (std.time.days_from_civil(d) + 2) * NS_POR_DIA },
+        .NaoInformado => {},
     }
     Linha { titulo, loja: o.loja.clone(), quando, link: o.link.clone(), vence }
 }
+
+pub fn titulo_da_linha(l: Linha) -> str needs { Lingua } {
+    match l.quando {
+        .Lembrete => dizer("Olhar os jogos do Prime", "Check the Prime games"),
+        // O título da notícia, em português, só serve para distinguir um mês do outro.
+        .ListaDoMes | .ListaAvisada(_) => dizer("Lista do mês na Luna", "This month's list on Luna"),
+        _ => l.titulo.clone(),
+    }
+}
+
+pub fn texto_do_quando(l: Linha) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
+    match l.quando {
+        .Ate => {
+            let fim = std.time.local(std.time.Timestamp { ns: l.vence })?
+            let d = data_curta(std.time.format_date(fim.date), false)
+            let h = hora(fim)
+            dizer("até $d às $h", "until $d, $h")
+        },
+        .NoDia(dia) => {
+            let d = data_curta(dia, false)
+            dizer("até $d", "until $d")
+        },
+        .SemPrazo => dizer("prazo não informado", "no end date given"),
+        .Disponivel => dizer("já disponível", "available now"),
+        .Desde(dia, mes) => {
+            let d = data_curta("-${dois(mes)}-${dois(dia)}", false)
+            dizer("a partir de $d", "from $d")
+        },
+        .Lembrete => dizer("lembrete semanal", "weekly reminder"),
+        .ListaDoMes => "",
+        .Avisado(dia) => data_curta(dia, true),
+        .ListaAvisada(dia) => data_curta(dia, true),
+    }
+}
+
+priv fn dois(n: i64) -> str { if n < 10 { "0$n" } else { "$n" } }
 
 pub fn so_validas(linhas: Vec<Linha>, agora: std.time.Timestamp) -> Vec<Linha> {
     let r: Vec<Linha> = []
@@ -138,44 +174,54 @@ pub fn so_validas(linhas: Vec<Linha>, agora: std.time.Timestamp) -> Vec<Linha> {
     r
 }
 
-pub fn montar_aviso(novas: Vec<Linha>, da_luna: Vec<Linha>) -> Option<Aviso> {
+pub fn montar_aviso(novas: Vec<Linha>, da_luna: Vec<Linha>) -> Option<Aviso> needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
     if novas.len() == 1 && da_luna.is_empty() {
-        return .Some(Aviso { titulo: "Grátis na ${novas[0].loja}", texto: "${novas[0].titulo}, ${novas[0].quando}" })
+        let l = novas[0]
+        return .Some(Aviso { titulo: dizer("Grátis na ${l.loja}", "Free on ${l.loja}"), texto: "${l.titulo}, ${texto_do_quando(l)?}" })
     }
     let partes: Vec<str> = []
     for l in novas { partes.push("${l.titulo} (${l.loja})") }
     if !da_luna.is_empty() {
-        if da_luna[0].titulo == LEMBRETE {
-            if partes.is_empty() { return .Some(Aviso { titulo: "Jogos na Luna", texto: "Lembrete semanal: dia de olhar os jogos do Prime." }) }
-            partes.push("e o lembrete semanal da Luna")
+        if da_luna[0].quando is .Lembrete {
+            if partes.is_empty() {
+                return .Some(Aviso {
+                    titulo: dizer("Jogos na Luna", "Games on Luna"),
+                    texto: dizer("Lembrete semanal: dia de olhar os jogos do Prime.", "Weekly reminder: time to check this week's Prime games."),
+                })
+            }
+            partes.push(dizer("e o lembrete semanal da Luna", "plus the weekly Luna reminder"))
+        } else if da_luna[0].quando is .ListaDoMes {
+            partes.push(titulo_da_linha(da_luna[0]))
         } else {
-            partes.push("${da_luna.len()} jogos na Luna")
+            partes.push(dizer("${da_luna.len()} jogos na Luna", "${da_luna.len()} games on Luna"))
         }
     }
     if partes.is_empty() { return .None }
-    .Some(Aviso { titulo: "Novos jogos grátis", texto: std.text.join(partes, ", ") })
+    .Some(Aviso { titulo: dizer("Novos jogos grátis", "New free games"), texto: std.text.join(partes, ", ") })
 }
 
-// Vale a última vez que o relógio passou das 14h, que é depois da troca semanal da Epic.
-// Com o PC desligado nessa hora, a checagem acontece quando ele ligar.
-pub fn hora_de_checar(ultima: i64) -> bool needs { std.sys.Clock } fails { std.sys.IoError } {
-    let agora = std.sys.Clock.wall()
+// Uma checagem por dia, depois da troca da Epic. Com o PC desligado nessa hora, ela
+// acontece quando ele ligar.
+pub fn hora_de_checar(ultima: i64, agora: std.time.Timestamp) -> bool {
     if ultima > agora.ns { return true }
-    let fuso = std.sys.Clock.zone_offset(agora)? * 1_000_000_000
-    let deslocamento = fuso - HORA_DA_CHECAGEM * 3_600_000_000_000
-    (agora.ns + deslocamento) / NS_POR_DIA > (ultima + deslocamento) / NS_POR_DIA
+    let deslocamento = HORA_DA_CHECAGEM * 3_600_000_000_000
+    (agora.ns - deslocamento) / NS_POR_DIA > (ultima - deslocamento) / NS_POR_DIA
+}
+
+pub fn estado_vazio() -> Estado {
+    Estado { agora: [], historico: [], ultima: 0, ultima_tentativa: 0, falhas: [], tentativas: 0 }
 }
 
 // Sem arquivo, ou com ele estragado, começa vazio: a próxima checagem refaz a lista.
 pub fn carregar_estado(pasta: str) -> Estado needs { std.sys.Fs } {
-    try { std.json.decode<Estado>(std.sys.Fs.read_text("$pasta\\estado.json")?)? } catch {
-        std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => Estado { agora: [], historico: [], ultima: 0, ultima_texto: "", falhas: [], tentativas: 0 },
+    try { std.json.decode<Estado>(std.sys.Fs.read_text("$pasta\\state.json")?)? } catch {
+        std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => estado_vazio(),
     }
 }
 
 priv fn salvar_estado(pasta: str, e: Estado) needs { std.sys.Fs } fails { std.sys.IoError } {
     std.sys.Fs.make_dir_all(pasta)?
-    std.sys.Fs.write_atomic("$pasta\\estado.json", std.json.encode(e))?
+    std.sys.Fs.write_atomic("$pasta\\state.json", std.json.encode(e))?
 }
 
 pub fn marcar_aberta(pasta: str, l: Linha) needs { std.sys.Fs } fails { std.sys.IoError } {
@@ -184,7 +230,7 @@ pub fn marcar_aberta(pasta: str, l: Linha) needs { std.sys.Fs } fails { std.sys.
     if a.chaves.contains(c) { return }
     a.chaves.push(move c)
     std.sys.Fs.make_dir_all(pasta)?
-    std.sys.Fs.write_atomic("$pasta\\abertas.json", std.json.encode(a))?
+    std.sys.Fs.write_atomic("$pasta\\opened.json", std.json.encode(a))?
 }
 
 pub fn foi_aberta(pasta: str, l: Linha) -> bool needs { std.sys.Fs } {
@@ -192,7 +238,7 @@ pub fn foi_aberta(pasta: str, l: Linha) -> bool needs { std.sys.Fs } {
 }
 
 priv fn abertas(pasta: str) -> Abertas needs { std.sys.Fs } {
-    try { std.json.decode<Abertas>(std.sys.Fs.read_text("$pasta\\abertas.json")?)? } catch {
+    try { std.json.decode<Abertas>(std.sys.Fs.read_text("$pasta\\opened.json")?)? } catch {
         std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => Abertas { chaves: [] },
     }
 }
@@ -200,27 +246,27 @@ priv fn abertas(pasta: str) -> Abertas needs { std.sys.Fs } {
 priv fn chave_da_linha(l: Linha) -> str { "${l.loja}|${l.titulo}" }
 
 // A lista completa, com o que vem em breve e o que não foi confirmado.
-priv fn gravar_lista(pasta: str, c: Consulta) needs { std.sys.Clock, std.sys.Fs } fails { std.sys.IoError } {
-    let s = "Checagem de ${data(std.sys.Clock.wall())?}\n\n"
-    for f in c.falhas { s.push("FALHA na consulta. $f\n") }
+priv fn gravar_lista(pasta: str, c: Consulta) needs { Lingua, std.sys.Clock, std.sys.Fs } fails { std.sys.IoError } {
+    let s = "${dizer("Checagem de", "Checked on")} ${data(std.sys.Clock.wall())?}\n\n"
+    for f in c.falhas { s.push("${dizer("FALHA na consulta.", "CHECK FAILED.")} ${tr(f)}\n") }
     if !c.falhas.is_empty() { s.push("\n") }
     s.push(relatorio(c.promocoes, false)?)
     std.sys.Fs.make_dir_all(pasta)?
-    std.sys.Fs.write_atomic("$pasta\\ultima-checagem.txt", s)?
+    std.sys.Fs.write_atomic("$pasta\\last-check.txt", s)?
 }
 
-pub fn texto_do_estado(e: Estado) -> str {
-    if e.ultima_texto.is_empty() { return "Ainda não verifiquei." }
-    let s = "Última checagem: ${e.ultima_texto}."
+pub fn texto_do_estado(e: Estado) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
+    if e.ultima_tentativa == 0 { return dizer("Ainda não verifiquei.", "Not checked yet.") }
+    let d = data(std.time.Timestamp { ns: e.ultima_tentativa })?
+    let s = dizer("Última checagem: $d.", "Last check: $d.")
     if e.falhas.is_empty() { return s }
-    let nomes: Vec<str> = []
-    for f in e.falhas { nomes.push(f.split(": ")[0].clone()) }
-    "$s Com problema: ${std.text.join(nomes, ", ")}."
+    let nomes = std.text.join([tr(f).split(": ")[0].clone() for f in e.falhas], ", ")
+    dizer("$s Com problema: $nomes.", "$s Problem with: $nomes.")
 }
 
-// Clicar na notificação abre o endereço resgate-jogos:, que mostra a janela.
+// Clicar na notificação abre o endereço dropgoblin:, que mostra a janela.
 pub fn xml_do_aviso(a: Aviso) -> str {
-    "<toast activationType=\"protocol\" launch=\"resgate-jogos:abrir\"><visual><binding template=\"ToastGeneric\"><text>${para_xml(a.titulo)}</text><text>${para_xml(a.texto)}</text></binding></visual></toast>"
+    "<toast activationType=\"protocol\" launch=\"dropgoblin:open\"><visual><binding template=\"ToastGeneric\"><text>${para_xml(a.titulo)}</text><text>${para_xml(a.texto)}</text></binding></visual></toast>"
 }
 
 priv fn para_xml(s: str) -> str {

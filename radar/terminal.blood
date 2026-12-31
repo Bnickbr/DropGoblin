@@ -1,14 +1,14 @@
 // O que o radar faz quando você o abre no terminal.
 namespace radar
 
-pub fn checar_no_terminal() -> u8 needs { http.Client, Janela, std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { FalhaAviso, FalhaMemoria, std.sys.IoError } {
+pub fn checar_no_terminal() -> u8 needs { http.Client, Janela, Lingua, std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { FalhaAviso, FalhaMemoria, std.sys.IoError } {
     let c = consultar_tudo(std.sys.Clock.wall())
-    for f in c.falhas { std.sys.Stdio.eprintln("FALHA na consulta. $f") }
+    for f in c.falhas { std.sys.Stdio.eprintln("${dizer("FALHA na consulta.", "CHECK FAILED.")} ${tr(f)}") }
     let codigo: u8 = if c.falhas.is_empty() { 0 } else {
-        std.sys.Stdio.eprintln("Pode haver ofertas que não aparecem aqui.\n")
+        std.sys.Stdio.eprintln(dizer("Pode haver ofertas que não aparecem aqui.\n", "Some offers may be missing here.\n"))
         1
     }
-    if std.os.args().contains("--tudo") {
+    if std.os.args().contains("--tudo") || std.os.args().contains("--all") {
         std.sys.Stdio.write_out(relatorio(c.promocoes, false)?)?
         return codigo
     }
@@ -17,14 +17,14 @@ pub fn checar_no_terminal() -> u8 needs { http.Client, Janela, std.sys.Clock, st
     let memoria = carregar(caminho) catch {
         // Repetir um aviso é melhor do que parar de avisar.
         FalhaMemoria { motivo } => {
-            std.sys.Stdio.eprintln("Aviso: $motivo. Vou começar uma memória nova.")
+            std.sys.Stdio.eprintln(dizer("Aviso: ${motivo.pt}. Vou começar uma memória nova.", "Warning: ${motivo.en}. Starting a new memory."))
             Memoria { vistos: [] }
         },
     }
     let novas = so_novas(memoria, move c.promocoes)
     let texto = relatorio(novas, true)?
     if texto.is_empty() {
-        std.sys.Stdio.write_out("Nada de novo desde a última vez. Para ver tudo, use --tudo.\n")?
+        std.sys.Stdio.write_out(dizer("Nada de novo desde a última vez. Para ver tudo, use --tudo.\n", "Nothing new since last time. Use --all to see everything.\n"))?
         return codigo
     }
     std.sys.Stdio.write_out(texto)?

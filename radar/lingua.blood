@@ -1,0 +1,66 @@
+// Os dois idiomas do programa. O que fica gravado não depende de idioma: os textos vão
+// em pares, e a escolha só acontece na hora de mostrar.
+namespace radar
+
+@derive(Copy)
+pub enum Idioma { Pt, En }
+
+@derive(std.Json)
+pub struct Texto { pub pt: str, pub en: str }
+
+pub service Lingua {
+    fn idioma() -> Idioma;
+    // Código de duas letras, usado nas consultas às lojas.
+    fn pais() -> str;
+}
+
+pub fn t(pt: str, en: str) -> Texto { Texto { pt: pt.clone(), en: en.clone() } }
+
+pub fn tr(x: Texto) -> str needs { Lingua } {
+    match Lingua.idioma() {
+        .Pt => x.pt.clone(),
+        .En => x.en.clone(),
+    }
+}
+
+pub fn dizer(pt: str, en: str) -> str needs { Lingua } { tr(t(pt, en)) }
+
+// O instalador grava "pt" ou "en". Sem isso, vale o idioma do Windows, em que os dez
+// primeiros bits dizem a língua, e 0x16 é português.
+pub fn idioma_de(gravado: str, windows: u16) -> Idioma {
+    if gravado == "pt" { return .Pt }
+    if gravado == "en" { return .En }
+    if windows & 0x3FF == 0x16 { .Pt } else { .En }
+}
+
+// O país vai no endereço da consulta, então só passam duas letras. O Windows também usa
+// números, para regiões como "mundo".
+pub fn pais_de(regiao: str) -> str {
+    let p = regiao.upper()
+    if p.len() != 2 { return "US" }
+    for i in 0..2 { if p.byte(i) < 'A' || p.byte(i) > 'Z' { return "US" } }
+    p
+}
+
+// "2026-12-30" vira "30/12/2026" ou "Dec 30, 2026". Sem ano, "30/12" ou "Dec 30".
+pub fn data_curta(iso: str, com_ano: bool) -> str needs { Lingua } {
+    let p = iso.split("-")
+    if p.len() != 3 { return iso.clone() }
+    let ano = p[0].clone()
+    let dia_en = std.num.parse_u64(p[2]) ?? 0
+    let mes = mes_en((std.num.parse_u64(p[1]) ?? 0).to_i64())
+    if com_ano { dizer("${p[2]}/${p[1]}/$ano", "$mes $dia_en, $ano") } else { dizer("${p[2]}/${p[1]}", "$mes $dia_en") }
+}
+
+pub fn hora(quando: std.time.DateTime) -> str needs { Lingua } {
+    let minutos = std.time.format_civil(quando, "%M")
+    let h = std.num.parse_u64(std.time.format_civil(quando, "%H")) ?? 0
+    let metade = if h < 12 { "AM" } else { "PM" }
+    let h12 = if h % 12 == 0 { 12 } else { h % 12 }
+    dizer(std.time.format_civil(quando, "%H:%M"), "$h12:$minutos $metade")
+}
+
+priv fn mes_en(m: i64) -> str {
+    let nomes = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    if m < 1 || m > 12 { "?" } else { nomes[(m - 1).to_u64()].clone() }
+}

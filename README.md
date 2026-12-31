@@ -1,147 +1,155 @@
-# Resgate de jogos grátis, em Blood
+<img src="aplicativo/icone.png" width="96" align="right" alt="Green goblin, the app icon">
 
-Um programa pequeno para Windows que fica perto do relógio, avisa quando um jogo pago fica grátis na Epic, GOG ou Steam, e abre a página certa para você resgatar. Também lembra você dos jogos do Prime na Luna.
+# DropGoblin
 
-Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma linguagem nova, pensada para ser escrita por IA.
+**English** | [Português](README.pt-BR.md)
 
-> **Situação em 30/12/2026:** o aplicativo e o instalador funcionam nos testes deste PC. Ainda falta o uso no dia a dia.
+**The goblin that sniffs out free games.** A small Windows app that sits next to the clock, tells you when a paid game becomes free on Epic, GOG or Steam, and opens the right page so you can claim it. It also reminds you about the Prime games on Luna. Available in English and Portuguese.
 
-![Janela do programa, com a lista de jogos grátis agora e o histórico](aplicativo/janela.png)
+It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new language designed to be written by AI.
 
-## Como usar
+> **Status on December 30, 2026:** the app and the installer work in tests on one PC. They still need everyday use.
 
-1. Abra o `instalar-jogos-gratis.exe`. Não precisa de administrador.
-2. O Windows pode mostrar "O Windows protegeu o computador", porque o instalador não tem assinatura paga. Clique em **Mais informações** e em **Executar assim mesmo**.
-3. Pronto. O programa verifica as lojas uma vez por dia e manda uma notificação quando há novidade.
+![App window, with the list of games free right now and the history](aplicativo/window.png)
 
-| Você quer | Faça |
+## How to use it
+
+1. Open `DropGoblin-Setup.exe`. You do not need to be an administrator.
+2. Windows may say "Windows protected your PC", because the installer has no paid signature. Click **More info**, then **Run anyway**.
+3. Choose the language, English or Portuguese. It applies to both the installer and the app.
+4. Done. The app checks the stores once a day and sends a notification when there is something new.
+
+| You want to | Do this |
 |---|---|
-| Ver a lista | Clique no ícone de presente ou na notificação |
-| Resgatar | Escolha o jogo e clique em **Abrir página**. O resgate é na loja, com a sua conta |
-| Guardar a janela | Feche no X. O programa continua perto do relógio |
-| Encerrar de vez | Botão direito no ícone e **Sair** |
-| Ligar ou desligar o início automático | Marque **Iniciar com o Windows** na janela |
+| See the list | Click the goblin or the notification |
+| Claim a game | Pick the game and click **Open page**. You claim it in the store, with your own account |
+| Put the window away | Close it with the X. The app stays next to the clock |
+| Quit | Right-click the icon, then **Exit** |
+| Turn automatic start on or off | Use **Start with Windows** in the window |
+| Change the language | Run the installer again and pick the other one. Your list and history stay |
 
-**Não achou o ícone?** O Windows 11 guarda ícones novos atrás da setinha `^`. Arraste o presente para perto do relógio.
+**Can't find the icon?** Windows 11 hides new icons behind the `^` arrow. Drag the goblin next to the clock.
 
-**Com "Não perturbe" ligado,** a notificação não salta na tela. Ela fica na central de notificações, no relógio.
+**With "Do not disturb" on,** the notification does not pop up. It waits in the notification center, at the clock.
 
-**Quando ele verifica:** depois das 14:00, uma vez por dia. Se o PC estava desligado, verifica quando ligar. Se uma loja não responde, tenta de novo a cada 15 minutos e avisa na terceira falha seguida.
+**When it checks:** once a day, after 17:00 UTC. Epic changes its games shortly before that. If the PC was off, it checks when you turn it on. If a store does not answer, it tries again every 15 minutes and tells you after the third failure in a row.
 
-**Peso:** cerca de 13 a 18 MB de memória e nenhum uso do processador enquanto espera, medidos neste PC.
+**Weight:** about 13 to 18 MB of memory and no processor use while waiting, measured on one PC.
 
-O programa não usa suas contas. Os dados ficam em `%LOCALAPPDATA%\resgate-jogos`, e a desinstalação pergunta se você quer apagá-los.
+The app does not use your accounts. Its data stays in `%LOCALAPPDATA%\DropGoblin`, and the uninstaller asks whether you want to delete it.
 
-## O que ele mostra
+## What it shows
 
-O programa só avisa o que confirmou na própria loja.
+The app only alerts you about what it confirmed in the store itself, for the country set in Windows.
 
-**O que é "não confirmado":** o GamerPower divulgou, mas o programa não conseguiu verificar na loja. Não aparece na janela: fica em `%LOCALAPPDATA%\resgate-jogos\ultima-checagem.txt`, junto com o que vem em breve. Pode ser uma chave distribuída por outro site, um item sempre gratuito ou uma promoção que a loja não lista.
+**What "not confirmed" means:** GamerPower announced it, but the app could not verify it in the store. It does not appear in the window. It goes to `%LOCALAPPDATA%\DropGoblin\last-check.txt`, together with what is coming soon. It may be a key given away by another site, an item that is always free, or a promotion the store does not list.
 
-**Na GOG, resgatar autoriza e-mails de marketing.** Está escrito no botão da loja, e a janela lembra você disso ao abrir a página.
+**On GOG, claiming signs you up for marketing emails.** The store's button says so, and the window reminds you when you open the page.
 
-**DLC precisa do jogo.** O programa ainda não verifica se você tem o jogo principal.
+**DLC needs the base game.** The app does not check whether you own it.
 
-### Jogos do Prime na Luna
+### Prime games on Luna
 
-O programa **não confirma nada na Luna**. Ele faz duas coisas:
+The app **does not confirm anything on Luna**. It does two things:
 
-- **Lembrete semanal:** toda sexta, avisa e põe na lista o link da [página de resgate](https://luna.amazon.com/claims/home). Se o PC ficar desligado na sexta, avisa na checagem seguinte.
-- **Lista do mês:** quando o site [Adrenaline](https://www.adrenaline.com.br) publica a lista, os jogos entram na janela, com as datas e onde resgatar cada um.
+- **Weekly reminder:** every Friday, it alerts you and adds a link to the [claim page](https://luna.amazon.com/claims/home). If the PC is off on Friday, it alerts you at the next check.
+- **Monthly list:** when the site [Adrenaline](https://www.adrenaline.com.br) publishes the list, the games appear in the window, with dates and where to claim each one. It is a Brazilian site, so the list may differ in your country.
 
-O programa lê o feed público do Adrenaline, que guarda só cerca de dois dias de notícias. Com o PC desligado por mais tempo, a lista pode passar, e o lembrete semanal cobre essa falta.
+The app reads Adrenaline's public feed, which only keeps about two days of news. If the PC is off for longer, it can miss the list. The weekly reminder covers that gap.
 
-O resgate exige uma assinatura Prime. Alguns jogos dão um código para usar em outra loja, e essa parte é com você.
+Claiming needs a Prime subscription. Some games give you a code to use in another store, and that part is up to you.
 
-## Resgate automático
+## Automatic claiming
 
-O resgate automático fica para um teste futuro e virá desligado. Os termos da Epic têm regra contra bots e os da Steam proíbem automação. Os detalhes estão no [plano](PLANO.md#o-que-dizem-os-termos).
+Automatic claiming is left for a future test, and it will be off by default. Epic's terms have a rule against bots, and Steam's forbid automation. Details are in the [plan](PLANO.md#o-que-dizem-os-termos), in Portuguese.
 
-### Limites que o programa respeita
+### Limits the app respects
 
-- Não guarda nem digita senhas ou códigos de verificação.
-- Não contorna CAPTCHA nem proteção contra robôs.
-- Fim de semana grátis é só aviso, porque o jogo não fica na conta.
+- It does not store or type passwords or verification codes.
+- It does not get around CAPTCHA or bot protection.
+- Free weekends are not treated as free games, because you do not keep them.
 
-## Como compilar
+## Building from source
 
-Esta parte é só para quem quer mexer no código. Você precisa do Windows 10 ou 11 de 64 bits, de um processador com AVX2 e do Visual Studio Build Tools com C++ e o SDK do Windows.
+This part is only for people who want to change the code. You need 64-bit Windows 10 or 11, a processor with AVX2, and Visual Studio Build Tools with C++ and the Windows SDK.
 
-**1. Instale o LLVM:**
+**1. Install LLVM:**
 
 ```powershell
 winget install --id LLVM.LLVM --exact
 ```
 
-**2. Baixe o instalador do Blood 0.0.28:**
+**2. Download the Blood 0.0.28 installer:**
 
 ```powershell
 Invoke-WebRequest https://raw.githubusercontent.com/anomalyco/blood/v0.0.28/tools/install/install.ps1 -OutFile install-blood.ps1
 ```
 
-**3. Leia o arquivo e depois execute:**
+**3. Read the file, then run it:**
 
 ```powershell
 powershell -ExecutionPolicy RemoteSigned -File .\install-blood.ps1 -Version 0.0.28
 ```
 
-**4. Abra um PowerShell novo na pasta do projeto.**
+**4. Open a new PowerShell in the project folder.**
 
-**5. Rode os testes, que não usam a internet depois da primeira compilação:**
+**5. Run the tests. They do not use the internet after the first build:**
 
 ```powershell
 blood test
 ```
 
-**6. Instale o criador de instaladores:**
+**6. Install the installer builder:**
 
 ```powershell
 winget install --id JRSoftware.InnoSetup --exact
 ```
 
-**7. Gere o programa e o instalador, que fica em `instalador\saida`:**
+**7. Build the app and the installer, which goes to `instalador\saida`:**
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\empacotar.ps1
 ```
 
-Há também uma versão de terminal, que pergunta sobre cada oferta. Ela usa a mesma memória: o que você vir nela não vira notificação nem entra no histórico do aplicativo.
+There is also a terminal version, which asks about each offer. It shares the app's memory: what you see there does not become a notification or enter the app's history.
 
 ```powershell
 blood run terminal.main
 ```
 
-Com `blood run terminal.main -- --tudo`, ela lista tudo sem mexer na memória.
+With `blood run terminal.main -- --all`, it lists everything without touching the memory.
 
-O teste de conexão roda com `blood run`, na pasta `experimentos\ola_https`.
+The connection test runs with `blood run`, in the `experimentos\ola_https` folder.
 
-### Se der erro
+### If something fails
 
-| Mensagem | Causa | Solução |
+| Message | Cause | Fix |
 |---|---|---|
-| `failed to inspect native archive` | O comando foi rodado no Git Bash, cujo `tar` não abre zip | Use o PowerShell |
-| `UnknownIssuer` | O Windows ainda não baixou o certificado do site ([issue 13097](https://github.com/anomalyco/blood/issues/13097)) | Abra o site uma vez no navegador e tente de novo |
-| Falha ao ligar o programa | Falta o `lld-link` ou o Visual Studio não foi encontrado | Confira o LLVM e use o "x64 Native Tools Command Prompt" |
+| `failed to inspect native archive` | The command ran in Git Bash, whose `tar` does not open zip files | Use PowerShell |
+| `UnknownIssuer` | Windows has not downloaded the site's certificate yet ([issue 13097](https://github.com/anomalyco/blood/issues/13097)) | Open the site once in the browser and try again |
+| The program fails to link | `lld-link` is missing or Visual Studio was not found | Check LLVM and use the "x64 Native Tools Command Prompt" |
 
-## Arquivos
+## Files
 
-| Arquivo | Conteúdo |
+The code comments and the two documents below are in Portuguese.
+
+| File | Content |
 |---|---|
-| [PLANO.md](PLANO.md) | Decisões, riscos, arquitetura e etapas |
-| [BLOOD.md](BLOOD.md) | O que é a linguagem, para que serve e onde ainda falha |
-| [radar](radar) | A lógica e os testes |
-| [terminal](terminal) | O programa que você abre no terminal |
-| [aplicativo](aplicativo) | A janela, o ícone e as notificações. `ponte.c` é a única parte que não é em Blood |
-| [instalador](instalador) | A receita do instalador |
-| [empacotar.ps1](empacotar.ps1) | Compila e gera o instalador |
-| [experimentos/ola_https](experimentos/ola_https) | O teste de compilação e HTTPS |
+| [PLANO.md](PLANO.md) | Decisions, risks, architecture and stages |
+| [BLOOD.md](BLOOD.md) | What the language is, what it is for and where it still fails |
+| [radar](radar) | The logic and the tests. The texts in both languages sit next to the code, in pairs |
+| [terminal](terminal) | The program you open in the terminal |
+| [aplicativo](aplicativo) | The window, the icon and the notifications. `ponte.c` is the only part not written in Blood |
+| [instalador](instalador) | The installer recipe |
+| [empacotar.ps1](empacotar.ps1) | Builds the app and the installer |
+| [experimentos/ola_https](experimentos/ola_https) | The build and HTTPS test |
 
-## Aviso
+## Notice
 
-Projeto pessoal e experimental, sem ligação com as lojas citadas. Blood é pré-alfa e muda quase todo dia, por isso a versão está fixada em 0.0.28.
+Personal and experimental project, not affiliated with the stores mentioned. Blood is pre-alpha and changes almost every day, so the version is pinned to 0.0.28.
 
-As notícias de promoções vêm do [GamerPower](https://www.gamerpower.com). A lista mensal da Luna vem do [Adrenaline](https://www.adrenaline.com.br).
+Promotion news comes from [GamerPower](https://www.gamerpower.com). The monthly Luna list comes from [Adrenaline](https://www.adrenaline.com.br).
 
-## Licença
+## License
 
 [MIT](LICENSE).

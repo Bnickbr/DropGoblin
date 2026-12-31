@@ -5,9 +5,9 @@
 param([switch]$SoPrograma)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
-$exe = Join-Path $PSScriptRoot 'aplicativo\resgate-jogos.exe'
+$exe = Join-Path $PSScriptRoot 'aplicativo\DropGoblin.exe'
 
-blood build --release aplicativo.main -o aplicativo/resgate-jogos.exe
+blood build --release aplicativo.main -o aplicativo/DropGoblin.exe
 if ($LASTEXITCODE -ne 0) { throw 'A compilação falhou.' }
 
 # O Blood 0.0.28 não inclui ícone nem manifesto no programa: entram aqui.
@@ -37,6 +37,7 @@ for ($i = 0; $i -lt $n; $i++) {
 }
 Add-Recurso 14 1 $grupo.ToArray()
 if (-not [Win.Recursos]::EndUpdateResourceW($h, $false)) { throw 'Não consegui gravar os recursos.' }
+Copy-Item aplicativo\icone.png aplicativo\DropGoblin.png
 if ($SoPrograma) { return }
 
 $iscc = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" | Where-Object { Test-Path $_ } | Select-Object -First 1

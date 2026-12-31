@@ -36,18 +36,20 @@ test "steam: busca sem resultados e normal" {
 
 test "steam: busca com resultados que nao sei ler e falha" {
     let texto = r#"{"success":1,"results_html":"<div>novo</div>","total_count":3}"#
-    let motivo = try { let _ = ler_busca_steam(texto)?; "não falhou" } catch { FalhaConsulta { motivo } => motivo }
+    let motivo = try { let _ = ler_busca_steam(texto)?; "não falhou" } catch { FalhaConsulta { motivo } => motivo.pt }
     assert motivo.contains("formato")
 }
 
 test "steam: so entra o que e gratis para sempre" {
-    let itens = ler_itens_steam(ITENS, as_22h()?)?
-    assert itens.len() == 1
-    assert itens[0].titulo == "The Holiday Express"
-    assert itens[0].loja == "Steam"
-    assert nome_do_tipo(itens[0].tipo) == "DLC"
-    assert itens[0].link == "https://store.steampowered.com/app/222621"
-    assert vence_em(itens[0], "2027-01-04T18:00:00Z")
+    provide { LinguaPortuguesa } {
+        let itens = ler_itens_steam(ITENS, as_22h()?)?
+        assert itens.len() == 1
+        assert itens[0].titulo == "The Holiday Express"
+        assert itens[0].loja == "Steam"
+        assert nome_do_tipo(itens[0].tipo) == "DLC"
+        assert itens[0].link == "https://store.steampowered.com/app/222621"
+        assert vence_em(itens[0], "2027-01-04T18:00:00Z")
+    }
 }
 
 test "steam: promocao vencida nao entra" {
@@ -56,20 +58,22 @@ test "steam: promocao vencida nao entra" {
 
 test "steam: resposta sem itens e falha" {
     let agora = as_22h()?
-    let motivo = try { let _ = ler_itens_steam(r#"{"response":{}}"#, agora)?; "não falhou" } catch { FalhaConsulta { motivo } => motivo }
+    let motivo = try { let _ = ler_itens_steam(r#"{"response":{}}"#, agora)?; "não falhou" } catch { FalhaConsulta { motivo } => motivo.pt }
     assert motivo.contains("formato")
 }
 
 test "gamerpower: le titulo, loja, tipo e prazo, e descarta vencidas" {
-    let n = ler_gamerpower(NOTICIAS, as_22h()?)?
-    assert n.len() == 4
-    assert n[1].titulo == "Anna's Quest (GOG)"
-    assert n[1].loja == "GOG"
-    assert n[2].loja == "Steam"
-    assert nome_do_tipo(n[2].tipo) == "DLC"
-    assert n[1].prazo is .Dia(_)
-    assert n[3].prazo is .NaoInformado
-    assert n[1].link == "https://www.gamerpower.com/annas-quest-gog-giveaway"
+    provide { LinguaPortuguesa } {
+        let n = ler_gamerpower(NOTICIAS, as_22h()?)?
+        assert n.len() == 4
+        assert n[1].titulo == "Anna's Quest (GOG)"
+        assert n[1].loja == "GOG"
+        assert n[2].loja == "Steam"
+        assert nome_do_tipo(n[2].tipo) == "DLC"
+        assert n[1].prazo is .Dia(_)
+        assert n[3].prazo is .NaoInformado
+        assert n[1].link == "https://www.gamerpower.com/annas-quest-gog-giveaway"
+    }
 }
 
 test "gamerpower: link de outro site nao passa" {
@@ -92,7 +96,7 @@ test "cruzamento: nao confunde nomes parecidos nem lojas" {
 }
 
 test "tudo junto: confirmadas pela loja e o resto como nao confirmado" {
-    provide { http.Client.Stub(.empty()) } {
+    provide { LinguaPortuguesa, http.Client.Stub(.empty()) } {
         http.ClientStubCtrl.on_get("/freeGamesPromotions", 200, GRAVADA)
         http.ClientStubCtrl.on_get("/search/results/", 200, BUSCA)
         http.ClientStubCtrl.on_get("/IStoreBrowseService/GetItems/v1/", 200, ITENS)
@@ -107,7 +111,7 @@ test "tudo junto: confirmadas pela loja e o resto como nao confirmado" {
 }
 
 test "tudo junto: uma fonte fora do ar nao derruba as outras" {
-    provide { http.Client.Stub(.empty()) } {
+    provide { LinguaPortuguesa, http.Client.Stub(.empty()) } {
         http.ClientStubCtrl.on_get("/freeGamesPromotions", 503, "")
         http.ClientStubCtrl.on_get("/search/results/", 200, BUSCA)
         http.ClientStubCtrl.on_get("/IStoreBrowseService/GetItems/v1/", 200, ITENS)
@@ -115,7 +119,7 @@ test "tudo junto: uma fonte fora do ar nao derruba as outras" {
         http.ClientStubCtrl.on_get("/api/filter", 201, "{\"status\":0}")
         let c = consultar_tudo(as_22h()?)
         assert c.falhas.len() == 1
-        assert c.falhas[0].starts_with("Epic: ")
+        assert c.falhas[0].pt.starts_with("Epic: ")
         assert c.promocoes.agora.len() == 1
         assert c.promocoes.nao_confirmadas.len() == 0
     }

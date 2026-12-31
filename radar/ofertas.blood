@@ -23,29 +23,33 @@ pub struct Promocoes {
     pub nao_confirmadas: Vec<Oferta>,
 }
 
-pub struct FalhaConsulta { pub motivo: str }
+pub struct FalhaConsulta { pub motivo: Texto }
 
-pub fn nome_do_tipo(t: Tipo) -> str {
-    match t {
-        .Jogo => "jogo",
+pub fn nome_do_tipo(tipo: Tipo) -> str needs { Lingua } {
+    match tipo {
+        .Jogo => dizer("jogo", "game"),
         .Dlc => "DLC",
-        .NaoInformado => "tipo não informado",
+        .NaoInformado => dizer("tipo não informado", "type not given"),
     }
 }
 
-pub fn texto_do_prazo(p: Prazo) -> str needs { std.sys.Clock } fails { std.sys.IoError } {
+pub fn texto_do_prazo(p: Prazo) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
     match p {
-        .Exato(t) => "até ${data(t)?}",
-        .Dia(d) => "até ${dia(d)}, hora não informada",
-        .NaoInformado => "prazo não informado",
+        .Exato(fim) => {
+            let d = data(fim)?
+            dizer("até $d", "until $d")
+        },
+        .Dia(d) => {
+            let dia = data_curta(std.time.format_date(d), true)
+            dizer("até $dia, hora não informada", "until $dia, time not given")
+        },
+        .NaoInformado => dizer("prazo não informado", "no end date given"),
     }
 }
 
-pub fn data(t: std.time.Timestamp) -> str needs { std.sys.Clock } fails { std.sys.IoError } {
-    std.time.format_civil(std.time.local(t)?, "%d/%m/%Y às %H:%M")
-}
-
-priv fn dia(d: std.time.Date) -> str {
-    let ano_mes_dia = std.time.format_date(d).split("-")
-    "${ano_mes_dia[2]}/${ano_mes_dia[1]}/${ano_mes_dia[0]}"
+pub fn data(quando: std.time.Timestamp) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
+    let local = std.time.local(quando)?
+    let dia = data_curta(std.time.format_date(local.date), true)
+    let h = hora(local)
+    dizer("$dia às $h", "$dia at $h")
 }

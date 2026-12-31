@@ -2,7 +2,6 @@
 // confirma se o item fica na conta para sempre (is_free_to_keep), o tipo e o prazo.
 namespace radar
 
-const URL_BUSCA_STEAM: str = "https://store.steampowered.com/search/results/?query&start=0&count=100&maxprice=free&specials=1&cc=br&infinite=1"
 const URL_ITENS_STEAM: str = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json="
 
 @derive(std.Json)
@@ -30,13 +29,18 @@ priv struct CompraSteam {
     free_to_keep_ends: Option<i64>,
 }
 
-pub fn consultar_steam(agora: std.time.Timestamp) -> Vec<Oferta> needs { http.Client } fails { FalhaConsulta } {
-    let ids = ler_busca_steam(texto_de(baixar(URL_BUSCA_STEAM)?)?)?
+pub fn consultar_steam(agora: std.time.Timestamp) -> Vec<Oferta> needs { http.Client, Lingua } fails { FalhaConsulta } {
+    let pais = Lingua.pais()
+    let ids = ler_busca_steam(texto_de(baixar(url_busca_steam(pais))?)?)?
     if ids.is_empty() { return [] }
     let lista = std.text.join(["{\"appid\":$id}" for id in ids], ",")
     let url = URL_ITENS_STEAM.clone()
-    std.url.encode_component(mut url, "{\"ids\":[$lista],\"context\":{\"language\":\"brazilian\",\"country_code\":\"BR\"},\"data_request\":{\"include_all_purchase_options\":true}}")
+    std.url.encode_component(mut url, "{\"ids\":[$lista],\"context\":{\"language\":\"${dizer("brazilian", "english")}\",\"country_code\":\"$pais\"},\"data_request\":{\"include_all_purchase_options\":true}}")
     ler_itens_steam(texto_de(baixar(url)?)?, agora)?
+}
+
+pub fn url_busca_steam(pais: str) -> str {
+    "https://store.steampowered.com/search/results/?query&start=0&count=100&maxprice=free&specials=1&cc=$pais&infinite=1"
 }
 
 pub fn ler_busca_steam(texto: str) -> Vec<u32> fails { FalhaConsulta } {
@@ -52,7 +56,7 @@ pub fn ler_busca_steam(texto: str) -> Vec<u32> fails { FalhaConsulta } {
         }
     }
     if busca.success != 1 || (busca.total_count > 0 && ids.is_empty()) {
-        fail FalhaConsulta { motivo: "a busca veio em um formato inesperado" }
+        fail FalhaConsulta { motivo: t("a busca veio em um formato inesperado", "the search has an unexpected format") }
     }
     ids
 }
@@ -86,8 +90,8 @@ pub fn ler_itens_steam(texto: str, agora: std.time.Timestamp) -> Vec<Oferta> fai
     ofertas
 }
 
-priv fn tipo_da_steam(t: Option<i64>) -> Tipo {
-    match t {
+priv fn tipo_da_steam(numero: Option<i64>) -> Tipo {
+    match numero {
         .Some(0) => .Jogo,
         .Some(4) => .Dlc,
         _ => .NaoInformado,
@@ -96,6 +100,6 @@ priv fn tipo_da_steam(t: Option<i64>) -> Tipo {
 
 priv fn de_segundos(s: i64) -> std.time.Timestamp fails { FalhaConsulta } {
     // Até o ano 2100: um número maior indica mudança de formato e estouraria a conta.
-    if s < 0 || s > 4_102_444_800 { fail FalhaConsulta { motivo: "não entendi o prazo $s" } }
+    if s < 0 || s > 4_102_444_800 { fail FalhaConsulta { motivo: t("não entendi o prazo $s", "could not read the end date $s") } }
     std.time.Timestamp { ns: s * 1_000_000_000 }
 }

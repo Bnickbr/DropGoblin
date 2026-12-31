@@ -4,17 +4,17 @@ namespace radar
 layer JanelaFalsa(sim: bool, abre: bool): Janela needs { std.sys.Fs } {
     fn perguntar(titulo: str, texto: str) -> bool { sim }
     fn abrir(link: str) fails { FalhaAviso } {
-        if !abre { fail FalhaAviso { motivo: "não abriu" } }
+        if !abre { fail FalhaAviso { motivo: t("não abriu", "did not open") } }
         let antes = std.sys.Fs.read_text("aberto.txt") ?? ""
         std.sys.write_text("aberto.txt", "$antes$link\n") ?? ()
     }
 }
 
-const ARQ: str = "d/vistos.json"
+const ARQ: str = "d/seen.json"
 const LINK_CRAB: str = "https://store.epicgames.com/pt-BR/p/another-crabs-treasure-643c46"
 
 test "sim abre a pagina certa e lembra" {
-    provide { std.sys.MemFs, std.sys.Clock.Fixed, JanelaFalsa(true, true) } {
+    provide { LinguaPortuguesa, std.sys.MemFs, std.sys.Clock.Fixed, JanelaFalsa(true, true) } {
         let m = Memoria { vistos: [] }
         avisar(mut m, ARQ, gravada()?.agora)?
         assert std.sys.Fs.read_text("aberto.txt")? == "$LINK_CRAB\n"
@@ -23,7 +23,7 @@ test "sim abre a pagina certa e lembra" {
 }
 
 test "nao so lembra, sem abrir nada" {
-    provide { std.sys.MemFs, std.sys.Clock.Fixed, JanelaFalsa(false, true) } {
+    provide { LinguaPortuguesa, std.sys.MemFs, std.sys.Clock.Fixed, JanelaFalsa(false, true) } {
         let m = Memoria { vistos: [] }
         avisar(mut m, ARQ, gravada()?.agora)?
         assert !std.sys.Fs.exists("aberto.txt")?
@@ -32,7 +32,7 @@ test "nao so lembra, sem abrir nada" {
 }
 
 test "se a pagina nao abre, avisa de novo na proxima vez" {
-    provide { std.sys.MemFs, std.sys.Clock.Fixed, JanelaFalsa(true, false) } {
+    provide { LinguaPortuguesa, std.sys.MemFs, std.sys.Clock.Fixed, JanelaFalsa(true, false) } {
         let m = Memoria { vistos: [] }
         let falhou = try { avisar(mut m, ARQ, gravada()?.agora)?; false } catch { FalhaAviso { .. } => true, _ => ? }
         assert falhou
@@ -41,7 +41,7 @@ test "se a pagina nao abre, avisa de novo na proxima vez" {
 }
 
 test "texto do aviso tem nome, tipo, prazo e a consequencia do nao" {
-    provide { std.sys.Clock.Fixed } {
+    provide { LinguaPortuguesa, std.sys.Clock.Fixed } {
         let texto = texto_do_aviso(gravada()?.agora[0])?
         assert texto.contains("Another Crab's Treasure")
         assert texto.contains("Tipo: jogo")

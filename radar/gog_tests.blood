@@ -6,7 +6,7 @@ const SECAO_GOG: str = r#"{"properties":{"endDate":"2027-01-02T16:00:59.000+02:0
 const CAMINHO_SECAO: str = "/v1/pages/2f/sections/5fc1d634-cb15-4288-a390-3d4da7d981b6"
 
 fn motivo_gog(pagina: str) -> str {
-    try { let _ = secoes_de_giveaway(pagina)?; "não falhou" } catch { FalhaConsulta { motivo } => motivo }
+    try { let _ = secoes_de_giveaway(pagina)?; "não falhou" } catch { FalhaConsulta { motivo } => motivo.pt }
 }
 
 test "gog: acha a secao do giveaway" {
@@ -27,13 +27,15 @@ test "gog: identificador estranho nao entra no endereco da consulta" {
 }
 
 test "gog: le titulo, tipo, prazo com fuso e o link do resgate" {
-    let .Some(o) = ler_giveaway_gog(SECAO_GOG, as_22h()?)? else { assert false; return }
-    assert o.titulo == "Anna's Quest"
-    assert o.loja == "GOG"
-    assert nome_do_tipo(o.tipo) == "jogo"
-    assert vence_em(o, "2027-01-02T14:00:59Z")
-    // A página do produto vende o jogo. O resgate fica na página inicial.
-    assert o.link == "https://www.gog.com/en/#giveaway"
+    provide { LinguaPortuguesa } {
+        let .Some(o) = ler_giveaway_gog(SECAO_GOG, as_22h()?)? else { assert false; return }
+        assert o.titulo == "Anna's Quest"
+        assert o.loja == "GOG"
+        assert nome_do_tipo(o.tipo) == "jogo"
+        assert vence_em(o, "2027-01-02T14:00:59Z")
+        // A página do produto vende o jogo. O resgate fica na página inicial.
+        assert o.link == "https://www.gog.com/en/#giveaway"
+    }
 }
 
 test "gog: giveaway vencido nao entra" {
@@ -41,7 +43,7 @@ test "gog: giveaway vencido nao entra" {
 }
 
 test "gog: aviso diz que o resgate autoriza e-mails de marketing" {
-    provide { std.sys.Clock.Fixed } {
+    provide { LinguaPortuguesa, std.sys.Clock.Fixed } {
         let .Some(o) = ler_giveaway_gog(SECAO_GOG, as_22h()?)? else { assert false; return }
         assert texto_do_aviso(o)?.contains("e-mails de marketing")
         assert !texto_do_aviso(gravada()?.agora[0])?.contains("marketing")
@@ -49,13 +51,13 @@ test "gog: aviso diz que o resgate autoriza e-mails de marketing" {
 }
 
 test "gog: confirma a noticia do GamerPower" {
-    provide { http.Client.Stub(.empty()) } {
+    provide { LinguaPortuguesa, http.Client.Stub(.empty()) } {
         http.ClientStubCtrl.on_get("/v1/pages/2f", 200, PAGINA_GOG)
         http.ClientStubCtrl.on_get(CAMINHO_SECAO, 200, SECAO_GOG)
         http.ClientStubCtrl.on_get("/api/filter", 200, NOTICIAS)
         let c = consultar_tudo(as_22h()?)
         assert [o.titulo.clone() for o in c.promocoes.agora] == ["Anna's Quest"].to_vec()
         for n in c.promocoes.nao_confirmadas { assert !n.titulo.contains("Anna") }
-        for f in c.falhas { assert !f.starts_with("GOG") }
+        for f in c.falhas { assert !f.pt.starts_with("GOG") }
     }
 }

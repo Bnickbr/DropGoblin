@@ -1,6 +1,6 @@
 namespace radar
 
-const PASTA: str = "C:\\u\\resgate-jogos"
+const PASTA: str = "C:\\u\\DropGoblin"
 const DIA_30: str = "2026-12-30T17:00:00Z"
 const DIA_31: str = "2026-12-31T12:00:00Z"
 
@@ -16,7 +16,7 @@ fn lojas_no_ar(epic: u16) needs { http.ClientStubCtrl } {
 fn lido(caminho: str) -> str needs { std.sys.Fs } { std.sys.Fs.read_text(caminho) ?? "" }
 
 fn checou(quando: str) -> Option<Aviso> needs { http.Client, std.sys.Env, std.sys.Fs } fails { FalhaMemoria, std.sys.IoError } {
-    provide { RelogioEm(quando, -3) } { checar_painel()? }
+    provide { LinguaPortuguesa, RelogioEm(quando, -3) } { checar_painel()? }
 }
 
 fn estado() -> Estado needs { std.sys.Fs } { carregar_estado(PASTA) }
@@ -27,7 +27,7 @@ fn tem(linhas: Vec<Linha>, titulo: str) -> bool {
 }
 
 test "painel: avisa, lista o que esta gratis e guarda no historico" {
-    provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
+    provide { LinguaPortuguesa, std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
         std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
         lojas_no_ar(200)
         let .Some(a) = checou(DIA_30)? else { assert false; return }
@@ -36,10 +36,10 @@ test "painel: avisa, lista o que esta gratis e guarda no historico" {
         let e = estado()
         assert tem(e.agora, "Another Crab's Treasure")
         assert tem(e.historico, "The Holiday Express (DLC)")
-        assert e.historico[0].quando == "30/12/2026"
+        assert e.historico[0].quando is .Avisado("2026-12-30")
         assert e.falhas.is_empty()
-        assert e.ultima_texto == "30/12/2026 às 14:00"
-        assert lido("$PASTA\\ultima-checagem.txt").starts_with("Checagem de 30/12/2026 às 14:00")
+        assert e.ultima_tentativa == em(DIA_30).ns
+        assert lido("$PASTA\\last-check.txt").starts_with("Checagem de 30/12/2026 às 14:00")
     }
 }
 
@@ -66,7 +66,7 @@ test "painel: loja fora do ar mantem o que ja se sabia e tenta de novo" {
         assert checou(DIA_31)?.is_none()
         let e = estado()
         assert e.falhas.len() == 1
-        assert e.falhas[0].contains("Epic: ")
+        assert e.falhas[0].pt.contains("Epic: ")
         assert tem(e.agora, "Another Crab's Treasure")
         assert e.ultima == boa
     }
@@ -88,10 +88,10 @@ test "painel: memoria estragada recomeca e conta o que houve" {
     provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
         std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
         lojas_no_ar(200)
-        salvar("$PASTA\\vistos.json", Memoria { vistos: [] })?
-        std.sys.write_text("$PASTA\\vistos.json", "{estragado")?
+        salvar("$PASTA\\seen.json", Memoria { vistos: [] })?
+        std.sys.write_text("$PASTA\\seen.json", "{estragado")?
         assert checou(DIA_30)?.is_some()
-        assert estado().falhas[0].contains("vistos.json")
+        assert estado().falhas[0].pt.contains("seen.json")
         let _ = checou(DIA_30)?
         assert estado().falhas.is_empty()
     }
@@ -116,38 +116,37 @@ test "painel: a lista da luna entra e uma nova substitui a antiga" {
 }
 
 test "painel: um jogo so aparece no titulo do aviso" {
-    let l = Linha { titulo: "X", loja: "GOG", quando: "até 02/01 às 11:00", link: "https://a", vence: 0 }
-    let .Some(a) = montar_aviso([l], []) else { assert false; return }
-    assert a.titulo == "Grátis na GOG"
-    assert a.texto == "X, até 02/01 às 11:00"
-    assert montar_aviso([], []).is_none()
+    provide { LinguaPortuguesa, RelogioEm(DIA_30, -3) } {
+        let .Some(a) = montar_aviso([linha(.Ate, em("2027-01-02T14:00:00Z").ns)], [])? else { assert false; return }
+        assert a.titulo == "Grátis na GOG"
+        assert a.texto == "X, até 02/01 às 11:00"
+        assert montar_aviso([], [])?.is_none()
+    }
 }
 
 test "painel: oferta vencida some da janela" {
-    let l = Linha { titulo: "X", loja: "GOG", quando: "", link: "https://a", vence: 100 }
+    let l = linha(.Ate, 100)
     assert so_validas([l.clone()], std.time.Timestamp { ns: 99 }).len() == 1
     assert so_validas([l.clone()], std.time.Timestamp { ns: 100 }).is_empty()
-    assert so_validas([Linha { titulo: "X", loja: "GOG", quando: "", link: "https://a", vence: 0 }], std.time.Timestamp { ns: 100 }).len() == 1
+    assert so_validas([linha(.SemPrazo, 0)], std.time.Timestamp { ns: 100 }).len() == 1
 }
 
-fn deve(ultima: str, agora: str) -> bool fails { std.Malformed, std.sys.IoError } {
-    provide { RelogioEm(agora, -3) } { hora_de_checar(std.time.parse_rfc3339(ultima)?.ns)? }
-}
+fn deve(ultima: str, agora: str) -> bool { hora_de_checar(em(ultima).ns, em(agora)) }
 
-test "painel: uma checagem por dia, depois das 14h, ou ao ligar o PC" {
-    // 14:00 no Brasil são 17:00 em UTC.
-    assert !deve("2026-12-30T17:00:00Z", "2026-12-30T23:00:00Z")?
-    assert !deve("2026-12-30T17:00:00Z", "2026-12-31T16:59:00Z")?
-    assert deve("2026-12-30T17:00:00Z", "2026-12-31T17:00:00Z")?
-    assert deve("2026-12-29T17:00:00Z", "2026-12-31T12:00:00Z")?
-    assert deve("1970-01-01T00:00:00Z", "2026-12-31T12:00:00Z")?
+test "painel: uma checagem por dia, depois da troca da Epic, ou ao ligar o PC" {
+    // 17:00 em UTC são 14:00 em Brasília, e é o mesmo instante em qualquer país.
+    assert !deve("2026-12-30T17:00:00Z", "2026-12-30T23:00:00Z")
+    assert !deve("2026-12-30T17:00:00Z", "2026-12-31T16:59:00Z")
+    assert deve("2026-12-30T17:00:00Z", "2026-12-31T17:00:00Z")
+    assert deve("2026-12-29T17:00:00Z", "2026-12-31T12:00:00Z")
+    assert deve("1970-01-01T00:00:00Z", "2026-12-31T12:00:00Z")
     // Relógio que voltou no tempo não pode parar as checagens para sempre.
-    assert deve("2030-01-01T00:00:00Z", "2026-12-31T12:00:00Z")?
+    assert deve("2030-01-01T00:00:00Z", "2026-12-31T12:00:00Z")
 }
 
 test "painel: abertas ficam marcadas" {
     provide { std.sys.MemFs } {
-        let l = Linha { titulo: "X", loja: "GOG", quando: "", link: "https://a", vence: 0 }
+        let l = linha(.SemPrazo, 0)
         assert !foi_aberta(PASTA, l)
         marcar_aberta(PASTA, l)?
         assert foi_aberta(PASTA, l)
@@ -155,16 +154,57 @@ test "painel: abertas ficam marcadas" {
 }
 
 test "painel: frase da ultima checagem" {
-    let e = Estado { agora: [], historico: [], ultima: 0, ultima_texto: "", falhas: [], tentativas: 0 }
-    assert texto_do_estado(e) == "Ainda não verifiquei."
-    e.ultima_texto = "30/12/2026 às 14:00"
-    assert texto_do_estado(e) == "Última checagem: 30/12/2026 às 14:00."
-    e.falhas = ["Epic: a consulta não funcionou: x", "Adrenaline: y"]
-    assert texto_do_estado(e) == "Última checagem: 30/12/2026 às 14:00. Com problema: Epic, Adrenaline."
+    provide { LinguaPortuguesa, RelogioEm(DIA_30, -3) } {
+        let e = estado_vazio()
+        assert texto_do_estado(e)? == "Ainda não verifiquei."
+        e.ultima_tentativa = em(DIA_30).ns
+        assert texto_do_estado(e)? == "Última checagem: 30/12/2026 às 14:00."
+        e.falhas = [t("Epic: a consulta não funcionou: x", "Epic: x"), t("Adrenaline: y", "Adrenaline: y")]
+        assert texto_do_estado(e)? == "Última checagem: 30/12/2026 às 14:00. Com problema: Epic, Adrenaline."
+    }
+}
+
+test "painel: o estado gravado serve para os dois idiomas" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test, RelogioEm(DIA_30, -3) } {
+        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        http.ClientStubCtrl.on_get("/feed/", 200, FEED)
+        lojas_no_ar(503)
+        let _ = checou(DIA_30)?
+        provide { LinguaInglesa } {
+            let e = estado()
+            assert texto_do_estado(e)?.ends_with("Problem with: Epic.")
+            assert texto_do_quando(e.historico[0])? == "Dec 30, 2026"
+            for l in e.agora { assert !texto_do_quando(l)?.contains("até") }
+        }
+    }
 }
 
 test "painel: nome de jogo com sinais nao quebra a notificacao" {
     let x = xml_do_aviso(Aviso { titulo: "A & B", texto: "<Jogo> \"1\"" })
     assert x.contains("<text>A &amp; B</text><text>&lt;Jogo&gt; &quot;1&quot;</text>")
-    assert x.starts_with("<toast activationType=\"protocol\" launch=\"resgate-jogos:abrir\">")
+    assert x.starts_with("<toast activationType=\"protocol\" launch=\"dropgoblin:open\">")
+}
+
+test "painel: lista da luna sem nomes fica marcada no historico, nos dois idiomas" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test, LinguaPortuguesa, RelogioEm(DIA_30, -3) } {
+        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        http.ClientStubCtrl.on_get("/feed/", 200, FEED.replace("NO AMAZON LUNA</h2>", "GRATIS</h2>"))
+        lojas_no_ar(200)
+        let _ = checou(DIA_30)?
+        let e = estado()
+        for l in e.agora { if l.quando is .ListaDoMes { marcar_aberta(PASTA, l)? } }
+        let achou = false
+        for h in e.historico {
+            if titulo_da_linha(h) != "Lista do mês na Luna" { continue }
+            achou = true
+            assert foi_aberta(PASTA, h)
+            assert texto_do_quando(h)? == "30/12/2026"
+            // A lista do mês que vem é outra, mesmo aparecendo com o mesmo nome.
+            let outra = h.clone()
+            outra.titulo = "Amazon Luna (Prime Gaming) de janeiro traz 5 jogos"
+            assert !foi_aberta(PASTA, outra)
+            provide { LinguaInglesa } { assert titulo_da_linha(h) == "This month's list on Luna" }
+        }
+        assert achou
+    }
 }

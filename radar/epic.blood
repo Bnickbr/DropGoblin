@@ -1,7 +1,6 @@
 // Leitura das promoções da Epic: transforma a resposta da loja em ofertas grátis.
 namespace radar
 
-const URL_EPIC: str = "https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=pt-BR&country=BR&allowCountries=BR"
 const LOJA_EPIC: str = "https://store.epicgames.com/pt-BR"
 
 // Só os campos usados. O que a Epic mandar a mais é ignorado; o que faltar vira falha,
@@ -65,15 +64,24 @@ priv struct Periodo { start_date: str, end_date: str, discount_setting: Desconto
 @std.Json(rename_all: "camelCase")
 priv struct Desconto { discount_percentage: i64 }
 
-pub fn consultar_epic(agora: std.time.Timestamp) -> Promocoes needs { http.Client } fails { FalhaConsulta } {
-    ler_epic(texto_de(baixar(URL_EPIC)?)?, agora)?
+pub fn consultar_epic(agora: std.time.Timestamp) -> Promocoes needs { http.Client, Lingua } fails { FalhaConsulta } {
+    let local = dizer("pt-BR", "en-US")
+    let p = ler_epic(texto_de(baixar(url_epic(Lingua.pais(), local))?)?, agora)?
+    // ler_epic monta os links em português. A página é a mesma nos dois idiomas.
+    for i in 0..p.agora.len() { p.agora[i].link = p.agora[i].link.replace("/pt-BR/", "/$local/") }
+    for i in 0..p.em_breve.len() { p.em_breve[i].link = p.em_breve[i].link.replace("/pt-BR/", "/$local/") }
+    p
+}
+
+pub fn url_epic(pais: str, local: str) -> str {
+    "https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=$local&country=$pais&allowCountries=$pais"
 }
 
 pub fn ler_epic(texto: str, agora: std.time.Timestamp) -> Promocoes fails { FalhaConsulta } {
     let resposta = decodificar<Resposta>(texto)?
     let itens = resposta.data.catalogo.busca.elements
     // A Epic sempre lista alguma coisa. Lista vazia indica problema, não falta de jogos.
-    if itens.is_empty() { fail FalhaConsulta { motivo: "a resposta veio com a lista vazia" } }
+    if itens.is_empty() { fail FalhaConsulta { motivo: t("a resposta veio com a lista vazia", "the reply came with an empty list") } }
 
     let p = Promocoes { agora: [], em_breve: [], nao_confirmadas: [] }
     for item in itens {
@@ -104,7 +112,7 @@ priv fn separar(mut p: Promocoes, item: Item, grupo: Grupo, agora: std.time.Time
 
 pub fn ler_data(s: str) -> std.time.Timestamp fails { FalhaConsulta } {
     try { std.time.parse_rfc3339(s)? } catch {
-        std.Malformed { .. } => fail FalhaConsulta { motivo: "não entendi a data \"$s\"" },
+        std.Malformed { .. } => fail FalhaConsulta { motivo: t("não entendi a data \"$s\"", "could not read the date \"$s\"") },
     }
 }
 

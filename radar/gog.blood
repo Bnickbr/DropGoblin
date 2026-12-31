@@ -3,7 +3,6 @@
 namespace radar
 
 const PAGINA_INICIAL_GOG: str = "https://sections.gog.com/v1/pages/2f"
-const OPCOES_GOG: str = "?countryCode=BR&locale=en-US&currencyCode=USD"
 
 @derive(std.Json)
 priv struct PaginaGog { sections: Vec<SecaoGog> }
@@ -23,23 +22,26 @@ priv struct DadosGog { end_date: str, product: ProdutoGog }
 @std.Json(rename_all: "camelCase")
 priv struct ProdutoGog { title: str, product_type: Option<str> }
 
-pub fn consultar_gog(agora: std.time.Timestamp) -> Vec<Oferta> needs { http.Client } fails { FalhaConsulta } {
+pub fn consultar_gog(agora: std.time.Timestamp) -> Vec<Oferta> needs { http.Client, Lingua } fails { FalhaConsulta } {
+    let opcoes = opcoes_gog(Lingua.pais())
     let ofertas: Vec<Oferta> = []
-    for id in secoes_de_giveaway(texto_de(baixar("$PAGINA_INICIAL_GOG$OPCOES_GOG")?)?)? {
-        let texto = texto_de(baixar("$PAGINA_INICIAL_GOG/sections/$id$OPCOES_GOG")?)?
+    for id in secoes_de_giveaway(texto_de(baixar("$PAGINA_INICIAL_GOG$opcoes")?)?)? {
+        let texto = texto_de(baixar("$PAGINA_INICIAL_GOG/sections/$id$opcoes")?)?
         if move ler_giveaway_gog(texto, agora)? is .Some(o) { ofertas.push(move o) }
     }
     ofertas
 }
 
+pub fn opcoes_gog(pais: str) -> str { "?countryCode=$pais&locale=en-US&currencyCode=USD" }
+
 pub fn secoes_de_giveaway(texto: str) -> Vec<str> fails { FalhaConsulta } {
     let secoes = decodificar<PaginaGog>(texto)?.sections
     // A página inicial sempre tem seções. Nenhuma indica problema, não falta de giveaway.
-    if secoes.is_empty() { fail FalhaConsulta { motivo: "a página inicial veio vazia" } }
+    if secoes.is_empty() { fail FalhaConsulta { motivo: t("a página inicial veio vazia", "the home page came empty") } }
     let ids: Vec<str> = []
     for s in secoes {
         if s.section_type != "GIVEAWAY_SECTION" { continue }
-        if !slug_valido(s.section_id) { fail FalhaConsulta { motivo: "a seção do giveaway veio em um formato inesperado" } }
+        if !slug_valido(s.section_id) { fail FalhaConsulta { motivo: t("a seção do giveaway veio em um formato inesperado", "the giveaway section has an unexpected format") } }
         ids.push(s.section_id.clone())
     }
     ids

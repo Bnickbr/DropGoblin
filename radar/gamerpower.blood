@@ -28,7 +28,7 @@ pub fn ler_gamerpower(texto: str, agora: std.time.Timestamp) -> Vec<Oferta> fail
         let prazo: Prazo = .NaoInformado
         if n.end_date != "N/A" {
             let d = try { std.time.parse_date(n.end_date.split(" ")[0])? } catch {
-                std.Malformed { .. } => fail FalhaConsulta { motivo: "não entendi a data \"${n.end_date}\"" },
+                std.Malformed { .. } => fail FalhaConsulta { motivo: t("não entendi a data \"${n.end_date}\"", "could not read the date \"${n.end_date}\"") },
             }
             if std.time.format_date(d) < hoje { continue }
             prazo = .Dia(d)
@@ -52,7 +52,7 @@ priv fn lojas_de(plataformas: str) -> str {
         if nome == "Epic Games Store" { lojas.push("Epic") }
         if nome == "Steam" || nome == "GOG" { lojas.push(nome.clone()) }
     }
-    if lojas.is_empty() { "loja não informada" } else { std.text.join(lojas, ", ") }
+    std.text.join(lojas, ", ")
 }
 
 // Tira das notícias o que uma loja já confirmou.

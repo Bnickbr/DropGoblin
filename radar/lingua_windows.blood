@@ -1,0 +1,35 @@
+// Idioma e país da pessoa, lidos do Windows.
+namespace radar
+
+pub extern service Regiao {
+    fn idioma_do_windows() -> u16 = "GetUserDefaultUILanguage"
+    fn pais_do_windows(@ptr mut nome: [u16], tamanho: i32) -> i32 = "GetUserDefaultGeoName"
+    fn ler_registro(raiz: u64, @ptr chave: [u16], @ptr valor: [u16], tipos: u32, tipo: u64, @ptr mut dados: [u16], mut bytes: u32) -> i32 = "RegGetValueW"
+}
+
+const HKEY_CURRENT_USER: u64 = 0xFFFF_FFFF_8000_0001
+const SO_TEXTO: u32 = 2
+
+pub layer LinguaWindows: Lingua needs { Regiao } {
+    fn idioma() -> Idioma {
+        let dados: Vec<u16> = [0u16 for _ in 0..16]
+        let bytes: u32 = 32
+        let r = Regiao.ler_registro(HKEY_CURRENT_USER, utf16z("Software\\DropGoblin"), utf16z("Language"), SO_TEXTO, 0, mut dados, mut bytes)
+        idioma_de(if r == 0 { so_ascii(dados) } else { "" }, Regiao.idioma_do_windows())
+    }
+
+    fn pais() -> str {
+        let nome: Vec<u16> = [0u16 for _ in 0..16]
+        let _ = Regiao.pais_do_windows(mut nome, 16)
+        pais_de(so_ascii(nome))
+    }
+}
+
+priv fn so_ascii(texto: Vec<u16>) -> str {
+    let s = ""
+    for c in texto {
+        if c == 0 || c > 126 { break }
+        s.push_byte(c.to_u8())
+    }
+    s
+}

@@ -33,7 +33,7 @@ fn link_de(tipo: str, slugs: str) -> str fails { FalhaConsulta, std.Malformed } 
 fn tipo_de(tipo: str, categoria: str) -> str fails { FalhaConsulta, std.Malformed } {
     let p = ler_epic(resposta(tipo, categoria, r#""productSlug":"item""#, "0", "0"), as_22h()?)?
     assert p.agora.len() == 1
-    nome_do_tipo(p.agora[0].tipo)
+    provide { LinguaPortuguesa } { nome_do_tipo(p.agora[0].tipo) }
 }
 
 fn vence_em(o: Oferta, quando: str) -> bool {
@@ -46,7 +46,7 @@ fn motivo_de(texto: str) -> str fails { std.Malformed } {
         let _ = ler_epic(texto, agora)?
         "não falhou"
     } catch {
-        FalhaConsulta { motivo } => motivo,
+        FalhaConsulta { motivo } => motivo.pt,
     }
 }
 
@@ -125,21 +125,21 @@ test "lista vazia e falha" {
 }
 
 test "consulta le a resposta da loja" {
-    provide { http.Client.Stub(.empty()) } {
+    provide { LinguaPortuguesa, http.Client.Stub(.empty()) } {
         http.ClientStubCtrl.on_get("/freeGamesPromotions", 200, GRAVADA)
         assert consultar_epic(as_22h()?)?.agora.len() == 1
     }
 }
 
 test "loja fora do ar e falha com o status" {
-    provide { http.Client.Stub(.empty()) } {
+    provide { LinguaPortuguesa, http.Client.Stub(.empty()) } {
         http.ClientStubCtrl.on_get("/freeGamesPromotions", 503, "")
         let agora = as_22h()?
         let motivo = try {
             let _ = consultar_epic(agora)?
             "não falhou"
         } catch {
-            FalhaConsulta { motivo } => motivo,
+            FalhaConsulta { motivo } => motivo.pt,
         }
         assert motivo.contains("503")
     }

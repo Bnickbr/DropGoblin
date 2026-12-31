@@ -1,16 +1,16 @@
-// Memória do que já foi mostrado, em vistos.json.
+// Memória do que já foi mostrado, em seen.json.
 namespace radar
 
-pub struct FalhaMemoria { pub motivo: str }
+pub struct FalhaMemoria { pub motivo: Texto }
 
 @derive(std.Json)
 pub struct Memoria { pub vistos: Vec<str>, pub luna: Option<str> = .None }
 
 pub fn caminho_da_memoria() -> str needs { std.sys.Env } fails { FalhaMemoria } {
     let .Some(base) = std.sys.Env.var_non_empty("LOCALAPPDATA") else {
-        fail FalhaMemoria { motivo: "a variável LOCALAPPDATA não existe" }
+        fail FalhaMemoria { motivo: t("a variável LOCALAPPDATA não existe", "the LOCALAPPDATA variable is missing") }
     }
-    "$base\\resgate-jogos\\vistos.json"
+    "$base\\DropGoblin\\seen.json"
 }
 
 // Sem arquivo, é a primeira execução: memória vazia.
@@ -19,7 +19,7 @@ pub fn carregar(caminho: str) -> Memoria needs { std.sys.Fs } fails { FalhaMemor
         if !std.sys.Fs.exists(caminho)? { return Memoria { vistos: [] } }
         std.json.decode<Memoria>(std.sys.Fs.read_text(caminho)?)?
     } catch {
-        _ => fail FalhaMemoria { motivo: "não consegui ler $caminho" },
+        _ => fail FalhaMemoria { motivo: t("não consegui ler $caminho", "could not read $caminho") },
     }
 }
 
@@ -29,7 +29,7 @@ pub fn salvar(caminho: str, m: Memoria) needs { std.sys.Fs } fails { FalhaMemori
         std.sys.Fs.make_dir_all(std.path.parent_in(std.path.host_flavor(), caminho)?)?
         std.sys.Fs.write_atomic(caminho, std.json.encode(m))?
     } catch {
-        _ => fail FalhaMemoria { motivo: "não consegui gravar $caminho" },
+        _ => fail FalhaMemoria { motivo: t("não consegui gravar $caminho", "could not write $caminho") },
     }
 }
 

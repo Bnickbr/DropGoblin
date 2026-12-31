@@ -41,7 +41,7 @@ fn novidades(quando: str, feed: Option<str>) -> Vec<Linha> needs { std.sys.Fs } 
 
 fn lembrou(quando: str) -> bool needs { std.sys.Fs } fails { FalhaConsulta, FalhaMemoria, std.sys.IoError } {
     let l = novidades(quando, .None)?
-    l.len() == 1 && l[0].titulo == LEMBRETE && l[0].link == PAGINA_LUNA
+    l.len() == 1 && l[0].quando is .Lembrete && l[0].link == PAGINA_LUNA
 }
 
 test "luna: lembra na sexta, uma vez por semana" {
@@ -100,7 +100,7 @@ test "lista da luna: se o texto mudar, avisa mesmo sem os nomes" {
 
 test "lista da luna: feed sem a noticia e normal, mas pagina estranha e falha" {
     assert ler_lista_luna(FEED.replace(" traz 6 jogos", " em promoção"))?.is_none()
-    let motivo = try { let _ = ler_lista_luna("<html>manutenção</html>")?; "não falhou" } catch { FalhaConsulta { motivo } => motivo }
+    let motivo = try { let _ = ler_lista_luna("<html>manutenção</html>")?; "não falhou" } catch { FalhaConsulta { motivo } => motivo.pt }
     assert motivo.contains("formato")
 }
 
@@ -110,18 +110,26 @@ test "lista da luna: cada jogo vira uma linha, uma vez, e vale pelo lembrete do 
         assert l.len() == 3
         assert l[0].titulo == "Bloodshed (Epic Games Store)"
         assert l[0].loja == "Luna"
-        assert l[0].quando == "já disponível"
+        assert l[0].quando is .Disponivel
         assert l[2].titulo == "Construction Simulator 3 (GOG)"
-        assert l[2].quando == "29 de dezembro"
+        assert l[2].quando is .Desde(29, 12)
         assert novidades("2027-01-02T17:00:00Z", .Some(FEED))?.is_empty()
         assert carregar(ARQ)?.luna == .Some("2027-01-01")
     }
 }
 
 test "lista da luna: sem os nomes, mostra o titulo da noticia" {
-    provide { std.sys.MemFs } {
+    provide { LinguaPortuguesa, std.sys.MemFs } {
         let l = novidades("2027-01-01T17:00:00Z", .Some(FEED.replace("NO AMAZON LUNA</h2>", "GRATIS</h2>")))?
         assert l.len() == 1
-        assert l[0].titulo.starts_with("Amazon Luna")
+        assert titulo_da_linha(l[0]) == "Lista do mês na Luna"
     }
+}
+
+test "lista da luna: datas dos titulos, inclusive marco e primeiro dia" {
+    assert data_da_lista("JÁ DISPONÍVEIS") is .Disponivel
+    assert data_da_lista("1º DE MARÇO") is .Desde(1, 3)
+    assert data_da_lista("8 DE JANEIRO") is .Desde(8, 1)
+    assert data_da_lista("EM BREVE") is .SemPrazo
+    assert data_da_lista("99 DE JANEIRO") is .SemPrazo
 }

@@ -1,6 +1,6 @@
 namespace radar
 
-const ARQUIVO: str = "dados/resgate-jogos/vistos.json"
+const ARQUIVO: str = "dados/DropGoblin/seen.json"
 
 fn gravada() -> Promocoes fails { FalhaConsulta, std.Malformed } {
     ler_epic(GRAVADA, as_22h()?)?
@@ -50,9 +50,9 @@ test "marcar duas vezes nao duplica" {
 
 test "arquivo estragado e falha com o caminho" {
     provide { std.sys.MemFs } {
-        std.sys.Fs.make_dir_all("dados/resgate-jogos")?
+        std.sys.Fs.make_dir_all("dados/DropGoblin")?
         std.sys.write_text(ARQUIVO, "isto não é json")?
-        let motivo = try { let _ = carregar(ARQUIVO)?; "não falhou" } catch { FalhaMemoria { motivo } => motivo }
+        let motivo = try { let _ = carregar(ARQUIVO)?; "não falhou" } catch { FalhaMemoria { motivo } => motivo.pt }
         assert motivo.contains(ARQUIVO)
     }
 }
@@ -60,7 +60,7 @@ test "arquivo estragado e falha com o caminho" {
 test "a memoria fica na pasta de dados do usuario" {
     provide { std.sys.Env.Test } {
         std.sys.Env.Test.set("LOCALAPPDATA", "C:\\Dados")
-        assert caminho_da_memoria()? == "C:\\Dados\\resgate-jogos\\vistos.json"
+        assert caminho_da_memoria()? == "C:\\Dados\\DropGoblin\\seen.json"
     }
 }
 
@@ -69,7 +69,7 @@ test "a memoria fica na pasta de dados do usuario" {
 test "grava em pasta nova com caminho do Windows" {
     provide { std.sys.Host } {
         let t = std.r#test.TempDir.with_prefix("radar é")?
-        let caminho = "${t.path()}\\resgate-jogos\\vistos.json"
+        let caminho = "${t.path()}\\DropGoblin\\seen.json"
         let m = Memoria { vistos: ["um"] }
         let deu_certo = try { salvar(caminho, m)?; carregar(caminho)?.vistos.len() == 1 } catch { FalhaMemoria { .. } => false }
         t.close()?
