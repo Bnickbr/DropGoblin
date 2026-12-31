@@ -102,7 +102,7 @@ In the **Deals** tab, the goblin grabs a magnifying glass and compares the price
 
 ![The goblin looks around, then grins when a game shows up](aplicativo/goblin.gif)
 
-**It reacts.** The goblin looks around once a minute. When a new game shows up, it grins and keeps grinning until the window opens. It stays still if animation effects are off in Windows.
+**It reacts.** About once a minute, at random, the goblin peeks to a side, blinks, winks or chuckles. When a new game shows up, it grins and keeps grinning until the window opens. It stays still if animation effects are off in Windows.
 
 **Is a translation off?** The Spanish, French and Italian texts were written by AI and have not been checked by native speakers yet. Corrections are welcome.
 

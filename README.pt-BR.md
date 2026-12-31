@@ -102,7 +102,7 @@ Na aba **Promoções**, o goblin pega uma lupa e compara o preço dos jogos que 
 
 ![O goblin olha em volta e sorri quando aparece um jogo](aplicativo/goblin.gif)
 
-**Ele reage.** O goblin olha em volta uma vez por minuto. Quando aparece um jogo novo, ele abre um sorriso esperto e continua sorrindo até a janela abrir. Se os efeitos de animação do Windows estiverem desligados, ele fica parado.
+**Ele reage.** Mais ou menos uma vez por minuto, ao acaso, o goblin espia para um lado, pisca, dá uma piscadela ou uma risadinha. Quando aparece um jogo novo, ele abre um sorriso esperto e continua sorrindo até a janela abrir. Se os efeitos de animação do Windows estiverem desligados, ele fica parado.
 
 **Achou uma tradução estranha?** Os textos em espanhol, francês e italiano foram escritos por IA e ainda não passaram por quem fala essas línguas. Correções são bem-vindas.
 
