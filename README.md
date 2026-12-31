@@ -10,7 +10,7 @@ It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new
 
 > **Status on December 30, 2026:** the app and the installer work in tests on one PC. They still need everyday use.
 
-![App window, with the list of games free right now and the history](aplicativo/window.png)
+![App window: the goblin peeks over a treasure map that lists the games free right now, with the history below](aplicativo/window.png)
 
 ## How to use it
 
@@ -22,7 +22,9 @@ It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new
 | You want to | Do this |
 |---|---|
 | See the list | Click the goblin or the notification |
-| Claim a game | Pick the game and click **Open page**. You claim it in the store, with your own account |
+| Claim a game | Click **Grab it** next to the game. You claim it on the store page, with your own account |
+| See older finds again | Click a line under **Past finds** to open its page |
+| Check right away | Click **Sniff now** |
 | Put the window away | Close it with the X. The app stays next to the clock |
 | Quit | Right-click the icon, then **Exit** |
 | Turn automatic start on or off | Use **Start with Windows** in the window |
@@ -38,7 +40,11 @@ It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new
 
 **When it checks:** once a day, after 17:00 UTC. Epic changes its games shortly before that. If the PC was off, it checks when you turn it on. If a store does not answer, it tries again every 15 minutes and tells you after the third failure in a row.
 
-**Weight:** about 13 to 18 MB of memory and no processor use while waiting, measured on one PC.
+**Keyboard:** Tab moves between buttons, the arrow keys, Page Up, Page Down, Home and End move through the lists, and Enter or Space presses the button.
+
+**High contrast:** when it is on in Windows, the window drops the artwork and uses the standard Windows look.
+
+**Weight:** about 12 MB of memory next to the clock and 28 MB with the window open. It uses no processor while waiting. Measured on one PC.
 
 The app does not use your accounts. Its data stays in `%LOCALAPPDATA%\DropGoblin`, and the uninstaller asks whether you want to delete it.
 
@@ -115,6 +121,8 @@ winget install --id JRSoftware.InnoSetup --exact
 powershell -ExecutionPolicy Bypass -File .\empacotar.ps1
 ```
 
+To see the window at another screen scale, run `aplicativo\DropGoblin.exe --scale 150`.
+
 There is also a terminal version, which asks about each offer. It shares the app's memory: what you see there does not become a notification or enter the app's history.
 
 ```powershell
@@ -143,11 +151,11 @@ The code comments and the two documents below are in Portuguese.
 | [BLOOD.md](BLOOD.md) | What the language is, what it is for and where it still fails |
 | [radar](radar) | The logic and the tests. The texts in both languages sit next to the code, in pairs |
 | [terminal](terminal) | The program you open in the terminal |
-| [aplicativo](aplicativo) | The window, the icon and the notifications. `ponte.c` is the only part not written in Blood |
+| [aplicativo](aplicativo) | The window, the icon and the notifications. The window is drawn in `desenho.blood`. `ponte.c` is the only part not written in Blood |
 | [instalador](instalador) | The installer recipe |
 | [empacotar.ps1](empacotar.ps1) | Builds the app and the installer |
 | [experimentos/ola_https](experimentos/ola_https) | The build and HTTPS test |
-| [experimentos/janela_tematica](experimentos/janela_tematica) | A drawing of the future themed window, made in Blood. [See the plan](PLANO.md#etapa-11-janela-temática-plano), in Portuguese |
+| [experimentos/janela_tematica](experimentos/janela_tematica) | The first drawing of the window, made before building it |
 
 ## Notice
 

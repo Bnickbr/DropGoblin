@@ -1,0 +1,242 @@
+namespace radar
+
+// 30/12/2026, 21:42 em Brasília.
+const NOITE_30: str = "2026-12-31T00:42:00Z"
+
+fn achado_em(titulo: str, loja: str, ate: str) -> Linha {
+    Linha { titulo: titulo.clone(), loja: loja.clone(), tipo: .Some(if titulo.ends_with(" (DLC)") { .Dlc } else { .Jogo }), quando: .Ate, link: "https://a", vence: em(ate).ns }
+}
+
+fn lembrete_da_luna() -> Linha { Linha { titulo: "", loja: "Luna", tipo: .None, quando: .Lembrete, link: PAGINA_LUNA, vence: em("2027-01-05T00:00:00Z").ns } }
+
+// O pergaminho desenhado no fundo da janela.
+const MAPA: Lugar = Lugar { x: 20, y: 152, l: 520, a: 304 }
+
+test "toca: o que acaba primeiro fica em cima, sem prazo depois, e a luna no fim" {
+    let sem = linha(.SemPrazo, 0)
+    let r = por_pressa([lembrete_da_luna(), sem.clone(), achado_em("B", "GOG", "2027-01-02T14:00:00Z"), achado_em("A", "Epic", "2026-12-31T16:00:00Z")])
+    assert [l.titulo.clone() for l in r] == ["A", "B", "X", ""]
+}
+
+test "toca: cada jogo vira um tesouro, e o ultimo dia tem pressa" {
+    provide { LinguaPortuguesa, RelogioEm(NOITE_30, -3) } {
+        let a = tesouro(achado_em("Crab", "Epic", "2026-12-31T16:00:00Z"))?
+        assert a.figura == BAU
+        assert a.nome == "Crab"
+        assert a.detalhe == "Epic · jogo · some amanhã às 13:00"
+        assert a.pressa
+        assert a.botao == "Pegar"
+        let b = tesouro(achado_em("Expresso (DLC)", "Steam", "2027-01-04T18:00:00Z"))?
+        assert b.figura == GEMA
+        assert b.nome == "Expresso"
+        assert b.detalhe == "Steam · DLC · até 04/01 às 15:00"
+        assert !b.pressa
+        // Já é dia 31 em UTC, mas aqui ainda é dia 30.
+        assert tesouro(achado_em("C", "GOG", "2026-12-31T02:00:00Z"))?.detalhe == "GOG · jogo · some hoje às 23:00"
+        assert tesouro(linha(.NoDia("2026-12-31"), 5))?.detalhe == "GOG · jogo · some amanhã"
+        assert tesouro(linha(.NoDia("2027-01-09"), 5))?.detalhe == "GOG · jogo · até 09/01"
+    }
+}
+
+test "toca: a luna tem o proprio desenho e o lembrete nao se passa por jogo" {
+    provide { LinguaPortuguesa, RelogioEm(NOITE_30, -3) } {
+        let l = tesouro(lembrete_da_luna())?
+        assert l.figura == LUA
+        assert l.nome == "Olhar os jogos do Prime"
+        assert l.detalhe == "Luna · lembrete semanal"
+        assert l.botao == "Olhar"
+        let jogo = lembrete_da_luna()
+        jogo.titulo = "Bloodshed"
+        jogo.tipo = .Some(.Jogo)
+        jogo.quando = .Desde(29, 12)
+        assert tesouro(jogo)?.detalhe == "Luna · jogo · a partir de 29/12"
+        jogo.tipo = .None
+        jogo.quando = .ListaDoMes
+        assert tesouro(jogo)?.detalhe == "Luna"
+    }
+}
+
+test "toca: sem tipo informado pela loja, a janela nao diz que e jogo" {
+    provide { LinguaPortuguesa, RelogioEm(NOITE_30, -3) } {
+        let l = achado_em("Pacote", "Epic", "2027-01-04T18:00:00Z")
+        l.tipo = .None
+        assert tesouro(l)?.detalhe == "Epic · até 04/01 às 15:00"
+        assert tesouro(l)?.figura == BAU
+    }
+}
+
+test "toca: em ingles" {
+    provide { LinguaInglesa, RelogioEm(NOITE_30, -3) } {
+        let a = tesouro(achado_em("Crab", "Epic", "2026-12-31T16:00:00Z"))?
+        assert a.detalhe == "Epic · game · gone tomorrow, 1:00 PM"
+        assert a.botao == "Grab it"
+        assert descricao(a) == "Grab it: Crab. Epic · game · gone tomorrow, 1:00 PM"
+        let e = estado_vazio()
+        e.ultima = em(NOITE_30).ns
+        e.ultima_tentativa = e.ultima
+        let f = fala([achado_em("Crab", "Epic", "2026-12-31T16:00:00Z"), linha(.SemPrazo, 0)], e, false)?
+        assert f.titulo == "I sniffed out 2 treasures!"
+        assert f.texto == "The first one is gone tomorrow, 1:00 PM."
+        assert ronda(e)? == "Last hunt: today at 9:42 PM"
+        assert fala([], e, false)?.texto == "I will sniff again tomorrow at 2:00 PM."
+    }
+}
+
+test "toca: a fala do goblin conta quantos sao e qual tem pressa" {
+    provide { LinguaPortuguesa, RelogioEm(NOITE_30, -3) } {
+        let e = estado_vazio()
+        e.ultima = em(NOITE_30).ns
+        e.ultima_tentativa = e.ultima
+        let perto = achado_em("A", "Epic", "2026-12-31T16:00:00Z")
+        let longe = achado_em("B", "GOG", "2027-01-02T14:00:00Z")
+        let dois = fala([longe.clone(), perto.clone()], e, false)?
+        assert dois.titulo == "Farejei 2 tesouros!"
+        assert dois.texto == "O primeiro some amanhã às 13:00."
+        let um = fala([longe.clone(), lembrete_da_luna()], e, false)?
+        assert um.titulo == "Farejei 1 tesouro!"
+        assert um.texto == "Dá para pegar até 02/01 às 11:00."
+        assert fala([longe.clone(), longe.clone()], e, false)?.texto == "O primeiro vai até 02/01 às 11:00."
+        assert fala([linha(.SemPrazo, 0)], e, false)?.texto == "Está marcado no mapa."
+        assert fala([lembrete_da_luna()], e, false)?.titulo == "Já olhou a Luna?"
+        assert fala([perto.clone()], e, true)?.titulo == "Farejando..."
+        let nada = fala([], e, false)?
+        assert nada.titulo == "Nada por aqui agora..."
+        assert nada.texto == "Farejo de novo amanhã às 14:00."
+    }
+}
+
+test "toca: falha de loja aparece na fala, com ou sem jogo" {
+    provide { LinguaPortuguesa, RelogioEm(NOITE_30, -3) } {
+        let e = estado_vazio()
+        e.ultima_tentativa = em(NOITE_30).ns
+        e.falhas = [t("Epic: a consulta não funcionou: x", "Epic: x"), t("Adrenaline: y", "Adrenaline: y")]
+        let f = fala([], e, false)?
+        assert f.titulo == "Não farejei tudo..."
+        assert f.texto == "Tive problema com: Epic, Adrenaline."
+        let g = fala([linha(.SemPrazo, 0)], e, false)?
+        assert g.titulo == "Farejei 1 tesouro!"
+        assert g.texto == "Tive problema com: Epic, Adrenaline."
+    }
+}
+
+test "toca: antes da primeira checagem o goblin nao inventa" {
+    provide { LinguaPortuguesa, RelogioEm(NOITE_30, -3) } {
+        let e = estado_vazio()
+        assert fala([], e, false)?.titulo == "Ainda não farejei nada."
+        assert ronda(e)? == ""
+        e.ultima_tentativa = em("2026-12-29T17:00:00Z").ns
+        assert ronda(e)? == "Última ronda: ontem às 14:00"
+        e.ultima_tentativa = em("2026-12-20T17:00:00Z").ns
+        assert ronda(e)? == "Última ronda: 20/12 às 14:00"
+    }
+}
+
+test "toca: historico mostra loja e data" {
+    provide { LinguaPortuguesa, RelogioEm(NOITE_30, -3) } {
+        let l = linha(.Avisado("2026-12-30"), 0)
+        l.titulo = "Expresso (DLC)"
+        assert texto_do_achado(l)? == "GOG · 30/12/2026"
+    }
+}
+
+test "toca: a rolagem nao passa do comeco nem do fim" {
+    assert rolar(0, 1, 10, 4) == 1
+    assert rolar(0, -1, 10, 4) == 0
+    assert rolar(5, 3, 10, 4) == 6
+    assert rolar(6, 0, 5, 4) == 1
+    assert rolar(3, 1, 2, 4) == 0
+}
+
+test "toca: a moeda da rolagem anda de ponta a ponta, e arrastar volta ao mesmo lugar" {
+    assert curso_da_moeda(0, 10, 4, 120) == 0
+    assert curso_da_moeda(6, 10, 4, 120) == 120
+    for i in 0..7 { assert inicio_do_curso(curso_da_moeda(i, 10, 4, 120), 10, 4, 120) == i }
+    assert inicio_do_curso(-30, 10, 4, 120) == 0
+    assert inicio_do_curso(900, 10, 4, 120) == 6
+    assert inicio_do_curso(50, 3, 4, 120) == 0
+}
+
+test "toca: as setas andam pelas linhas e rolam nas pontas" {
+    let a = andar(0, 0, TECLA_BAIXO, 10, 4)
+    assert a.inicio == 0 && a.foco == 1
+    let b = andar(0, 3, TECLA_BAIXO, 10, 4)
+    assert b.inicio == 1 && b.foco == 3
+    let c = andar(6, 3, TECLA_BAIXO, 10, 4)
+    assert c.inicio == 6 && c.foco == 3
+    let d = andar(2, 0, TECLA_CIMA, 10, 4)
+    assert d.inicio == 1 && d.foco == 0
+    let e = andar(2, 1, TECLA_FIM, 10, 4)
+    assert e.inicio == 6 && e.foco == 3
+    let f = andar(6, 3, TECLA_INICIO, 10, 4)
+    assert f.inicio == 0 && f.foco == 0
+    let g = andar(0, 0, TECLA_FIM, 2, 4)
+    assert g.inicio == 0 && g.foco == 1
+    let h = andar(0, 1, TECLA_PAGINA_BAIXO, 10, 4)
+    assert h.inicio == 4 && h.foco == 1
+}
+
+test "toca: tudo cabe na janela e nada fica por cima de nada" {
+    let mapa = [lugar_do_tesouro(i) for i in 0..CABEM_NO_MAPA]
+    let achados = [lugar_do_achado(i) for i in 0..CABEM_NO_HISTORICO]
+    assert mapa[0].y >= MAPA.y && fundo_de(mapa[3]) <= MAPA.y + MAPA.a
+    assert achados[0].y >= PRANCHA.y && fundo_de(achados[2]) <= PRANCHA.y + PRANCHA.a
+    for rola in [false, true] {
+        for i in 0..CABEM_NO_MAPA {
+            let b = lugar_do_pegar(i, rola)
+            assert b.y >= mapa[i].y && fundo_de(b) <= fundo_de(mapa[i])
+            assert b.x + b.l <= if rola { seta(.Mapa, false).x } else { MAPA.x + MAPA.l }
+        }
+    }
+    for l in [Lista.Mapa, Lista.Historico] {
+        let c = curso(l)
+        assert fundo_de(seta(l, false)) <= c.y && fundo_de(c) <= seta(l, true).y
+        assert c.a > MOEDA
+    }
+    for i in 1..mapa.len() { assert mapa[i].y >= fundo_de(mapa[i - 1]) }
+    for i in 1..achados.len() { assert achados[i].y >= fundo_de(achados[i - 1]) }
+    for l in [lugar_do_farejar(), lugar_do_iniciar(), lugar_da_ronda()] {
+        assert l.y >= PRANCHA.y + PRANCHA.a && fundo_de(l) <= ALTURA && l.x + l.l <= LARGURA
+    }
+}
+
+test "toca: o goblin dorme sem nada, procura na duvida e sorri com tesouro" {
+    let e = estado_vazio()
+    assert animo([], e, false) is .Procura
+    e.ultima_tentativa = 5
+    assert animo([], e, false) is .Dorme
+    assert animo([], e, true) is .Procura
+    assert animo([linha(.SemPrazo, 0)], e, false) is .Sorri
+    e.falhas = [t("Epic: x", "Epic: x")]
+    assert animo([], e, false) is .Procura
+}
+
+test "toca: o mapa vazio so afirma que nao ha jogo depois de ver todas as lojas" {
+    provide { LinguaPortuguesa } {
+        assert mapa_vazio(.Dorme).titulo == "Nenhum jogo grátis agora"
+        assert mapa_vazio(.Dorme).texto == "Pode fechar. Eu aviso quando aparecer."
+        assert mapa_vazio(.Procura).titulo == "O mapa ainda está em branco"
+        assert !mapa_vazio(.Procura).texto.contains("Nenhum")
+    }
+}
+
+test "toca: o rosto da janela segue o animo e a animacao do icone" {
+    assert rosto_da_janela(0, .Dorme) == PISCA
+    assert rosto_da_janela(ESQUERDA, .Dorme) == PISCA
+    assert rosto_da_janela(0, .Sorri) == SORRISO
+    assert rosto_da_janela(ESQUERDA, .Sorri) == SORRISO_ESQUERDA
+    assert rosto_da_janela(PISCADELA, .Sorri) == PISCADELA
+    assert rosto_da_janela(0, .Procura) == CALMO
+    assert rosto_da_janela(DIREITA, .Procura) == DIREITA
+}
+
+test "toca: arrastar a moeda acha a lista certa e a linha certa" {
+    let m = curso(.Mapa)
+    assert lista_no_ponto(m.x + 2, m.y + 5) is .Some(.Mapa)
+    assert lista_no_ponto(curso(.Historico).x + 2, curso(.Historico).y + 5) is .Some(.Historico)
+    assert lista_no_ponto(m.x - 40, m.y + 5).is_none()
+    assert inicio_no_ponto(.Mapa, m.y, 10) == 0
+    assert inicio_no_ponto(.Mapa, fundo_de(m), 10) == 6
+    // A roda do mouse vale para a lista embaixo do ponteiro.
+    assert lista_da_altura(MAPA.y + 5) is .Mapa
+    assert lista_da_altura(PRANCHA.y + 5) is .Historico
+}

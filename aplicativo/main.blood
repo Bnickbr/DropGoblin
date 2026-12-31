@@ -3,20 +3,22 @@
 //   --minimized                     abre só o ícone; é o que o Windows usa ao ligar
 //   --check                         consulta as lojas, notifica e termina
 //   --exit                          fecha o programa que está aberto
+//   --scale 150                     abre a janela em outra escala, para testar
 namespace aplicativo
 
 extern service Ponte {
-    fn criar_janela(largura: i32, altura: i32) -> i32 = "resgate_criar_janela"
-    fn controle(tipo: i32, id: i32, @ptr texto: [u16], x: i32, y: i32, largura: i32, altura: i32) -> i32 = "resgate_controle"
-    fn coluna(id: i32, indice: i32, @ptr nome: [u16], largura: i32) = "resgate_coluna"
-    fn celula(id: i32, linha: i32, coluna: i32, @ptr texto: [u16]) = "resgate_celula"
-    fn limpar(id: i32) = "resgate_limpar"
-    fn selecionada(id: i32) -> i32 = "resgate_selecionada"
-    fn selecionar(id: i32, linha: i32) = "resgate_selecionar"
+    fn criar_janela(largura: i32, altura: i32, porcento: i32) -> i32 = "resgate_criar_janela"
+    fn controle(tipo: i32, id: i32) -> i32 = "resgate_controle"
+    fn lugar(id: i32, x: i32, y: i32, largura: i32, altura: i32) = "resgate_lugar"
     fn texto(id: i32, @ptr texto: [u16]) = "resgate_texto"
     fn ativar(id: i32, sim: i32) = "resgate_ativar"
     fn marcada(id: i32) -> i32 = "resgate_marcada"
     fn marcar(id: i32, sim: i32) = "resgate_marcar"
+    fn focar(id: i32) = "resgate_focar"
+    fn alto_contraste() -> i32 = "resgate_alto_contraste"
+    fn tela(qual: i32) -> u64 = "resgate_tela"
+    fn pintar(sim: i32) = "resgate_pintar"
+    fn soltar_telas() = "resgate_soltar_telas"
     fn mostrar() = "resgate_mostrar"
     fn icone(@ptr dica: [u16]) -> i32 = "resgate_icone"
     fn rosto(n: i32) = "resgate_rosto"
@@ -24,7 +26,7 @@ extern service Ponte {
     fn pode_animar() -> i32 = "resgate_pode_animar"
     fn visivel() -> i32 = "resgate_visivel"
     fn menu(@ptr a: [u16], @ptr b: [u16], @ptr c: [u16]) -> i32 = "resgate_menu"
-    fn esperar() -> u32 = "resgate_esperar"
+    fn esperar() -> u64 = "resgate_esperar"
     fn iniciar_checagem() -> i32 = "resgate_iniciar_checagem"
     fn encerrar() = "resgate_encerrar"
     fn chamar_aberto(sair: i32) -> i32 = "resgate_chamar_aberto"
@@ -37,26 +39,33 @@ extern service Ponte {
 const TEXTO: i32 = 0
 const BOTAO: i32 = 1
 const CAIXA: i32 = 2
-const LISTA: i32 = 3
+const BOTAO_SEM_TAB: i32 = 3
 
-// Quem é quem na janela.
-const AGORA: i32 = 101
-const HISTORICO: i32 = 102
-const ABRIR: i32 = 103
+// Quem é quem na janela. Os tesouros e o histórico contam a partir do seu número.
 const INICIAR: i32 = 104
 const VERIFICAR: i32 = 105
 const SITUACAO: i32 = 106
-const ROTULO: i32 = 107
+const RONDA: i32 = 107
+const TITULO_MAPA: i32 = 108
+const TITULO_HISTORICO: i32 = 109
+const PEGAR: i32 = 200
+const ACHADO: i32 = 300
+const SETAS: i32 = 400
 
 // Eventos que a ponte devolve, com os mesmos números de ponte.c.
-const EV_MOSTRAR: u32 = 1
-const EV_MENU: u32 = 2
-const EV_COMANDO: u32 = 3
-const EV_RELOGIO: u32 = 4
-const EV_CHECOU: u32 = 5
-const EV_SAIR: u32 = 6
-const EV_DOIS_CLIQUES: u32 = 7
-const EV_QUADRO: u32 = 8
+const EV_MOSTRAR: u64 = 1
+const EV_MENU: u64 = 2
+const EV_COMANDO: u64 = 3
+const EV_RELOGIO: u64 = 4
+const EV_CHECOU: u64 = 5
+const EV_SAIR: u64 = 6
+const EV_ESCONDEU: u64 = 7
+const EV_QUADRO: u64 = 8
+const EV_TECLA: u64 = 9
+const EV_RODA: u64 = 10
+const EV_APERTOU: u64 = 11
+const EV_ARRASTOU: u64 = 12
+const EV_APARENCIA: u64 = 13
 
 // Minutos até tentar de novo quando uma loja não responde.
 const PAUSA: u64 = 15
@@ -64,22 +73,31 @@ const PAUSA: u64 = 15
 struct Tela {
     pasta: str,
     agora: Vec<radar.Linha>,
-    historico: Vec<radar.Linha>,
+    estado: radar.Estado,
     verificando: bool,
     espera: u64,
     // O goblin sorri quando aparece um jogo, até você abrir a janela.
     sorrindo: bool,
     quadros: Vec<radar.Quadro>,
+    quadro: i32,
     olhadas: u64,
+    // Um recado no lugar da fala de sempre, por alguns minutos.
+    recado: Option<radar.Fala>,
+    minutos_do_recado: u64,
+    mapa: u64,
+    historico: u64,
+    arrastando: Option<radar.Lista>,
+    desenho: Desenho,
 }
 
 pub fn main() -> u8 {
-    provide { Ponte, http.Client.Host, tls.awslc.Sys, tls.awslc.Live, radar.User32, radar.Shell32, radar.JanelaWindows, radar.Regiao, radar.LinguaWindows } {
+    provide { Ponte, Gdi, Dentro, http.Client.Host, tls.awslc.Sys, tls.awslc.Live, radar.User32, radar.Shell32, radar.JanelaWindows, radar.Regiao, radar.LinguaWindows } {
         let modo = std.sys.Env.arg(0) ?? ""
         if modo == "--check" { return checar() }
         if modo == "--exit" { let _ = Ponte.chamar_aberto(1); return 0 }
         if Ponte.chamar_aberto(0) != 0 { return 0 }
-        ficar_aberto(modo == "--minimized")
+        let escala = if modo == "--scale" { std.num.parse_u64(std.sys.Env.arg(1) ?? "") ?? 0 } else { 0 }
+        ficar_aberto(modo == "--minimized", if escala >= 50 && escala <= 400 { escala.to_i32() } else { 0 })
     }
 }
 
@@ -91,36 +109,58 @@ fn checar() -> u8 needs { Ponte, http.Client, radar.Lingua, std.sys.Clock, std.s
     0
 }
 
-fn ficar_aberto(escondido: bool) -> u8 needs { Ponte, radar.Janela, radar.Lingua, std.sys.Clock, std.sys.Env, std.sys.Fs } {
+fn ficar_aberto(escondido: bool, escala: i32) -> u8 needs { Ponte, Gdi, Dentro, radar.Janela, radar.Lingua, std.sys.Clock, std.sys.Env, std.sys.Fs } {
     let pasta = try { radar.pasta_dos_dados()? } catch { radar.FalhaMemoria { .. } => return 1 }
-    if Ponte.criar_janela(540, 484) == 0 { return 1 }
+    let dpi = Ponte.criar_janela(radar.LARGURA, radar.ALTURA, escala)
+    if dpi == 0 { return 1 }
     let _ = Ponte.registrar()
     montar()
-    // Logo depois de ligar o PC, a internet pode demorar.
-    let t = Tela { pasta, agora: [], historico: [], verificando: false, espera: if escondido { 1 } else { 0 }, sorrindo: false, quadros: [], olhadas: 0 }
-    atualizar(mut t)
-    if !escondido { Ponte.mostrar(); checar_se_for_hora(mut t) }
+    let t = Tela {
+        pasta,
+        agora: [],
+        estado: radar.estado_vazio(),
+        verificando: false,
+        // Logo depois de ligar o PC, a internet pode demorar.
+        espera: if escondido { 1 } else { 0 },
+        sorrindo: false,
+        quadros: [],
+        quadro: 0,
+        olhadas: 0,
+        recado: .None,
+        minutos_do_recado: 0,
+        mapa: 0,
+        historico: 0,
+        arrastando: .None,
+        desenho: novo_desenho(dpi),
+    }
+    ler(mut t)
+    if !escondido { checar_se_for_hora(mut t); mostrar(mut t) }
     while true {
         let e = Ponte.esperar()
-        let dado = (e % 65536).to_i32()
-        let evento = e / 65536
+        let evento = e >> 32
+        let alto = ((e >> 16) & 0xFFFF).to_i32()
+        let baixo = (e & 0xFFFF).to_i32()
         if evento == EV_SAIR { break }
         if evento == EV_MOSTRAR { mostrar(mut t) }
+        if evento == EV_ESCONDEU { Ponte.soltar_telas(); guardar_tudo(mut t.desenho) }
         if evento == EV_QUADRO { proximo_quadro(mut t) }
+        if evento == EV_APARENCIA { pintar(mut t) }
         if evento == EV_MENU {
-            let escolha = Ponte.menu(radar.utf16z(radar.dizer("Abrir", "Open")), radar.utf16z(radar.dizer("Verificar agora", "Check now")), radar.utf16z(radar.dizer("Sair", "Exit")))
+            let escolha = Ponte.menu(radar.utf16z(radar.dizer("Abrir", "Open")), radar.utf16z(radar.dizer("Farejar agora", "Sniff now")), radar.utf16z(radar.dizer("Sair", "Exit")))
             if escolha == 1 { mostrar(mut t) }
             if escolha == 2 { verificar(mut t) }
             if escolha == 3 { break }
         }
-        if evento == EV_COMANDO {
-            if dado == ABRIR { abrir_linha(mut t, AGORA) }
-            if dado == VERIFICAR { verificar(mut t) }
-            if dado == INICIAR { trocar_inicio() }
-        }
-        if evento == EV_DOIS_CLIQUES { abrir_linha(mut t, dado) }
+        if evento == EV_COMANDO { comando(mut t, baixo) }
+        if evento == EV_TECLA { tecla(mut t, alto, baixo.to_u32()) }
+        if evento == EV_RODA { rolar(mut t, radar.lista_da_altura(alto), if baixo > 0x7FFF { baixo - 0x10000 } else { baixo }) }
+        if evento == EV_APERTOU { t.arrastando = radar.lista_no_ponto(alto, baixo); arrastar(mut t, baixo) }
+        if evento == EV_ARRASTOU { arrastar(mut t, baixo) }
         if evento == EV_RELOGIO {
             if t.espera > 0 { t.espera = t.espera - 1 }
+            if t.minutos_do_recado > 0 { t.minutos_do_recado = t.minutos_do_recado - 1 } else { t.recado = .None }
+            // À meia-noite, "amanhã" vira "hoje".
+            if Ponte.visivel() != 0 { ler(mut t); pintar(mut t) }
             checar_se_for_hora(mut t)
             olhar_em_volta(mut t)
         }
@@ -128,132 +168,266 @@ fn ficar_aberto(escondido: bool) -> u8 needs { Ponte, radar.Janela, radar.Lingua
             t.verificando = false
             t.espera = PAUSA
             let antes = t.agora.clone()
-            atualizar(mut t)
-            if radar.tem_jogo_novo(antes, t.agora) { comemorar(mut t) }
-            if dado != 0 { situacao(radar.dizer("A checagem falhou. Tento de novo em $PAUSA minutos.", "The check failed. I will try again in $PAUSA minutes.")) }
+            t.recado = .None
+            ler(mut t)
+            if baixo != 0 { tento_de_novo(mut t, radar.dizer("A checagem falhou.", "The check failed.")) }
+            if radar.tem_jogo_novo(antes, t.agora) { comemorar(mut t) } else { t.quadros = []; proximo_quadro(mut t) }
+            pintar(mut t)
         }
     }
     Ponte.encerrar()
     0
 }
 
-fn mostrar(mut t: Tela) needs { Ponte, radar.Lingua, std.sys.Clock, std.sys.Fs } {
-    atualizar(mut t)
+fn comando(mut t: Tela, id: i32) needs { Ponte, Gdi, Dentro, radar.Janela, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    if id == VERIFICAR { verificar(mut t) }
+    if id == INICIAR { trocar_inicio(); pintar(mut t) }
+    if id >= SETAS && id < SETAS + 4 {
+        rolar(mut t, if id < SETAS + 2 { .Mapa } else { .Historico }, if id % 2 == 0 { -1 } else { 1 })
+    } else if id >= ACHADO && id < SETAS {
+        let n = t.historico + (id - ACHADO).to_u64()
+        if n < t.estado.historico.len() { let l = t.estado.historico[n].clone(); abrir(mut t, l) }
+    } else if id >= PEGAR && id < ACHADO {
+        let n = t.mapa + (id - PEGAR).to_u64()
+        if n < t.agora.len() { let l = t.agora[n].clone(); abrir(mut t, l) }
+    }
+}
+
+fn total(t: Tela, l: radar.Lista) -> u64 { match l { .Mapa => t.agora.len(), .Historico => t.estado.historico.len() } }
+
+fn inicio(t: Tela, l: radar.Lista) -> u64 { match l { .Mapa => t.mapa, .Historico => t.historico } }
+
+fn ir_para(mut t: Tela, l: radar.Lista, novo: u64) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    if novo == inicio(t, l) { return }
+    match l {
+        .Mapa => { t.mapa = novo },
+        .Historico => { t.historico = novo },
+    }
+    pintar(mut t)
+}
+
+fn rolar(mut t: Tela, l: radar.Lista, passos: i32) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    let novo = radar.rolar(inicio(t, l), passos.to_i64(), total(t, l), radar.cabem(l))
+    ir_para(mut t, l, novo)
+}
+
+fn arrastar(mut t: Tela, y: i32) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    let .Some(l) = t.arrastando else { return }
+    let novo = radar.inicio_no_ponto(l, y, total(t, l))
+    ir_para(mut t, l, novo)
+}
+
+// "id" é o botão com o foco do teclado, ou 0. Fora das listas, as setas entram no mapa.
+fn tecla(mut t: Tela, id: i32, codigo: u32) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    let l: radar.Lista = if id >= ACHADO && id < SETAS { .Historico } else { .Mapa }
+    let base = if l is .Mapa { PEGAR } else { ACHADO }
+    if total(t, l) == 0 { return }
+    if id < base || id >= base + 100 { Ponte.focar(base); return }
+    let p = radar.andar(inicio(t, l), (id - base).to_u64(), codigo, total(t, l), radar.cabem(l))
+    ir_para(mut t, l, p.inicio)
+    Ponte.focar(base + p.foco.to_i32())
+}
+
+fn mostrar(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    ler(mut t)
+    desenhar_janela(mut t)
     Ponte.mostrar()
     t.sorrindo = false
     if t.quadros.is_empty() { Ponte.rosto(radar.repouso(false)) }
 }
 
-fn comemorar(mut t: Tela) needs { Ponte } {
+fn comemorar(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
     // Com a janela aberta, você já viu: ele sorri e volta ao normal.
     t.sorrindo = Ponte.visivel() == 0
     animar(mut t, radar.comemorar())
 }
 
-fn olhar_em_volta(mut t: Tela) needs { Ponte } {
-    if !t.quadros.is_empty() { return }
+fn olhar_em_volta(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    if !t.quadros.is_empty() || t.quadro != 0 { return }
     t.olhadas = t.olhadas + 1
     animar(mut t, radar.olhar(t.sorrindo, t.olhadas))
 }
 
-fn animar(mut t: Tela, move quadros: Vec<radar.Quadro>) needs { Ponte } {
+fn animar(mut t: Tela, move quadros: Vec<radar.Quadro>) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
     t.quadros = if Ponte.pode_animar() != 0 { move quadros } else { [] }
     proximo_quadro(mut t)
 }
 
-fn proximo_quadro(mut t: Tela) needs { Ponte } {
+fn proximo_quadro(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
     let proximo: Option<radar.Quadro> = try { .Some(t.quadros.remove(0)?) } catch { std.NotFound { .. } => .None }
-    let .Some(q) = proximo else { Ponte.rosto(radar.repouso(t.sorrindo)); return }
-    Ponte.rosto(q.rosto)
-    Ponte.proximo_quadro(q.ms)
+    let antes = t.quadro
+    if proximo is .Some(q) {
+        t.quadro = q.rosto
+        Ponte.rosto(q.rosto)
+        Ponte.proximo_quadro(q.ms)
+    } else {
+        t.quadro = 0
+        Ponte.rosto(radar.repouso(t.sorrindo))
+        // Enquanto verifica, ele não para de procurar.
+        if t.verificando && antes != 0 { olhar_em_volta(mut t); return }
+    }
+    if t.quadro != antes { pintar(mut t) }
 }
 
-fn montar() needs { Ponte, radar.Lingua } {
-    por(TEXTO, 0, radar.dizer("Agora", "Free now"), 14, 12, 200, 18)
-    por(LISTA, AGORA, "", 14, 32, 512, 150)
-    por(BOTAO, ABRIR, radar.dizer("Abrir página", "Open page"), 14, 190, 120, 28)
-    por(TEXTO, ROTULO, radar.dizer("Você resgata na página da loja, com a sua conta.", "You claim it on the store page, with your own account."), 146, 196, 380, 18)
-    por(TEXTO, 0, radar.dizer("Histórico", "History"), 14, 234, 200, 18)
-    por(LISTA, HISTORICO, "", 14, 254, 512, 140)
-    por(CAIXA, INICIAR, radar.dizer("Iniciar com o Windows", "Start with Windows"), 14, 406, 220, 22)
-    por(BOTAO, VERIFICAR, radar.dizer("Verificar agora", "Check now"), 406, 403, 120, 28)
-    por(TEXTO, SITUACAO, "", 14, 440, 512, 36)
-    colunas(AGORA, radar.dizer("Prazo", "Available"), 150, "")
-    colunas(HISTORICO, radar.dizer("Avisado em", "Alerted on"), 90, radar.dizer("Página", "Page"))
+fn montar() needs { Ponte } {
+    por(TEXTO, SITUACAO)
+    por(TEXTO, TITULO_MAPA)
+    for i in 0..radar.CABEM_NO_MAPA { por(BOTAO, PEGAR + i.to_i32()) }
+    por(TEXTO, TITULO_HISTORICO)
+    for i in 0..radar.CABEM_NO_HISTORICO { por(BOTAO, ACHADO + i.to_i32()) }
+    for i in 0i32..4 { por(BOTAO_SEM_TAB, SETAS + i) }
+    por(CAIXA, INICIAR)
+    por(TEXTO, RONDA)
+    por(BOTAO, VERIFICAR)
     Ponte.marcar(INICIAR, Ponte.inicia_com_windows())
 }
 
-fn por(tipo: i32, id: i32, texto: str, x: i32, y: i32, largura: i32, altura: i32) needs { Ponte } {
-    let _ = Ponte.controle(tipo, id, radar.utf16z(texto), x, y, largura, altura)
+fn por(tipo: i32, id: i32) needs { Ponte } { let _ = Ponte.controle(tipo, id) }
+
+fn colocar(id: i32, l: radar.Lugar, texto: str) needs { Ponte } {
+    Ponte.texto(id, radar.utf16z(texto))
+    Ponte.lugar(id, l.x, l.y, l.l, l.a)
 }
 
-// A última coluna só existe no histórico. Sobram 20 para a barra de rolagem.
-fn colunas(lista: i32, data: str, largura: i32, ultima: str) needs { Ponte, radar.Lingua } {
-    let resto = if ultima.is_empty() { 0 } else { 60 }
-    Ponte.coluna(lista, 0, radar.utf16z(radar.dizer("Nome", "Name")), 512 - 24 - 60 - largura - resto)
-    Ponte.coluna(lista, 1, radar.utf16z(radar.dizer("Loja", "Store")), 60)
-    Ponte.coluna(lista, 2, radar.utf16z(data), largura)
-    if resto > 0 { Ponte.coluna(lista, 3, radar.utf16z(ultima), resto) }
+fn esconder(id: i32) needs { Ponte } { Ponte.lugar(id, 0, 0, 0, 0) }
+
+// Lê o que a última checagem gravou.
+fn ler(mut t: Tela) needs { Ponte, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    t.estado = radar.carregar_estado(t.pasta)
+    t.agora = radar.por_pressa(radar.so_validas(t.estado.agora, std.sys.Clock.wall()))
+    t.mapa = radar.rolar(t.mapa, 0, t.agora.len(), radar.CABEM_NO_MAPA)
+    t.historico = radar.rolar(t.historico, 0, t.estado.historico.len(), radar.CABEM_NO_HISTORICO)
+    let n = radar.quantos_tesouros(t.agora)
+    let _ = Ponte.icone(radar.utf16z(radar.dizer("DropGoblin: $n grátis agora", "DropGoblin: $n free now")))
 }
 
-fn atualizar(mut t: Tela) needs { Ponte, radar.Lingua, std.sys.Clock, std.sys.Fs } {
-    let e = radar.carregar_estado(t.pasta)
-    t.agora = radar.so_validas(e.agora, std.sys.Clock.wall())
-    t.historico = e.historico.clone()
-    preencher(t, AGORA)
-    preencher(t, HISTORICO)
-    if !t.agora.is_empty() { Ponte.selecionar(AGORA, 0) }
-    Ponte.ativar(ABRIR, if t.agora.is_empty() { 0 } else { 1 })
-    Ponte.ativar(VERIFICAR, if t.verificando { 0 } else { 1 })
-    situacao(if t.verificando { radar.dizer("Verificando as lojas...", "Checking the stores...") } else { ler_relogio(try { .Some(radar.texto_do_estado(e)?) } catch { std.sys.IoError { .. } => .None }) })
-    let _ = Ponte.icone(radar.utf16z(radar.dizer("DropGoblin: ${t.agora.len()} grátis agora", "DropGoblin: ${t.agora.len()} free now")))
-}
-
-fn preencher(t: Tela, lista: i32) needs { Ponte, radar.Lingua, std.sys.Clock, std.sys.Fs } {
-    Ponte.limpar(lista)
-    let linha: i32 = 0
-    for l in if lista == AGORA { t.agora.clone() } else { t.historico.clone() } {
-        Ponte.celula(lista, linha, 0, radar.utf16z(radar.titulo_da_linha(l)))
-        Ponte.celula(lista, linha, 1, radar.utf16z(l.loja))
-        Ponte.celula(lista, linha, 2, radar.utf16z(ler_relogio(try { .Some(radar.texto_do_quando(l)?) } catch { std.sys.IoError { .. } => .None })))
-        if lista == HISTORICO && radar.foi_aberta(t.pasta, l) { Ponte.celula(lista, linha, 3, radar.utf16z(radar.dizer("Aberta", "Opened"))) }
-        linha = linha + 1
+fn montar_cena(t: Tela) -> Cena needs { Ponte, radar.Lingua, std.sys.Clock, std.sys.Fs } fails { std.sys.IoError } {
+    let tesouros: Vec<radar.Tesouro> = []
+    for i in t.mapa..t.agora.len() {
+        if tesouros.len() < radar.CABEM_NO_MAPA { tesouros.push(radar.tesouro(t.agora[i])?) }
+    }
+    let achados: Vec<Achado> = []
+    for i in t.historico..t.estado.historico.len() {
+        if achados.len() == radar.CABEM_NO_HISTORICO { break }
+        let l = t.estado.historico[i]
+        achados.push(Achado { nome: radar.titulo_da_linha(l), detalhe: radar.texto_do_achado(l)?, aberta: radar.foi_aberta(t.pasta, l) })
+    }
+    let animo = radar.animo(t.agora, t.estado, t.verificando)
+    Cena {
+        fala: if t.recado is .Some(r) { r.clone() } else { radar.fala(t.agora, t.estado, t.verificando)? },
+        rosto: radar.rosto_da_janela(t.quadro, animo),
+        vazio: radar.mapa_vazio(animo),
+        terminou: animo is .Dorme,
+        tesouros,
+        achados,
+        mapa: Rolagem { inicio: t.mapa, total: t.agora.len() },
+        historico: Rolagem { inicio: t.historico, total: t.estado.historico.len() },
+        iniciar: Ponte.marcada(INICIAR) != 0,
+        verificando: t.verificando,
+        ronda: radar.ronda(t.estado)?,
     }
 }
 
-// Só falta o texto se o Windows não informar o fuso horário.
-fn ler_relogio(texto: Option<str>) -> str needs { radar.Lingua } {
-    if texto is .Some(s) { s.clone() } else { radar.dizer("não consegui ler o relógio", "could not read the clock") }
+fn pintar(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    if Ponte.visivel() != 0 { desenhar_janela(mut t) }
 }
 
-fn situacao(texto: str) needs { Ponte } { Ponte.texto(SITUACAO, radar.utf16z(texto)) }
+fn desenhar_janela(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    // Só falha se o Windows não informar o fuso horário.
+    let c = try { montar_cena(t)? } catch { std.sys.IoError { .. } => {
+        Ponte.pintar(0)
+        colocar(SITUACAO, em(14, 14, 532, 40), radar.dizer("Não consegui ler o relógio do Windows.", "I could not read the Windows clock."))
+        return
+    } }
+    let tematica = Ponte.alto_contraste() == 0 && pronto(mut t.desenho)
+    if tematica { desenhar(mut t.desenho, c, Ponte.tela(0), Ponte.tela(1)) }
+    arrumar(c, tematica)
+    Ponte.pintar(if tematica { 1 } else { 0 })
+}
 
-fn abrir_linha(mut t: Tela, lista: i32) needs { Ponte, radar.Janela, radar.Lingua, std.sys.Clock, std.sys.Fs } {
-    let n = Ponte.selecionada(lista)
-    if n < 0 { return }
-    let linhas = if lista == AGORA { t.agora.clone() } else { t.historico.clone() }
-    let l = linhas[n.to_u64()].clone()
-    let titulo = radar.titulo_da_linha(l)
-    if !radar.link_seguro(l.link) { situacao(radar.dizer("O link de $titulo não parece seguro, e não abri.", "The link for $titulo does not look safe, so I did not open it.")); return }
+// Põe os controles do Windows em cima do desenho. O texto deles é o que o leitor de telas
+// fala e o que aparece no alto contraste, em que não há desenho.
+fn arrumar(c: Cena, tematica: bool) needs { Ponte, radar.Lingua } {
+    let vazio = if c.tesouros.is_empty() { ". ${c.vazio.titulo}. ${c.vazio.texto}" } else { "" }
+    colocar(SITUACAO, if tematica { em(250, 12, 290, 80) } else { em(14, 14, 532, 40) }, "${c.fala.titulo} ${c.fala.texto}")
+    colocar(TITULO_MAPA, if tematica { em(266, 160, 226, 30) } else { em(14, 160, 532, 34) }, "${radar.dizer("Tesouros de agora", "Treasures right now")}$vazio")
+    colocar(TITULO_HISTORICO, if tematica { em(50, 470, 300, 25) } else { em(14, 472, 532, 22) }, radar.dizer("Já farejados", "Past finds"))
+    colocar(INICIAR, radar.lugar_do_iniciar(), radar.dizer("Iniciar com o Windows", "Start with Windows"))
+    colocar(RONDA, radar.lugar_da_ronda(), c.ronda)
+    colocar(VERIFICAR, radar.lugar_do_farejar(), if c.verificando { radar.dizer("Farejando...", "Sniffing...") } else { radar.dizer("Farejar agora", "Sniff now") })
+    Ponte.ativar(VERIFICAR, if c.verificando { 0 } else { 1 })
+    let rola = c.mapa.total > radar.CABEM_NO_MAPA
+    for i in 0..radar.CABEM_NO_MAPA {
+        let id = PEGAR + i.to_i32()
+        if i >= c.tesouros.len() { esconder(id); continue }
+        let l = radar.lugar_do_tesouro(i)
+        colocar(id, if tematica { radar.lugar_do_pegar(i, rola) } else { em(14, l.y, 480, 44) }, radar.descricao(c.tesouros[i]))
+    }
+    for i in 0..radar.CABEM_NO_HISTORICO {
+        let id = ACHADO + i.to_i32()
+        if i >= c.achados.len() { esconder(id); continue }
+        let l = radar.lugar_do_achado(i)
+        let a = c.achados[i]
+        let aberta = if a.aberta { radar.dizer(", aberta", ", opened") } else { "" }
+        colocar(id, em(if tematica { l.x } else { 14 }, l.y, if tematica { largura_do_achado(c) } else { 476 }, l.a), "${a.nome}. ${a.detalhe}$aberta")
+    }
+    let (sobe, desce) = if tematica { (radar.dizer("Subir", "Up"), radar.dizer("Descer", "Down")) } else { ("▲", "▼") }
+    seta_da_lista(SETAS, .Mapa, c.mapa, sobe, desce)
+    seta_da_lista(SETAS + 2, .Historico, c.historico, sobe, desce)
+}
+
+fn seta_da_lista(id: i32, l: radar.Lista, r: Rolagem, sobe: str, desce: str) needs { Ponte } {
+    if r.total <= radar.cabem(l) { esconder(id); esconder(id + 1); return }
+    colocar(id, radar.seta(l, false), sobe)
+    colocar(id + 1, radar.seta(l, true), desce)
+}
+
+fn dizer_recado(mut t: Tela, titulo: str, texto: str) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    t.recado = .Some(radar.Fala { titulo: titulo.clone(), texto: texto.clone() })
+    t.minutos_do_recado = 1
+    pintar(mut t)
+}
+
+fn tento_de_novo(mut t: Tela, titulo: str) needs { radar.Lingua } {
+    t.recado = .Some(radar.Fala { titulo: titulo.clone(), texto: radar.dizer("Tento de novo em $PAUSA minutos.", "I will try again in $PAUSA minutes.") })
+    t.minutos_do_recado = PAUSA
+}
+
+fn abrir(mut t: Tela, l: radar.Linha) needs { Ponte, Gdi, Dentro, radar.Janela, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    let nome = radar.titulo_da_linha(l)
+    if !radar.link_seguro(l.link) {
+        dizer_recado(mut t, radar.dizer("Esse eu não abro.", "I will not open that."), radar.dizer("O link de $nome não parece seguro.", "The link for $nome does not look safe."))
+        return
+    }
     try {
         radar.Janela.abrir(l.link)?
         radar.marcar_aberta(t.pasta, l)?
-    } catch { radar.FalhaAviso { .. } | std.sys.IoError { .. } => { situacao(radar.dizer("Não consegui abrir a página de $titulo.", "I could not open the page for $titulo.")); return } }
-    preencher(t, HISTORICO)
-    // Condição escrita no próprio botão de resgate da GOG.
-    if l.loja == "GOG" { situacao(radar.aviso_da_gog()) }
+    } catch { radar.FalhaAviso { .. } | std.sys.IoError { .. } => {
+        dizer_recado(mut t, radar.dizer("Não deu certo.", "That did not work."), radar.dizer("Não consegui abrir a página de $nome.", "I could not open the page for $nome."))
+        return
+    } }
+    // Na GOG, o recado é a condição escrita no próprio botão de resgate.
+    dizer_recado(mut t, radar.dizer("Abri a página!", "The page is open!"), if l.loja == "GOG" { radar.aviso_da_gog() } else { radar.dizer("Agora é com você, lá na loja.", "Now it is up to you, over at the store.") })
 }
 
-fn checar_se_for_hora(mut t: Tela) needs { Ponte, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+fn checar_se_for_hora(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
     if t.verificando || t.espera > 0 { return }
-    if radar.hora_de_checar(radar.carregar_estado(t.pasta).ultima, std.sys.Clock.wall()) { verificar(mut t) }
+    if radar.hora_de_checar(t.estado.ultima, std.sys.Clock.wall()) { verificar(mut t) }
 }
 
-fn verificar(mut t: Tela) needs { Ponte, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+fn verificar(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
     if t.verificando { return }
     t.verificando = Ponte.iniciar_checagem() != 0
-    atualizar(mut t)
-    if !t.verificando { t.espera = PAUSA; situacao(radar.dizer("Não consegui começar a checagem.", "I could not start the check.")) }
+    t.recado = .None
+    if t.verificando {
+        t.quadros = []
+        t.quadro = 0
+        olhar_em_volta(mut t)
+    } else {
+        t.espera = PAUSA
+        tento_de_novo(mut t, radar.dizer("Não consegui começar.", "I could not get started."))
+    }
+    pintar(mut t)
 }
 
 fn trocar_inicio() needs { Ponte } {

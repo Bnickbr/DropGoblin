@@ -1,7 +1,7 @@
 // O que é comum a todas as lojas.
 namespace radar
 
-@derive(Copy)
+@derive(Copy, std.Json)
 pub enum Tipo { Jogo, Dlc, NaoInformado }
 
 // As lojas informam a hora. O GamerPower só informa o dia, e às vezes nem isso.

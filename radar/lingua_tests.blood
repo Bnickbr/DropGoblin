@@ -13,7 +13,7 @@ layer LinguaInglesa: Lingua {
 
 fn em(quando: str) -> std.time.Timestamp { std.time.parse_rfc3339(quando) ?? std.time.Timestamp { ns: 0 } }
 
-fn linha(move quando: Quando, vence: i64) -> Linha { Linha { titulo: "X", loja: "GOG", quando, link: "https://a", vence } }
+fn linha(move quando: Quando, vence: i64) -> Linha { Linha { titulo: "X", loja: "GOG", tipo: .Some(.Jogo), quando, link: "https://a", vence } }
 
 test "idioma: vale a escolha da instalacao e, sem ela, o idioma do Windows" {
     assert idioma_de("en", 0x0416) is .En
@@ -86,14 +86,9 @@ test "ingles: aviso, falha e situacao" {
     provide { LinguaInglesa, RelogioEm("2026-12-30T17:00:00Z", -3) } {
         let .Some(um) = montar_aviso([linha(.SemPrazo, 0)], [])? else { assert false; return }
         assert um.titulo == "Free on GOG"
-        let lembrete = Linha { titulo: "", loja: "Luna", quando: .Lembrete, link: PAGINA_LUNA, vence: 0 }
+        let lembrete = Linha { titulo: "", loja: "Luna", tipo: .None, quando: .Lembrete, link: PAGINA_LUNA, vence: 0 }
         let .Some(luna) = montar_aviso([], [lembrete.clone()])? else { assert false; return }
         assert luna.texto == "Weekly reminder: time to check this week's Prime games."
         assert titulo_da_linha(lembrete) == "Check the Prime games"
-        let e = estado_vazio()
-        assert texto_do_estado(e)? == "Not checked yet."
-        e.ultima_tentativa = em("2026-12-30T17:00:00Z").ns
-        e.falhas = [t("Memória: x", "Memory: x"), t("Epic: y", "Epic: y")]
-        assert texto_do_estado(e)? == "Last check: Dec 30, 2026 at 2:00 PM. Problem with: Memory, Epic."
     }
 }

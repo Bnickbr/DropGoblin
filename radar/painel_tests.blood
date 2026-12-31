@@ -36,6 +36,7 @@ test "painel: avisa, lista o que esta gratis e guarda no historico" {
         let e = estado()
         assert tem(e.agora, "Another Crab's Treasure")
         assert tem(e.historico, "The Holiday Express (DLC)")
+        for l in e.agora { if l.titulo.ends_with("(DLC)") { assert l.tipo is .Some(.Dlc) } }
         assert e.historico[0].quando is .Avisado("2026-12-30")
         assert e.falhas.is_empty()
         assert e.ultima_tentativa == em(DIA_30).ns
@@ -115,6 +116,16 @@ test "painel: a lista da luna entra e uma nova substitui a antiga" {
     }
 }
 
+test "painel: dados de uma versao anterior, sem o tipo, continuam valendo" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all(PASTA)?
+        std.sys.write_text("$PASTA\\state.json", "{\"agora\":[{\"titulo\":\"A\",\"loja\":\"GOG\",\"quando\":\"SemPrazo\",\"link\":\"https://a\",\"vence\":0}],\"historico\":[],\"ultima\":7,\"ultima_tentativa\":7,\"falhas\":[],\"tentativas\":0}")?
+        let e = estado()
+        assert e.ultima == 7
+        assert e.agora[0].titulo == "A" && e.agora[0].tipo.is_none()
+    }
+}
+
 test "painel: um jogo so aparece no titulo do aviso" {
     provide { LinguaPortuguesa, RelogioEm(DIA_30, -3) } {
         let .Some(a) = montar_aviso([linha(.Ate, em("2027-01-02T14:00:00Z").ns)], [])? else { assert false; return }
@@ -153,17 +164,6 @@ test "painel: abertas ficam marcadas" {
     }
 }
 
-test "painel: frase da ultima checagem" {
-    provide { LinguaPortuguesa, RelogioEm(DIA_30, -3) } {
-        let e = estado_vazio()
-        assert texto_do_estado(e)? == "Ainda não verifiquei."
-        e.ultima_tentativa = em(DIA_30).ns
-        assert texto_do_estado(e)? == "Última checagem: 30/12/2026 às 14:00."
-        e.falhas = [t("Epic: a consulta não funcionou: x", "Epic: x"), t("Adrenaline: y", "Adrenaline: y")]
-        assert texto_do_estado(e)? == "Última checagem: 30/12/2026 às 14:00. Com problema: Epic, Adrenaline."
-    }
-}
-
 test "painel: o estado gravado serve para os dois idiomas" {
     provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test, RelogioEm(DIA_30, -3) } {
         std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
@@ -172,7 +172,7 @@ test "painel: o estado gravado serve para os dois idiomas" {
         let _ = checou(DIA_30)?
         provide { LinguaInglesa } {
             let e = estado()
-            assert texto_do_estado(e)?.ends_with("Problem with: Epic.")
+            assert fala([], e, false)?.texto.ends_with(" with: Epic.")
             assert texto_do_quando(e.historico[0])? == "Dec 30, 2026"
             for l in e.agora { assert !texto_do_quando(l)?.contains("até") }
         }
@@ -207,4 +207,14 @@ test "painel: lista da luna sem nomes fica marcada no historico, nos dois idioma
         }
         assert achou
     }
+}
+
+test "painel: tudo que o estado guarda volta igual na leitura" {
+    let quandos: Vec<Quando> = [.Ate, .NoDia("2027-01-08"), .SemPrazo, .Disponivel, .Desde(1, 8), .Lembrete, .ListaDoMes, .Avisado("2026-12-29"), .ListaAvisada("2026-12-29")]
+    let e = estado_vazio()
+    for q in quandos { e.agora.push(Linha { titulo: "Jogo \"1\" ®", loja: "Luna", tipo: .Some(.Dlc), quando: q.clone(), link: "https://example.com/", vence: 7 }) }
+    let texto = std.json.encode(e)
+    let volta = try { std.json.decode<Estado>(texto)? } catch { std.json.Bad { .. } => estado_vazio() }
+    assert volta.agora.len() == 9
+    assert std.json.encode(volta) == texto
 }

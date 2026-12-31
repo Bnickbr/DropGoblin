@@ -80,7 +80,7 @@ pub fn novidades_da_luna(mut m: Memoria, lista: Option<ListaLuna>) -> Vec<Linha>
     if !hora_de_lembrar && m.luna.is_some() { return [] }
     m.luna = .Some(std.time.format_date(hoje))
     if !hora_de_lembrar { return [] }
-    [Linha { titulo: "", loja: "Luna", quando: .Lembrete, link: PAGINA_LUNA, vence: agora.ns + 7 * NS_POR_DIA }]
+    [Linha { titulo: "", loja: "Luna", tipo: .None, quando: .Lembrete, link: PAGINA_LUNA, vence: agora.ns + 7 * NS_POR_DIA }]
 }
 
 priv fn linhas_da_lista(l: ListaLuna, vence: i64) -> Vec<Linha> {
@@ -88,12 +88,12 @@ priv fn linhas_da_lista(l: ListaLuna, vence: i64) -> Vec<Linha> {
     let quando: Quando = .SemPrazo
     for texto in l.jogos.split("\n") {
         if texto.starts_with("- ") {
-            r.push(Linha { titulo: texto[2..texto.len()].clone(), loja: "Luna", quando: quando.clone(), link: PAGINA_LUNA, vence })
+            r.push(Linha { titulo: texto[2..texto.len()].clone(), loja: "Luna", tipo: .Some(.Jogo), quando: quando.clone(), link: PAGINA_LUNA, vence })
         } else if !texto.is_empty() {
             quando = data_da_lista(texto)
         }
     }
-    if r.is_empty() { r.push(Linha { titulo: l.titulo.clone(), loja: "Luna", quando: .ListaDoMes, link: PAGINA_LUNA, vence }) }
+    if r.is_empty() { r.push(Linha { titulo: l.titulo.clone(), loja: "Luna", tipo: .None, quando: .ListaDoMes, link: PAGINA_LUNA, vence }) }
     r
 }
 

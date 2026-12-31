@@ -10,7 +10,7 @@ Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma l
 
 > **Situação em 30/12/2026:** o aplicativo e o instalador funcionam nos testes deste PC. Ainda falta o uso no dia a dia.
 
-![Janela do programa, com a lista de jogos grátis agora e o histórico](aplicativo/janela.png)
+![Janela do programa: o goblin espia por cima de um mapa do tesouro com os jogos grátis agora, e o histórico fica embaixo](aplicativo/janela.png)
 
 ## Como usar
 
@@ -22,7 +22,9 @@ Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma l
 | Você quer | Faça |
 |---|---|
 | Ver a lista | Clique no goblin ou na notificação |
-| Resgatar | Escolha o jogo e clique em **Abrir página**. O resgate é na loja, com a sua conta |
+| Resgatar | Clique em **Pegar**, ao lado do jogo. O resgate é na página da loja, com a sua conta |
+| Rever um jogo antigo | Clique em uma linha de **Já farejados** para abrir a página |
+| Verificar na hora | Clique em **Farejar agora** |
 | Guardar a janela | Feche no X. O programa continua perto do relógio |
 | Encerrar de vez | Botão direito no ícone e **Sair** |
 | Ligar ou desligar o início automático | Marque **Iniciar com o Windows** na janela |
@@ -38,7 +40,11 @@ Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma l
 
 **Quando ele verifica:** uma vez por dia, depois das 14:00 de Brasília (17:00 UTC). A Epic troca os jogos pouco antes. Se o PC estava desligado, verifica quando ligar. Se uma loja não responde, tenta de novo a cada 15 minutos e avisa na terceira falha seguida.
 
-**Peso:** cerca de 13 a 18 MB de memória e nenhum uso do processador enquanto espera, medidos neste PC.
+**Teclado:** Tab passa de um botão a outro. As setas, Page Up, Page Down, Home e End andam pelas listas. Enter ou espaço aperta o botão.
+
+**Alto contraste:** se ele estiver ligado no Windows, a janela deixa o desenho de lado e usa a aparência comum.
+
+**Peso:** cerca de 12 MB de memória perto do relógio e 28 MB com a janela aberta. Não usa o processador enquanto espera. Medido neste PC.
 
 O programa não usa suas contas. Os dados ficam em `%LOCALAPPDATA%\DropGoblin`, e a desinstalação pergunta se você quer apagá-los.
 
@@ -115,6 +121,8 @@ winget install --id JRSoftware.InnoSetup --exact
 powershell -ExecutionPolicy Bypass -File .\empacotar.ps1
 ```
 
+Para ver a janela em outra escala de tela, rode `aplicativo\DropGoblin.exe --scale 150`.
+
 Há também uma versão de terminal, que pergunta sobre cada oferta. Ela usa a mesma memória: o que você vir nela não vira notificação nem entra no histórico do aplicativo.
 
 ```powershell
@@ -141,11 +149,11 @@ O teste de conexão roda com `blood run`, na pasta `experimentos\ola_https`.
 | [BLOOD.md](BLOOD.md) | O que é a linguagem, para que serve e onde ainda falha |
 | [radar](radar) | A lógica e os testes. Os textos nos dois idiomas ficam junto do código, em pares |
 | [terminal](terminal) | O programa que você abre no terminal |
-| [aplicativo](aplicativo) | A janela, o ícone e as notificações. `ponte.c` é a única parte que não é em Blood |
+| [aplicativo](aplicativo) | A janela, o ícone e as notificações. A janela é desenhada em `desenho.blood`. `ponte.c` é a única parte que não é em Blood |
 | [instalador](instalador) | A receita do instalador |
 | [empacotar.ps1](empacotar.ps1) | Compila e gera o instalador |
 | [experimentos/ola_https](experimentos/ola_https) | O teste de compilação e HTTPS |
-| [experimentos/janela_tematica](experimentos/janela_tematica) | O desenho da futura janela temática, feito em Blood. [Veja o plano](PLANO.md#etapa-11-janela-temática-plano) |
+| [experimentos/janela_tematica](experimentos/janela_tematica) | O primeiro desenho da janela, feito antes de construí-la |
 
 ## Aviso
 

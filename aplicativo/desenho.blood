@@ -1,0 +1,227 @@
+// A toca do goblin. Desenha a janela inteira em duas telas da ponte: a comum e a dos
+// botões acesos, que aparece debaixo do mouse ou com o foco do teclado.
+namespace aplicativo
+
+const TINTA: u32 = 0xFF3A2413
+const TINTA_CLARA: u32 = 0xFF654523
+const PRESSA: u32 = 0xFFA3261B
+const CREME: u32 = 0xFFF6E7C8
+const CREME_APAGADO: u32 = 0xFFD0B791
+const VERDE: u32 = 0xFFA6E88B
+const TRILHA: u32 = 0xFF9B3B1E
+const COBRE: u32 = 0xFF7A4A12
+const LUZ: u32 = 0xFFFFF3C9
+
+const FUNDO: i32 = 101
+const MOEDA: i32 = 105
+// Os rostos vêm na ordem dos números do ícone.
+const GOBLIN: i32 = 200
+const LUGAR_DO_GOBLIN: radar.Lugar = radar.Lugar { x: 78, y: 24, l: 190, a: 150 }
+
+struct Achado { nome: str, detalhe: str, aberta: bool }
+
+// Tudo que a janela mostra, já em palavras.
+struct Cena {
+    fala: radar.Fala,
+    rosto: i32,
+    // O recado do mapa quando não há tesouro, e se a busca já terminou.
+    vazio: radar.Fala,
+    terminou: bool,
+    tesouros: Vec<radar.Tesouro>,
+    achados: Vec<Achado>,
+    mapa: Rolagem,
+    historico: Rolagem,
+    iniciar: bool,
+    verificando: bool,
+    ronda: str,
+}
+
+@derive(Copy)
+struct Rolagem { inicio: u64, total: u64 }
+
+@derive(Copy)
+struct Figura { numero: i32, img: u64 }
+
+struct Desenho { ligado: bool, dpi: i32, figuras: Vec<Figura> }
+
+fn novo_desenho(dpi: i32) -> Desenho { Desenho { ligado: false, dpi, figuras: [] } }
+
+// Falso se o desenhista do Windows ou as figuras não estiverem disponíveis: a janela usa
+// então a aparência comum.
+fn pronto(mut d: Desenho) -> bool needs { Gdi, Dentro } {
+    if !d.ligado {
+        let ficha: u64 = 0
+        d.ligado = Gdi.iniciar(mut ficha, [1u64, 0u64, 0u64], 0) == 0
+    }
+    d.ligado && figura(mut d, FUNDO, radar.LARGURA, radar.ALTURA) != 0
+}
+
+// As figuras só ficam na memória enquanto a janela está aberta.
+fn guardar_tudo(mut d: Desenho) needs { Gdi } {
+    for f in d.figuras { let _ = Gdi.soltar_imagem(f.img) }
+    d.figuras = []
+}
+
+fn figura(mut d: Desenho, numero: i32, l: i32, a: i32) -> u64 needs { Gdi, Dentro } {
+    for f in d.figuras { if f.numero == numero { return f.img } }
+    let p = Papel { g: 0, dpi: d.dpi }
+    let img = abrir_figura(numero, px(p, l), px(p, a))
+    if img != 0 { d.figuras.push(Figura { numero, img }) }
+    img
+}
+
+fn por_figura(mut d: Desenho, p: Papel, numero: i32, l: radar.Lugar) needs { Gdi, Dentro } {
+    let img = figura(mut d, numero, l.l, l.a)
+    if img != 0 { let _ = Gdi.desenhar_imagem(p.g, img, px(p, l.x), px(p, l.y), px(p, l.l), px(p, l.a)) }
+}
+
+fn em(x: i32, y: i32, l: i32, a: i32) -> radar.Lugar { radar.Lugar { x, y, l, a } }
+
+fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro, radar.Lingua } {
+    let p = abrir_papel(comum, d.dpi)
+    por_figura(mut d, p, FUNDO, em(0, 0, radar.LARGURA, radar.ALTURA))
+    por_figura(mut d, p, GOBLIN + c.rosto, LUGAR_DO_GOBLIN)
+    balao(p, c.fala)
+    mapa(mut d, p, c)
+    prancha(mut d, p, c)
+    caixa_de_marcar(p, c.iniciar, false)
+    let _ = texto(p, radar.dizer("Iniciar com o Windows", "Start with Windows"), em(44, 576, 330, 23), .Comum, 135, CREME, ESQUERDA, false)
+    let _ = texto(p, c.ronda, em(44, 597, 340, 19), .Comum, 118, CREME_APAGADO, ESQUERDA, false)
+    botao_farejar(p, c.verificando, false)
+    let _ = Gdi.fechar_tela(p.g)
+
+    let _ = Dentro.copiar(aceso, 0, 0, px(p, radar.LARGURA), px(p, radar.ALTURA), comum, 0, 0, COPIA_SIMPLES)
+    let q = abrir_papel(aceso, d.dpi)
+    let rola = c.mapa.total > radar.CABEM_NO_MAPA
+    let i: u64 = 0
+    for x in c.tesouros { botao_pegar(q, x.botao, radar.lugar_do_pegar(i, rola), true); i = i + 1 }
+    i = 0
+    for _x in c.achados {
+        let l = radar.lugar_do_achado(i)
+        placa(q, em(l.x + 2, l.y + 1, largura_do_achado(c) - 4, l.a - 2), 6, 0x30FFE2A8, 0x30FFE2A8, LUZ, 12)
+        i = i + 1
+    }
+    setas(q, .Mapa, c.mapa, true)
+    setas(q, .Historico, c.historico, true)
+    caixa_de_marcar(q, c.iniciar, true)
+    if !c.verificando { botao_farejar(q, false, true) }
+    let _ = Gdi.fechar_tela(q.g)
+}
+
+// O balão cresce para baixo quando o recado ocupa duas linhas.
+fn balao(p: Papel, f: radar.Fala) needs { Gdi } {
+    let recado = em(280, 45, 250, 38)
+    let linhas = texto(p, f.texto, recado, .Comum, 125, 0, ESQUERDA, true)
+    let altura = if linhas > 1 { 76 } else { 60 }
+    placa(p, em(270, 14, 268, altura), 13, 0xFFFFF8E6, 0xFFF1DFB6, TINTA, 18)
+    // O bico cobre um pedaço da borda.
+    forma(p, [272, 48, 248, 68, 272, 64], 0xFFF7EACB)
+    risco(p, [270, 48, 248, 68, 270, 64], TINTA, 18)
+    let _ = texto(p, f.titulo, em(280, 19, 254, 26), .Titulo, 170, TINTA, ESQUERDA, false)
+    let _ = texto(p, f.texto, recado, .Comum, 125, TINTA_CLARA, ESQUERDA, true)
+}
+
+fn mapa(mut d: Desenho, p: Papel, c: Cena) needs { Gdi, Dentro, radar.Lingua } {
+    let _ = texto(p, radar.dizer("Tesouros de agora", "Treasures right now"), em(266, 163, 226, 26), .Titulo, 185, TINTA, ESQUERDA, false)
+    if c.tesouros.is_empty() { sem_tesouro(p, c); return }
+    let rola = c.mapa.total > radar.CABEM_NO_MAPA
+    trilha(p, c.tesouros.len())
+    let i: u64 = 0
+    for x in c.tesouros {
+        let l = radar.lugar_do_tesouro(i)
+        let b = radar.lugar_do_pegar(i, rola)
+        por_figura(mut d, p, x.figura, em(40, l.y + 5, 48, 48))
+        let _ = texto(p, x.nome, em(98, l.y + 7, b.x - 102, 24), .Forte, 155, TINTA, ESQUERDA, false)
+        let _ = texto(p, x.detalhe, em(98, l.y + 29, b.x - 102, 20), if x.pressa { .Forte } else { .Comum }, 130, if x.pressa { PRESSA } else { TINTA_CLARA }, ESQUERDA, false)
+        botao_pegar(p, x.botao, b, false)
+        i = i + 1
+    }
+    setas(p, .Mapa, c.mapa, false)
+    let _ = texto(p, radar.dizer("Você pega na página da loja, com a sua conta.", "You claim it on the store page, with your own account."), em(98, 429, 390, 20), .Inclinada, 120, TINTA_CLARA, ESQUERDA, false)
+}
+
+// O caminho sai da mão do goblin e passa por cada tesouro.
+fn trilha(p: Papel, quantos: u64) needs { Gdi } {
+    let v: Vec<i32> = [112, 166, 78, 181]
+    for i in 0..quantos {
+        let y = radar.lugar_do_tesouro(i).y
+        let lado: i32 = if i % 2 == 0 { 54 } else { 74 }
+        for n in [lado, y + 1, 64, y + 29] { v.push(n) }
+    }
+    tracejado(p, v, TRILHA, 32)
+}
+
+// Sem jogos, a trilha dá voltas. O X só aparece quando a busca terminou.
+fn sem_tesouro(p: Papel, c: Cena) needs { Gdi } {
+    tracejado(p, [112, 166, 66, 212, 110, 268, 196, 228, 236, 288, 338, 302, 420, 246, 380, 216, 322, 242, 280, 312], TRILHA, 32)
+    if c.terminou {
+        risco(p, [268, 328, 292, 352], TRILHA, 80)
+        risco(p, [292, 328, 268, 352], TRILHA, 80)
+    }
+    let _ = texto(p, c.vazio.titulo, em(40, 366, 480, 26), .Forte, 155, TINTA, CENTRO, false)
+    let _ = texto(p, c.vazio.texto, em(40, 391, 480, 22), .Comum, 130, TINTA_CLARA, CENTRO, false)
+}
+
+fn largura_do_achado(c: Cena) -> i32 {
+    radar.lugar_do_achado(0).l - if c.historico.total > radar.CABEM_NO_HISTORICO { 40 } else { 0 }
+}
+
+fn prancha(mut d: Desenho, p: Papel, c: Cena) needs { Gdi, Dentro, radar.Lingua } {
+    let _ = texto(p, radar.dizer("Já farejados", "Past finds"), em(50, 471, 300, 24), .Titulo, 160, CREME, ESQUERDA, false)
+    let i: u64 = 0
+    for x in c.achados {
+        let y = radar.lugar_do_achado(i).y
+        por_figura(mut d, p, MOEDA, em(36, y + 2, 20, 20))
+        let _ = texto(p, x.nome, em(62, y, 236, 23), .Comum, 130, CREME, ESQUERDA, false)
+        let _ = texto(p, x.detalhe, em(300, y, 130, 23), .Comum, 125, CREME_APAGADO, ESQUERDA, false)
+        if x.aberta { let _ = texto(p, radar.dizer("✓ aberta", "✓ opened"), em(424, y, 66, 23), .Comum, 125, VERDE, ESQUERDA, false) }
+        i = i + 1
+    }
+    if c.achados.is_empty() {
+        let _ = texto(p, radar.dizer("O que eu achar fica anotado aqui.", "Whatever I find gets written down here."), em(50, 508, 440, 24), .Inclinada, 130, CREME_APAGADO, ESQUERDA, false)
+    }
+    setas(p, .Historico, c.historico, false)
+}
+
+// As duas setas e a moeda, que mostra em que ponto da lista você está.
+fn setas(p: Papel, l: radar.Lista, r: Rolagem, acesas: bool) needs { Gdi } {
+    if r.total <= radar.cabem(l) { return }
+    let c = radar.curso(l)
+    let meio = c.x + c.l / 2
+    if !acesas {
+        risco(p, [meio, c.y + 3, meio, c.y + c.a - 3], 0x807A4A12, 30)
+        let y = c.y + radar.curso_da_moeda(r.inicio, r.total, radar.cabem(l), c.a - radar.MOEDA)
+        placa(p, em(meio - 7, y + 1, 14, 14), 7, 0xFFFFDB6E, 0xFFE39A1D, COBRE, 15)
+    }
+    for baixo in [false, true] {
+        let s = radar.seta(l, baixo)
+        placa(p, em(s.x + 1, s.y + 1, s.l - 2, s.a - 2), 5, if acesas { 0xFFFFEBA6 } else { 0xFFFFDB6E }, if acesas { 0xFFFFC04A } else { 0xFFE89F1E }, COBRE, 14)
+        let y = s.y + s.a / 2
+        let v = if baixo { 2 } else { -2 }
+        risco(p, [meio - 4, y - v, meio, y + v, meio + 4, y - v], TINTA, 20)
+    }
+}
+
+// O lugar inclui a margem em que cabem a sombra e a luz.
+fn botao_pegar(p: Papel, nome: str, l: radar.Lugar, aceso: bool) needs { Gdi } {
+    let b = em(l.x + 3, l.y + 3, l.l - 6, l.a - 8)
+    if aceso {
+        placa(p, em(b.x - 2, b.y - 2, b.l + 4, b.a + 4), 11, LUZ, LUZ, COBRE, 10)
+    } else {
+        placa(p, em(b.x, b.y + 2, b.l, b.a), 9, 0x60000000, 0x60000000, 0, 0)
+    }
+    placa(p, b, 9, if aceso { 0xFFFFEBA6 } else { 0xFFFFDB6E }, if aceso { 0xFFFFB93C } else { 0xFFE89F1E }, COBRE, 16)
+    let _ = texto(p, nome, em(b.x + 3, b.y, b.l - 6, b.a - 1), .Forte, 140, TINTA, CENTRO, false)
+}
+
+priv fn botao_farejar(p: Papel, parado: bool, aceso: bool) needs { Gdi, radar.Lingua } {
+    let l = radar.lugar_do_farejar()
+    placa(p, em(l.x + 3, l.y + 3, l.l - 6, l.a - 7), 9, if aceso { 0xFF6B4C34 } else { 0xFF4A3526 }, if aceso { 0xFF4A3322 } else { 0xFF2E1F16 }, if aceso { LUZ } else if parado { 0xFF7D6236 } else { 0xFFE0A63A }, if aceso { 22 } else { 16 })
+    let nome = if parado { radar.dizer("Farejando...", "Sniffing...") } else { radar.dizer("Farejar agora", "Sniff now") }
+    let _ = texto(p, nome, em(l.x + 6, l.y + 3, l.l - 12, l.a - 8), .Forte, 140, if parado { CREME_APAGADO } else { 0xFFFFD98A }, CENTRO, false)
+}
+
+priv fn caixa_de_marcar(p: Papel, sim: bool, acesa: bool) needs { Gdi } {
+    placa(p, em(24, 580, 16, 16), 3, if sim { 0xFFFFD25A } else { 0xFF3A2A20 }, if sim { 0xFFE8A020 } else { 0xFF2A1D16 }, if acesa { LUZ } else { 0xFFE0A63A }, if acesa { 22 } else { 13 })
+    if sim { risco(p, [28, 588, 31, 592, 36, 584], TINTA, 22) }
+}

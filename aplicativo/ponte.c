@@ -1,10 +1,12 @@
 // Ponte com o Windows. Só fica aqui o que o Blood 0.0.28 não faz: responder ao Windows
 // de dentro da janela, montar estruturas com ponteiros e usar a API de notificações.
-// O que mostrar e quando checar é decidido em Blood.
+// O que mostrar, como desenhar e quando checar é decidido em Blood. A janela só copia
+// para a tela o desenho que ele deixou pronto.
 #define UNICODE
 #define COBJMACROS
 #include <windows.h>
 #include <commctrl.h>
+#include <dwmapi.h>
 #include <shellapi.h>
 #include <roapi.h>
 #include <winstring.h>
@@ -21,11 +23,12 @@ enum { RELOGIO = 1, QUADRO };
 enum { ROSTOS = 8 };
 enum { MSG_ICONE = WM_APP + 1, MSG_MOSTRAR, MSG_SAIR };
 // Os mesmos números estão em main.blood.
-enum { EV_MOSTRAR = 1, EV_MENU, EV_COMANDO, EV_RELOGIO, EV_CHECOU, EV_SAIR, EV_DOIS_CLIQUES, EV_QUADRO };
+enum { EV_MOSTRAR = 1, EV_MENU, EV_COMANDO, EV_RELOGIO, EV_CHECOU, EV_SAIR, EV_ESCONDEU, EV_QUADRO,
+       EV_TECLA, EV_RODA, EV_APERTOU, EV_ARRASTOU, EV_APARENCIA };
 
 // Fila própria: enquanto um menu está aberto, o Windows entrega mensagens direto à
 // janela, e elas se perderiam se dependessem da fila dele.
-static struct { int evento, dado; } fila[32];
+static struct { unsigned evento, dado; } fila[32];
 static int primeiro, quantos;
 static HWND janela;
 static HFONT fonte;
@@ -33,16 +36,59 @@ static HANDLE checagem;
 static UINT msg_barra_recriada;
 static NOTIFYICONDATAW icone;
 
-static void anotar(int evento, int dado) {
+// O desenho pronto: a tela comum e a dos botões acesos.
+static HDC telas[2];
+static HBITMAP folhas[2];
+static int dpi, largura_util, altura_util, tematica;
+static HWND ultimo_foco;
+
+static void anotar(unsigned evento, unsigned dado) {
+    // Arrastar gera muitos avisos: só o último interessa.
+    if (evento == EV_ARRASTOU && quantos && fila[(primeiro + quantos - 1) % 32].evento == EV_ARRASTOU) quantos--;
     if (quantos == 32) return;
     int i = (primeiro + quantos++) % 32;
     fila[i].evento = evento;
     fila[i].dado = dado;
 }
 
-static int escala(int v) { return MulDiv(v, GetDpiForSystem(), 96); }
+static int escala(int v) { return MulDiv(v, dpi, 96); }
+
+// A posição do mouse, em pontos: x em cima, y embaixo.
+static unsigned ponto(LPARAM l) {
+    int x = MulDiv((short)LOWORD(l), 96, dpi), y = MulDiv((short)HIWORD(l), 96, dpi);
+    return (unsigned)(x < 0 ? 0 : x) << 16 | (y < 0 ? 0 : y);
+}
+
+static void copiar_tela(HWND h, HDC dc, int acesa, int desvio) {
+    RECT r;
+    GetWindowRect(h, &r);
+    MapWindowPoints(NULL, janela, (POINT *)&r, 2);
+    BitBlt(dc, 0, 0, r.right - r.left, r.bottom - r.top, telas[acesa], r.left, r.top - desvio, SRCCOPY);
+}
+
+// Os botões continuam sendo do Windows. Aqui só muda a aparência.
+static LRESULT pintar_botao(NMCUSTOMDRAW *d) {
+    if (d->dwDrawStage != CDDS_PREPAINT && d->dwDrawStage != CDDS_PREERASE) return CDRF_DODEFAULT;
+    HWND h = d->hdr.hwndFrom;
+    int foco = (d->uItemState & CDIS_FOCUS) && !(SendMessageW(h, WM_QUERYUISTATE, 0, 0) & UISF_HIDEFOCUS);
+    int aperta = (d->uItemState & CDIS_SELECTED) != 0;
+    copiar_tela(h, d->hdc, foco || aperta || (d->uItemState & CDIS_HOT), aperta);
+    return CDRF_SKIPDEFAULT;
+}
+
+static void pintar_texto(DRAWITEMSTRUCT *d) {
+    if (tematica) { copiar_tela(d->hwndItem, d->hDC, 0, 0); return; }
+    wchar_t s[512];
+    GetWindowTextW(d->hwndItem, s, ARRAYSIZE(s));
+    FillRect(d->hDC, &d->rcItem, GetSysColorBrush(COLOR_BTNFACE));
+    SetTextColor(d->hDC, GetSysColor(COLOR_BTNTEXT));
+    SetBkMode(d->hDC, TRANSPARENT);
+    DrawTextW(d->hDC, s, -1, &d->rcItem, DT_NOPREFIX | DT_WORDBREAK);
+}
 
 static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
+    static int roda;
+    PAINTSTRUCT p;
     switch (m) {
     case MSG_ICONE:
         if (l == WM_LBUTTONUP) anotar(EV_MOSTRAR, 0);
@@ -55,17 +101,47 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
         if (w == QUADRO) KillTimer(h, QUADRO);
         anotar(w == QUADRO ? EV_QUADRO : EV_RELOGIO, 0);
         return 0;
-    case WM_CLOSE: ShowWindow(h, SW_HIDE); return 0;
+    case WM_CLOSE: ShowWindow(h, SW_HIDE); anotar(EV_ESCONDEU, 0); return 0;
     case WM_NOTIFY:
-        if (((NMHDR *)l)->code == NM_DBLCLK) anotar(EV_DOIS_CLIQUES, (int)((NMHDR *)l)->idFrom);
+        if (tematica && ((NMHDR *)l)->code == NM_CUSTOMDRAW) return pintar_botao((NMCUSTOMDRAW *)l);
         return 0;
+    case WM_DRAWITEM: pintar_texto((DRAWITEMSTRUCT *)l); return TRUE;
+    case WM_ERASEBKGND: if (tematica) return 1; break;
+    case WM_PRINTCLIENT:
+        if (!tematica) break;
+        BitBlt((HDC)w, 0, 0, largura_util, altura_util, telas[0], 0, 0, SRCCOPY);
+        return 0;
+    case WM_PAINT:
+        if (!tematica) break;
+        BeginPaint(h, &p);
+        BitBlt(p.hdc, 0, 0, largura_util, altura_util, telas[0], 0, 0, SRCCOPY);
+        EndPaint(h, &p);
+        return 0;
+    case WM_MOUSEWHEEL: {
+        POINT c = {(short)LOWORD(l), (short)HIWORD(l)};
+        ScreenToClient(h, &c);
+        roda += GET_WHEEL_DELTA_WPARAM(w);
+        int passos = roda / WHEEL_DELTA;
+        roda -= passos * WHEEL_DELTA;
+        if (passos) anotar(EV_RODA, (ponto(MAKELPARAM(c.x, c.y)) & 0xFFFF) << 16 | (-passos & 0xFFFF));
+        return 0;
+    }
+    case WM_LBUTTONDOWN: SetCapture(h); anotar(EV_APERTOU, ponto(l)); return 0;
+    case WM_MOUSEMOVE: if (GetCapture() == h) anotar(EV_ARRASTOU, ponto(l)); return 0;
+    case WM_LBUTTONUP: ReleaseCapture(); return 0;
+    // Voltar para a janela devolve o foco ao botão em que você estava.
+    case WM_ACTIVATE: if (LOWORD(w) == WA_INACTIVE) ultimo_foco = GetFocus(); break;
+    case WM_SETFOCUS: if (IsChild(h, ultimo_foco) && IsWindowVisible(ultimo_foco)) SetFocus(ultimo_foco); return 0;
+    case WM_SETTINGCHANGE: if (w == SPI_SETHIGHCONTRAST) anotar(EV_APARENCIA, 0); break;
     }
     if (m == msg_barra_recriada && icone.cbSize) { Shell_NotifyIconW(NIM_ADD, &icone); return 0; }
     return DefWindowProcW(h, m, w, l);
 }
 
-int resgate_criar_janela(int largura, int altura) {
-    INITCOMMONCONTROLSEX cc = {sizeof cc, ICC_LISTVIEW_CLASSES | ICC_STANDARD_CLASSES};
+// "porcento" é a escala pedida, ou 0 para a do Windows. Se a janela não couber na tela, a
+// escala diminui. Devolve a escala usada, em que 96 é 100%, ou 0 se falhar.
+int resgate_criar_janela(int largura, int altura, int porcento) {
+    INITCOMMONCONTROLSEX cc = {sizeof cc, ICC_STANDARD_CLASSES};
     InitCommonControlsEx(&cc);
     HINSTANCE eu = GetModuleHandleW(NULL);
     WNDCLASSW c = {0};
@@ -77,54 +153,100 @@ int resgate_criar_janela(int largura, int altura) {
     c.hbrBackground = (HBRUSH)(COLOR_BTNFACE + 1);
     if (!RegisterClassW(&c)) return 0;
     msg_barra_recriada = RegisterWindowMessageW(L"TaskbarCreated");
-    NONCLIENTMETRICSW nc = {sizeof nc};
-    SystemParametersInfoW(SPI_GETNONCLIENTMETRICS, sizeof nc, &nc, 0);
-    fonte = CreateFontIndirectW(&nc.lfMessageFont);
-    DWORD estilo = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
-    RECT r = {0, 0, escala(largura), escala(altura)}, util;
+    DWORD estilo = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN;
+    RECT r = {0}, util;
     AdjustWindowRect(&r, estilo, FALSE);
     SystemParametersInfoW(SPI_GETWORKAREA, 0, &util, 0);
-    int l = r.right - r.left, a = r.bottom - r.top;
-    janela = CreateWindowExW(0, CLASSE, NOME, estilo, (util.left + util.right - l) / 2,
+    int moldura_l = r.right - r.left, moldura_a = r.bottom - r.top;
+    dpi = porcento ? MulDiv(96, porcento, 100) : (int)GetDpiForSystem();
+    int cabe = (util.bottom - util.top - moldura_a) * 96 / altura;
+    if (dpi > cabe) dpi = cabe;
+    NONCLIENTMETRICSW nc = {sizeof nc};
+    SystemParametersInfoW(SPI_GETNONCLIENTMETRICS, sizeof nc, &nc, 0);
+    nc.lfMessageFont.lfHeight = MulDiv(nc.lfMessageFont.lfHeight, dpi, GetDpiForSystem());
+    fonte = CreateFontIndirectW(&nc.lfMessageFont);
+    largura_util = escala(largura);
+    altura_util = escala(altura);
+    int l = largura_util + moldura_l, a = altura_util + moldura_a;
+    janela = CreateWindowExW(WS_EX_CONTROLPARENT, CLASSE, NOME, estilo, (util.left + util.right - l) / 2,
                              (util.top + util.bottom - a) / 2, l, a, NULL, NULL, eu, NULL);
-    return janela && SetTimer(janela, RELOGIO, 60000, NULL);
+    return janela && SetTimer(janela, RELOGIO, 60000, NULL) ? dpi : 0;
 }
 
-// tipo: 0 texto, 1 botão, 2 caixa de marcar, 3 lista
-int resgate_controle(int tipo, int id, const wchar_t *texto, int x, int y, int l, int a) {
-    static const wchar_t *classes[] = {WC_STATICW, WC_BUTTONW, WC_BUTTONW, WC_LISTVIEWW};
-    static const DWORD estilos[] = {SS_NOPREFIX, WS_TABSTOP | BS_PUSHBUTTON, WS_TABSTOP | BS_AUTOCHECKBOX,
-                                    WS_TABSTOP | LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER};
-    HWND h = CreateWindowExW(tipo == 3 ? WS_EX_CLIENTEDGE : 0, classes[tipo], texto, WS_CHILD | WS_VISIBLE | estilos[tipo],
-                             escala(x), escala(y), escala(l), escala(a), janela, (HMENU)(INT_PTR)id, NULL, NULL);
-    if (!h) return 0;
-    SendMessageW(h, WM_SETFONT, (WPARAM)fonte, 0);
-    if (tipo == 3) ListView_SetExtendedListViewStyle(h, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER);
-    return 1;
+// tipo: 0 texto, 1 botão, 2 caixa de marcar, 3 botão que o Tab pula
+int resgate_controle(int tipo, int id) {
+    static const DWORD estilos[] = {SS_OWNERDRAW, WS_TABSTOP | BS_PUSHBUTTON, WS_TABSTOP | BS_AUTOCHECKBOX, BS_PUSHBUTTON};
+    HWND h = CreateWindowExW(0, tipo ? WC_BUTTONW : WC_STATICW, L"", WS_CHILD | WS_CLIPSIBLINGS | estilos[tipo],
+                             0, 0, 0, 0, janela, (HMENU)(INT_PTR)id, NULL, NULL);
+    if (h) SendMessageW(h, WM_SETFONT, (WPARAM)fonte, 0);
+    return h != NULL;
 }
 
-void resgate_coluna(int id, int indice, const wchar_t *nome, int largura) {
-    LVCOLUMNW c = {.mask = LVCF_TEXT | LVCF_WIDTH, .cx = escala(largura), .pszText = (wchar_t *)nome};
-    SendMessageW(GetDlgItem(janela, id), LVM_INSERTCOLUMNW, indice, (LPARAM)&c);
+// Largura 0 esconde.
+void resgate_lugar(int id, int x, int y, int l, int a) {
+    HWND h = GetDlgItem(janela, id);
+    if (l == 0 && h == GetFocus()) SetFocus(janela);
+    SetWindowPos(h, NULL, escala(x), escala(y), escala(x + l) - escala(x), escala(y + a) - escala(y),
+                 SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOREDRAW | (l ? SWP_SHOWWINDOW : SWP_HIDEWINDOW));
 }
 
-void resgate_celula(int id, int linha, int coluna, const wchar_t *texto) {
-    LVITEMW i = {.mask = LVIF_TEXT, .iItem = linha, .iSubItem = coluna, .pszText = (wchar_t *)texto};
-    SendMessageW(GetDlgItem(janela, id), coluna ? LVM_SETITEMW : LVM_INSERTITEMW, 0, (LPARAM)&i);
+// Só troca o que mudou: o leitor de telas lê de novo cada texto trocado.
+void resgate_texto(int id, const wchar_t *texto) {
+    wchar_t antes[512];
+    HWND h = GetDlgItem(janela, id);
+    GetWindowTextW(h, antes, ARRAYSIZE(antes));
+    if (lstrcmpW(antes, texto)) SetWindowTextW(h, texto);
 }
 
-void resgate_limpar(int id) { ListView_DeleteAllItems(GetDlgItem(janela, id)); }
-
-int resgate_selecionada(int id) { return ListView_GetNextItem(GetDlgItem(janela, id), -1, LVNI_SELECTED); }
-
-void resgate_selecionar(int id, int linha) {
-    ListView_SetItemState(GetDlgItem(janela, id), linha, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
-}
-
-void resgate_texto(int id, const wchar_t *texto) { SetDlgItemTextW(janela, id, texto); }
 void resgate_ativar(int id, int sim) { EnableWindow(GetDlgItem(janela, id), sim); }
 int resgate_marcada(int id) { return IsDlgButtonChecked(janela, id) == BST_CHECKED; }
 void resgate_marcar(int id, int sim) { CheckDlgButton(janela, id, sim ? BST_CHECKED : BST_UNCHECKED); }
+
+// Leva o foco do teclado a um botão e deixa claro onde ele está.
+void resgate_focar(int id) {
+    SendMessageW(janela, WM_CHANGEUISTATE, MAKEWPARAM(UIS_CLEAR, UISF_HIDEFOCUS), 0);
+    SetFocus(GetDlgItem(janela, id));
+}
+
+int resgate_alto_contraste(void) {
+    HIGHCONTRASTW c = {sizeof c};
+    return SystemParametersInfoW(SPI_GETHIGHCONTRAST, sizeof c, &c, 0) && (c.dwFlags & HCF_HIGHCONTRASTON);
+}
+
+// Onde o Blood desenha: 0 é a tela comum, e 1, a dos botões acesos.
+HDC resgate_tela(int qual) {
+    if (telas[qual]) return telas[qual];
+    BITMAPINFO b = {{sizeof b.bmiHeader, largura_util, -altura_util, 1, 32, BI_RGB}};
+    void *pontos;
+    telas[qual] = CreateCompatibleDC(NULL);
+    folhas[qual] = CreateDIBSection(telas[qual], &b, DIB_RGB_COLORS, &pontos, NULL, 0);
+    SelectObject(telas[qual], folhas[qual]);
+    return telas[qual];
+}
+
+// Mostra o que foi desenhado. Com 0, usa a aparência comum do Windows.
+void resgate_pintar(int sim) {
+    if (tematica != sim) {
+        // Barra de título na cor da toca, no Windows 11. O 10 só escurece.
+        BOOL escura = sim;
+        COLORREF fundo = sim ? RGB(0x12, 0x0E, 0x18) : DWMWA_COLOR_DEFAULT, letra = sim ? RGB(0xF6, 0xE7, 0xC8) : DWMWA_COLOR_DEFAULT;
+        DwmSetWindowAttribute(janela, DWMWA_USE_IMMERSIVE_DARK_MODE, &escura, sizeof escura);
+        DwmSetWindowAttribute(janela, DWMWA_CAPTION_COLOR, &fundo, sizeof fundo);
+        DwmSetWindowAttribute(janela, DWMWA_TEXT_COLOR, &letra, sizeof letra);
+    }
+    tematica = sim;
+    RedrawWindow(janela, NULL, NULL, RDW_INVALIDATE | RDW_ALLCHILDREN | (sim ? RDW_NOERASE : RDW_ERASE));
+}
+
+// Com a janela escondida, o desenho não ocupa memória.
+void resgate_soltar_telas(void) {
+    for (int i = 0; i < 2; i++) {
+        if (!telas[i]) continue;
+        DeleteDC(telas[i]);
+        DeleteObject(folhas[i]);
+        telas[i] = NULL;
+    }
+}
 
 void resgate_mostrar(void) {
     ShowWindow(janela, IsIconic(janela) ? SW_RESTORE : SW_SHOW);
@@ -189,17 +311,30 @@ int resgate_menu(const wchar_t *a, const wchar_t *b, const wchar_t *c) {
     return r;
 }
 
-// Dorme até algo acontecer. Devolve evento * 65536 + dado.
-unsigned resgate_esperar(void) {
+// Setas, Home, End e páginas andam pelas listas. Quem decide para onde é o Blood.
+static int tecla(MSG *m) {
+    // Enter aperta o botão em que você está, mesmo que tenha chegado a ele pelas setas.
+    if (m->message == WM_KEYDOWN && m->wParam == VK_RETURN && IsChild(janela, m->hwnd)) {
+        if (!(m->lParam & 1 << 30)) SendMessageW(m->hwnd, BM_CLICK, 0, 0);
+        return 1;
+    }
+    if (m->message != WM_KEYDOWN || m->wParam < VK_PRIOR || m->wParam > VK_DOWN || m->wParam == VK_LEFT || m->wParam == VK_RIGHT) return 0;
+    if (m->hwnd != janela && !IsChild(janela, m->hwnd)) return 0;
+    anotar(EV_TECLA, (m->hwnd == janela ? 0 : GetDlgCtrlID(m->hwnd)) << 16 | (unsigned)m->wParam);
+    return 1;
+}
+
+// Dorme até algo acontecer. Devolve o evento na metade de cima e o dado na de baixo.
+unsigned long long resgate_esperar(void) {
     MSG m;
     for (;;) {
         while (!quantos && PeekMessageW(&m, NULL, 0, 0, PM_REMOVE)) {
-            if (IsDialogMessageW(janela, &m)) continue;
+            if (tecla(&m) || IsDialogMessageW(janela, &m)) continue;
             TranslateMessage(&m);
             DispatchMessageW(&m);
         }
         if (quantos) {
-            unsigned r = (unsigned)fila[primeiro].evento << 16 | (fila[primeiro].dado & 0xFFFF);
+            unsigned long long r = (unsigned long long)fila[primeiro].evento << 32 | fila[primeiro].dado;
             primeiro = (primeiro + 1) % 32;
             quantos--;
             return r;

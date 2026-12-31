@@ -14,9 +14,10 @@ const NS_POR_DIA: i64 = 86_400_000_000_000
 @derive(std.Json)
 pub enum Quando { Ate, NoDia(str), SemPrazo, Disponivel, Desde(i64, i64), Lembrete, ListaDoMes, Avisado(str), ListaAvisada(str) }
 
-// "vence" é o instante em nanossegundos, ou 0 quando a loja não informa.
+// "vence" é o instante em nanossegundos, ou 0 quando a loja não informa. "tipo" só vem
+// quando a loja diz qual é.
 @derive(std.Json)
-pub struct Linha { pub titulo: str, pub loja: str, pub quando: Quando, pub link: str, pub vence: i64 }
+pub struct Linha { pub titulo: str, pub loja: str, pub tipo: Option<Tipo>, pub quando: Quando, pub link: str, pub vence: i64 }
 
 // "ultima" é a última checagem sem falha nas lojas. "ultima_tentativa" é a última de todas.
 @derive(std.Json)
@@ -127,7 +128,8 @@ priv fn linha_da_oferta(o: Oferta) -> Linha {
         .Dia(d) => { quando = .NoDia(std.time.format_date(d)); vence = (std.time.days_from_civil(d) + 2) * NS_POR_DIA },
         .NaoInformado => {},
     }
-    Linha { titulo, loja: o.loja.clone(), quando, link: o.link.clone(), vence }
+    let tipo: Option<Tipo> = if o.tipo is .NaoInformado { .None } else { .Some(o.tipo) }
+    Linha { titulo, loja: o.loja.clone(), tipo, quando, link: o.link.clone(), vence }
 }
 
 pub fn titulo_da_linha(l: Linha) -> str needs { Lingua } {
@@ -253,15 +255,6 @@ priv fn gravar_lista(pasta: str, c: Consulta) needs { Lingua, std.sys.Clock, std
     s.push(relatorio(c.promocoes, false)?)
     std.sys.Fs.make_dir_all(pasta)?
     std.sys.Fs.write_atomic("$pasta\\last-check.txt", s)?
-}
-
-pub fn texto_do_estado(e: Estado) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
-    if e.ultima_tentativa == 0 { return dizer("Ainda não verifiquei.", "Not checked yet.") }
-    let d = data(std.time.Timestamp { ns: e.ultima_tentativa })?
-    let s = dizer("Última checagem: $d.", "Last check: $d.")
-    if e.falhas.is_empty() { return s }
-    let nomes = std.text.join([tr(f).split(": ")[0].clone() for f in e.falhas], ", ")
-    dizer("$s Com problema: $nomes.", "$s Problem with: $nomes.")
 }
 
 // Clicar na notificação abre o endereço dropgoblin:, que mostra a janela.

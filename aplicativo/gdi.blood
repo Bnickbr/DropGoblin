@@ -1,0 +1,197 @@
+// O desenhista do Windows (GDI+), chamado direto do Blood. Tudo que se cria aqui é
+// devolvido em seguida: o programa fica aberto o dia todo.
+namespace aplicativo
+
+extern service Gdi {
+    fn iniciar(mut ficha: u64, @ptr entrada: [u64], saida: u64) -> i32 = "GdiplusStartup"
+    fn abrir_tela(dc: u64, mut g: u64) -> i32 = "GdipCreateFromHDC"
+    fn fechar_tela(g: u64) -> i32 = "GdipDeleteGraphics"
+    fn suavizar(g: u64, modo: i32) -> i32 = "GdipSetSmoothingMode"
+    fn suavizar_texto(g: u64, modo: i32) -> i32 = "GdipSetTextRenderingHint"
+    fn suavizar_imagem(g: u64, modo: i32) -> i32 = "GdipSetInterpolationMode"
+    fn centrar_pontos(g: u64, modo: i32) -> i32 = "GdipSetPixelOffsetMode"
+    fn criar_imagem(l: i32, a: i32, passo: i32, formato: i32, pontos: u64, mut img: u64) -> i32 = "GdipCreateBitmapFromScan0"
+    fn ler_imagem(fluxo: u64, mut img: u64) -> i32 = "GdipCreateBitmapFromStream"
+    fn tela_da_imagem(img: u64, mut g: u64) -> i32 = "GdipGetImageGraphicsContext"
+    fn desenhar_imagem(g: u64, img: u64, x: i32, y: i32, l: i32, a: i32) -> i32 = "GdipDrawImageRectI"
+    fn soltar_imagem(img: u64) -> i32 = "GdipDisposeImage"
+    fn pincel(cor: u32, mut p: u64) -> i32 = "GdipCreateSolidFill"
+    fn degrade(@ptr area: [i32], de: u32, ate: u32, modo: i32, repetir: i32, mut p: u64) -> i32 = "GdipCreateLineBrushFromRectI"
+    fn soltar_pincel(p: u64) -> i32 = "GdipDeleteBrush"
+    fn caneta(cor: u32, grossura: f32, unidade: i32, mut p: u64) -> i32 = "GdipCreatePen1"
+    fn tracejar(p: u64, estilo: i32) -> i32 = "GdipSetPenDashStyle"
+    fn pontas(p: u64, a: i32, b: i32, traco: i32) -> i32 = "GdipSetPenLineCap197819"
+    fn soltar_caneta(p: u64) -> i32 = "GdipDeletePen"
+    fn curva(g: u64, p: u64, @ptr pontos: [i32], quantos: i32) -> i32 = "GdipDrawCurveI"
+    fn linhas(g: u64, p: u64, @ptr pontos: [i32], quantos: i32) -> i32 = "GdipDrawLinesI"
+    fn poligono(g: u64, p: u64, @ptr pontos: [i32], quantos: i32, modo: i32) -> i32 = "GdipFillPolygonI"
+    fn caminho(modo: i32, mut c: u64) -> i32 = "GdipCreatePath"
+    fn arco(c: u64, x: i32, y: i32, l: i32, a: i32, inicio: f32, volta: f32) -> i32 = "GdipAddPathArcI"
+    fn fechar(c: u64) -> i32 = "GdipClosePathFigure"
+    fn preencher(g: u64, p: u64, c: u64) -> i32 = "GdipFillPath"
+    fn contornar(g: u64, p: u64, c: u64) -> i32 = "GdipDrawPath"
+    fn soltar_caminho(c: u64) -> i32 = "GdipDeletePath"
+    fn familia(@ptr nome: [u16], colecao: u64, mut f: u64) -> i32 = "GdipCreateFontFamilyFromName"
+    fn familia_comum(mut f: u64) -> i32 = "GdipGetGenericFontFamilySansSerif"
+    fn soltar_familia(f: u64) -> i32 = "GdipDeleteFontFamily"
+    fn fonte(familia: u64, tamanho: f32, estilo: i32, unidade: i32, mut f: u64) -> i32 = "GdipCreateFont"
+    fn soltar_fonte(f: u64) -> i32 = "GdipDeleteFont"
+    fn formato(opcoes: i32, lingua: u16, mut f: u64) -> i32 = "GdipCreateStringFormat"
+    fn alinhar(f: u64, modo: i32) -> i32 = "GdipSetStringFormatAlign"
+    fn alinhar_altura(f: u64, modo: i32) -> i32 = "GdipSetStringFormatLineAlign"
+    fn cortar(f: u64, modo: i32) -> i32 = "GdipSetStringFormatTrimming"
+    fn soltar_formato(f: u64) -> i32 = "GdipDeleteStringFormat"
+    fn escrever(g: u64, @ptr s: [u16], tamanho: i32, fonte: u64, @ptr area: [f32], formato: u64, pincel: u64) -> i32 = "GdipDrawString"
+    fn medir(g: u64, @ptr s: [u16], tamanho: i32, fonte: u64, @ptr area: [f32], formato: u64, @ptr mut caixa: [f32], mut letras: i32, mut linhas: i32) -> i32 = "GdipMeasureString"
+}
+
+// As figuras vão dentro do próprio programa.
+extern service Dentro {
+    fn achar(modulo: u64, nome: u64, tipo: u64) -> u64 = "FindResourceW"
+    fn carregar(modulo: u64, r: u64) -> u64 = "LoadResource"
+    fn endereco(dados: u64) -> u64 = "LockResource"
+    fn tamanho(modulo: u64, r: u64) -> u32 = "SizeofResource"
+    fn abrir_fluxo(endereco: u64, tamanho: u32) -> u64 = "SHCreateMemStream"
+    fn soltar_fluxo(mut fluxo: u64) = "IUnknown_AtomicRelease"
+    fn copiar(para: u64, x: i32, y: i32, l: i32, a: i32, de: u64, dx: i32, dy: i32, modo: u32) -> i32 = "BitBlt"
+}
+
+const PONTO: i32 = 2
+const COM_TRANSPARENCIA: i32 = 0xE200B
+const DADOS: u64 = 10
+const COPIA_SIMPLES: u32 = 0xCC0020
+
+// "g" é onde se desenha, e "dpi", a escala: 96 é 100%.
+@derive(Copy)
+struct Papel { g: u64, dpi: i32 }
+
+// Pontos viram pixels do mesmo jeito que na ponte.
+fn px(p: Papel, v: i32) -> i32 { (v * p.dpi + 48) / 96 }
+
+fn pontos(p: Papel, v: Vec<i32>) -> Vec<i32> { [px(p, x) for x in v] }
+
+fn decimos(p: Papel, v: i32) -> f32 { (v * p.dpi).to_f32() / 960.0 }
+
+fn abrir_papel(dc: u64, dpi: i32) -> Papel needs { Gdi } {
+    let g: u64 = 0
+    let _ = Gdi.abrir_tela(dc, mut g)
+    let _ = Gdi.suavizar(g, 4)
+    let _ = Gdi.suavizar_texto(g, 5)
+    Papel { g, dpi }
+}
+
+// Lê a figura de dentro do programa e já a deixa no tamanho da tela. 0 se não achar.
+fn abrir_figura(numero: i32, largura: i32, altura: i32) -> u64 needs { Gdi, Dentro } {
+    let r = Dentro.achar(0, numero.to_u64(), DADOS)
+    if r == 0 { return 0 }
+    let fluxo = Dentro.abrir_fluxo(Dentro.endereco(Dentro.carregar(0, r)), Dentro.tamanho(0, r))
+    if fluxo == 0 { return 0 }
+    let grande: u64 = 0
+    let pronta: u64 = 0
+    let g: u64 = 0
+    if Gdi.ler_imagem(fluxo, mut grande) == 0 && Gdi.criar_imagem(largura, altura, 0, COM_TRANSPARENCIA, 0, mut pronta) == 0 {
+        let _ = Gdi.tela_da_imagem(pronta, mut g)
+        let _ = Gdi.suavizar_imagem(g, 7)
+        let _ = Gdi.centrar_pontos(g, 2)
+        let _ = Gdi.desenhar_imagem(g, grande, 0, 0, largura, altura)
+        let _ = Gdi.fechar_tela(g)
+    }
+    if grande != 0 { let _ = Gdi.soltar_imagem(grande) }
+    Dentro.soltar_fluxo(mut fluxo)
+    pronta
+}
+
+fn abrir_caneta(p: Papel, cor: u32, grossura: i32) -> u64 needs { Gdi } {
+    let c: u64 = 0
+    let _ = Gdi.caneta(cor, decimos(p, grossura), PONTO, mut c)
+    c
+}
+
+// Um retângulo de cantos redondos, com degradê de cima para baixo e contorno. A
+// grossura vem em décimos de ponto.
+fn placa(p: Papel, l: radar.Lugar, raio: i32, de: u32, ate: u32, borda: u32, grossura: i32) needs { Gdi } {
+    let c: u64 = 0
+    let x = px(p, l.x)
+    let y = px(p, l.y)
+    let largura = px(p, l.x + l.l) - x
+    let altura = px(p, l.y + l.a) - y
+    let d = px(p, raio * 2)
+    let _ = Gdi.caminho(0, mut c)
+    let _ = Gdi.arco(c, x, y, d, d, 180.0, 90.0)
+    let _ = Gdi.arco(c, x + largura - d, y, d, d, 270.0, 90.0)
+    let _ = Gdi.arco(c, x + largura - d, y + altura - d, d, d, 0.0, 90.0)
+    let _ = Gdi.arco(c, x, y + altura - d, d, d, 90.0, 90.0)
+    let _ = Gdi.fechar(c)
+    let pincel: u64 = 0
+    let _ = Gdi.degrade([x, y - 1, largura, altura + 2], de, ate, 1, 0, mut pincel)
+    let _ = Gdi.preencher(p.g, pincel, c)
+    let _ = Gdi.soltar_pincel(pincel)
+    if grossura > 0 {
+        let caneta = abrir_caneta(p, borda, grossura)
+        let _ = Gdi.contornar(p.g, caneta, c)
+        let _ = Gdi.soltar_caneta(caneta)
+    }
+    let _ = Gdi.soltar_caminho(c)
+}
+
+fn risco(p: Papel, v: Vec<i32>, cor: u32, grossura: i32) needs { Gdi } {
+    let c = abrir_caneta(p, cor, grossura)
+    let _ = Gdi.pontas(c, 2, 2, 0)
+    let _ = Gdi.linhas(p.g, c, pontos(p, v), v.len().to_i32() / 2)
+    let _ = Gdi.soltar_caneta(c)
+}
+
+fn tracejado(p: Papel, v: Vec<i32>, cor: u32, grossura: i32) needs { Gdi } {
+    let c = abrir_caneta(p, cor, grossura)
+    let _ = Gdi.tracejar(c, 1)
+    let _ = Gdi.pontas(c, 2, 2, 2)
+    let _ = Gdi.curva(p.g, c, pontos(p, v), v.len().to_i32() / 2)
+    let _ = Gdi.soltar_caneta(c)
+}
+
+fn forma(p: Papel, v: Vec<i32>, cor: u32) needs { Gdi } {
+    let pincel: u64 = 0
+    let _ = Gdi.pincel(cor, mut pincel)
+    let _ = Gdi.poligono(p.g, pincel, pontos(p, v), v.len().to_i32() / 2, 0)
+    let _ = Gdi.soltar_pincel(pincel)
+}
+
+@derive(Copy)
+enum Letra { Titulo, Comum, Forte, Inclinada }
+
+const ESQUERDA: i32 = 0
+const CENTRO: i32 = 1
+
+// Escreve em uma linha, com reticências se não couber, ou em várias. O tamanho vem em
+// décimos de ponto. Devolve quantas linhas o texto ocupa.
+fn texto(p: Papel, s: str, l: radar.Lugar, letra: Letra, tamanho: i32, cor: u32, lado: i32, varias: bool) -> i32 needs { Gdi } {
+    let (nome, estilo): (str, i32) = match letra {
+        .Titulo => ("Palatino Linotype", 1),
+        .Comum => ("Segoe UI", 0),
+        .Forte => ("Segoe UI Semibold", 0),
+        .Inclinada => ("Segoe UI", 2),
+    }
+    let familia: u64 = 0
+    let fonte: u64 = 0
+    let formato: u64 = 0
+    let pincel: u64 = 0
+    if Gdi.familia(radar.utf16z(nome), 0, mut familia) != 0 { let _ = Gdi.familia_comum(mut familia) }
+    let _ = Gdi.fonte(familia, decimos(p, tamanho), estilo, PONTO, mut fonte)
+    let _ = Gdi.formato(if varias { 0 } else { 0x1000 }, 0, mut formato)
+    let _ = Gdi.cortar(formato, 3)
+    let _ = Gdi.alinhar(formato, lado)
+    let _ = Gdi.alinhar_altura(formato, if varias { 0 } else { CENTRO })
+    let _ = Gdi.pincel(cor, mut pincel)
+    let area = [px(p, l.x).to_f32(), px(p, l.y).to_f32(), px(p, l.l).to_f32(), px(p, l.a).to_f32()]
+    let letras = radar.utf16z(s)
+    let caixa: [f32; 4] = [0.0, 0.0, 0.0, 0.0]
+    let cabem: i32 = 0
+    let linhas: i32 = 0
+    let _ = Gdi.medir(p.g, letras, -1, fonte, area, formato, mut caixa, mut cabem, mut linhas)
+    if cor != 0 { let _ = Gdi.escrever(p.g, letras, -1, fonte, area, formato, pincel) }
+    let _ = Gdi.soltar_pincel(pincel)
+    let _ = Gdi.soltar_formato(formato)
+    let _ = Gdi.soltar_fonte(fonte)
+    let _ = Gdi.soltar_familia(familia)
+    linhas
+}

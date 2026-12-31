@@ -110,6 +110,7 @@ Descoberto neste projeto, com a v0.0.28, em 30/12/2026:
 | Ícone perto do relógio e notificações | Funções do Windows, chamadas por uma [ponte em C](aplicativo/ponte.c) |
 | Função que o Windows chama de volta não pode chamar o Windows | A mesma ponte guarda os eventos em uma fila, e o Blood os lê |
 | Ícone e manifesto dentro do programa | O [empacotar.ps1](empacotar.ps1) os acrescenta depois |
+| Janela com desenho próprio | O Blood chama direto o GDI+, o desenhista do Windows ([gdi.blood](aplicativo/gdi.blood)). A ponte copia o resultado para a tela |
 | Instalador | Inno Setup |
 
 O kit de janelas do Blood existe e funciona, mas uma janela quase vazia usou 83 MB.

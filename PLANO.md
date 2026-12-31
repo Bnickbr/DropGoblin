@@ -2,7 +2,7 @@
 
 > Até 30/12/2026 o projeto se chamava `resgate-jogos`. Os resultados das etapas 1 a 7 usam os nomes daquela época: `vistos.json` hoje é `seen.json`, e `ultima-checagem.txt` é `last-check.txt`.
 
-Situação: **etapas 0 a 5 concluídas em 30/12/2026**. A 6 e a 7 foram refeitas dentro do [aplicativo](#aplicativo-resultado), que tem janela, ícone e instalador. Falta o uso no dia a dia. A 8, a Epic automática, espera esse uso. Os próximos passos planejados são a [janela temática](#etapa-11-janela-temática-plano) e [mais idiomas](#etapa-12-mais-idiomas-plano).
+Situação: **etapas 0 a 5 concluídas em 30/12/2026**. A 6 e a 7 foram refeitas dentro do [aplicativo](#aplicativo-resultado), que tem janela, ícone e instalador. Falta o uso no dia a dia. A 8, a Epic automática, espera esse uso. A [janela temática](#etapa-11-janela-temática-resultado) está pronta. O próximo passo planejado é [mais idiomas](#etapa-12-mais-idiomas-plano).
 Pesquisa de 30/12/2026. Sobre a linguagem, veja [BLOOD.md](BLOOD.md).
 
 ## O que você já decidiu
@@ -116,8 +116,8 @@ Cada etapa só começa quando a anterior passar no teste.
 | 8 | Epic automática, desligada por padrão | Resgata um jogo e para corretamente em CAPTCHA e em login |
 | 9 | GOG e Luna automáticas | Só depois de lermos os termos |
 | 10 | Linux, Telegram e abertura do repositório | Um item por vez |
-| 11 | Janela temática, a toca do goblin | **Planejada.** O desenho já foi feito em Blood, em um experimento |
-| 12 | Italiano, francês, espanhol, japonês, chinês e coreano | **Planejada.** Fica depois da 11, porque a janela nova muda os textos |
+| 11 | Janela temática, a toca do goblin | **Concluída**, com uma ressalva abaixo. Funciona em 100%, 125% e 150%, e só com o teclado |
+| 12 | Italiano, francês, espanhol, japonês, chinês e coreano | **Planejada.** É a próxima |
 
 As etapas 1 a 7 devem ter testes com respostas gravadas, sem internet. Se uma loja mudar o formato, o programa deve avisar que falhou, e não dizer que não há jogos.
 
@@ -325,31 +325,36 @@ Decisões:
 - **O lembrete semanal da Luna não faz o goblin sorrir**, porque não é um jogo novo.
 - **Ele olha em volta uma vez por minuto**, e fica parado se os efeitos de animação do Windows estiverem desligados.
 
-## Etapa 11, janela temática: plano
+## Etapa 11, janela temática: resultado
 
-A janela vira a toca do goblin. Ele espia por cima de um mapa, e os jogos são os tesouros.
+Pronta em 30/12/2026, na versão 0.5.0. São 106 testes sem acesso às lojas, todos passando.
 
-![Plano da nova janela](experimentos/janela_tematica/plano-da-janela.png)
+![A toca do goblin, com os jogos grátis de 30/12/2026](aplicativo/janela.png)
 
-**O que já está provado:** um programa em Blood desenhou todas as janelas dessa imagem, chamando direto o GDI+, o desenhista do próprio Windows. Não há C nesse experimento. O código está em [experimentos/janela_tematica](experimentos/janela_tematica). As figuras prontas, como o goblin e o baú, são arquivos PNG. A moldura e as anotações da imagem foram montadas fora do Blood.
+O goblin espia por cima de um mapa, e os jogos são os tesouros. O [plano original](experimentos/janela_tematica/plano-da-janela.png) ficou guardado.
 
-**O que ainda não está provado:** o desenho dentro da janela viva, com cliques, teclado e outras escalas de tela.
+| O que foi testado neste PC | Resultado |
+|---|---|
+| Escalas de 100%, 125% e 150% | Tudo no lugar, com letras nítidas. As duas maiores foram simuladas com `--scale` |
+| Só com o teclado | Tab, setas, Page Up, Page Down, Home, End, Enter e espaço funcionaram |
+| Lista com 9 linhas e histórico com 12 | Rolam pela roda do mouse, pelas setas e arrastando a moeda |
+| Lista vazia, falha em uma loja e primeira checagem | Cada caso tem a sua fala e o seu rosto |
+| Consulta real, em português e inglês | 4 ofertas em menos de 2 segundos |
+| Memória | 11,6 MB só com o ícone e 28 MB com a janela aberta. Em 150%, 32 MB |
+| Processador, só com o ícone | Zero em 15 segundos |
+| 200 redesenhos, e abrir e fechar 30 vezes | A memória não cresceu |
+| Instalar, atualizar com o programa aberto e desinstalar | Passaram |
 
-Como construir:
+**O que não foi testado:** ligar o alto contraste do Windows de verdade, para não mexer na sua tela. A aparência comum que ele aciona foi testada em uma cópia do programa sem as figuras. Também falta ouvir a janela em um leitor de telas.
 
-1. O Blood desenha a janela inteira em uma imagem na memória. A ponte em C que já existe só copia essa imagem para a tela.
-2. Os botões continuam sendo botões do Windows, com aparência nova. Assim o teclado e os leitores de tela continuam funcionando.
-3. A lista rola quando houver mais de quatro jogos.
-4. O goblin da janela usa os mesmos rostos do ícone.
+Decisões:
 
-Cuidados:
-
-- **Altura.** O desenho tem 700 pontos e não cabe em um notebook de 1080p com escala de 150%. A versão final precisa ficar perto de 620, com menos linhas de histórico.
-- **Memória.** Hoje são 13 a 18 MB. A meta é ficar abaixo de 40 MB.
-- **Alto contraste.** Se ele estiver ligado no Windows, o programa mostra a janela comum de hoje.
-- **Clareza.** O tema fica nas figuras e nas falas. Nome, loja e prazo continuam escritos de forma direta.
-
-Como saber que deu certo: os testes de hoje passam com a janela nova, em escalas de 100%, 125% e 150%, e dá para usar tudo só com o teclado.
+- **O Blood desenha e a ponte em C só copia** o desenho para a tela. As figuras vão dentro do programa.
+- **Os botões continuam sendo do Windows**, só com outra aparência. O texto deles diz a ação, o jogo, a loja e o prazo, para quem usa leitor de telas.
+- **O mapa só diz que não há jogo depois de ver todas as lojas.** Antes disso, ou se uma loja falhar, ele diz que ainda está em branco.
+- **Quem está para acabar aparece primeiro.** O que acaba hoje ou amanhã fica em vermelho.
+- **Se a janela não couber na tela, ela diminui.** Pedi 300% nesta tela, e ela se ajustou.
+- **Os rostos sorrindo mudaram**, a seu pedido: saiu o risco no canto da boca, e as sobrancelhas subiram para não entrar nos olhos.
 
 ## Etapa 12, mais idiomas: plano
 
@@ -361,7 +366,7 @@ Como saber que deu certo: os testes de hoje passam com a janela nova, em escalas
 | Desenho das letras | O experimento desenhou francês, japonês, chinês e coreano, com fontes que já vêm neste Windows |
 | Consulta à Epic e à Steam | As duas aceitaram os seis idiomas |
 | Instalador | O Inno Setup daqui traz cinco dos seis. O chinês está no [repositório oficial](https://github.com/jrsoftware/issrc/tree/main/Files/Languages) |
-| Textos do programa | São cerca de 90, hoje escritos em pares de português e inglês. Precisam virar uma tabela por idioma |
+| Textos do programa | São cerca de 105, hoje escritos em pares de português e inglês. Precisam virar uma tabela por idioma |
 | Datas e horas | Precisam de um formato por idioma |
 
 Ordem sugerida:

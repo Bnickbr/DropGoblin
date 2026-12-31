@@ -1,0 +1,282 @@
+// A toca do goblin: o que a janela diz, onde fica cada coisa e como a lista rola. Aqui
+// não se desenha nada; quem desenha é o aplicativo.
+namespace radar
+
+// Os números são os das figuras em aplicativo/arte.
+pub const BAU: i32 = 102
+pub const GEMA: i32 = 103
+pub const LUA: i32 = 104
+
+pub struct Tesouro { pub figura: i32, pub nome: str, pub detalhe: str, pub pressa: bool, pub botao: str }
+
+pub struct Fala { pub titulo: str, pub texto: str }
+
+// Primeiro o que acaba antes, depois o que não tem prazo. A Luna fica no fim, porque o
+// prazo dela é o do lembrete, e não o do jogo.
+pub fn por_pressa(linhas: Vec<Linha>) -> Vec<Linha> {
+    let r: Vec<Linha> = []
+    for grupo in 0..3 {
+        let deste: Vec<Linha> = []
+        for l in linhas {
+            let g = if l.loja == "Luna" { 2 } else if l.vence == 0 { 1 } else { 0 }
+            if g == grupo { deste.push(l.clone()) }
+        }
+        if grupo == 0 { deste.sort_by_key({ l => l.vence }) }
+        for l in deste { r.push(l.clone()) }
+    }
+    r
+}
+
+pub fn tesouro(l: Linha) -> Tesouro needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
+    let dlc = l.titulo.ends_with(" (DLC)")
+    let partes: Vec<str> = [l.loja.clone()]
+    if l.tipo is .Some(tipo) { partes.push(nome_do_tipo(tipo)) }
+    let p = prazo(l)?
+    if !p.is_empty() { partes.push(p) }
+    Tesouro {
+        figura: if l.loja == "Luna" { LUA } else if dlc { GEMA } else { BAU },
+        nome: if dlc { l.titulo[0..l.titulo.len() - 6].clone() } else { titulo_da_linha(l) },
+        detalhe: std.text.join(partes, " · "),
+        pressa: dias_que_faltam(l)? is .Some(0 | 1),
+        botao: if so_para_olhar(l) { dizer("Olhar", "Look") } else { dizer("Pegar", "Grab it") },
+    }
+}
+
+// O que o leitor de telas fala no botão, que na tela só mostra "Pegar".
+pub fn descricao(x: Tesouro) -> str { "${x.botao}: ${x.nome}. ${x.detalhe}" }
+
+pub fn texto_do_achado(l: Linha) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
+    "${l.loja} · ${texto_do_quando(l)?}"
+}
+
+priv fn so_para_olhar(l: Linha) -> bool { l.quando is .Lembrete | .ListaDoMes }
+
+pub fn quantos_tesouros(linhas: Vec<Linha>) -> u64 {
+    let n: u64 = 0
+    for l in linhas { if !(l.quando is .Lembrete) { n = n + 1 } }
+    n
+}
+
+// Dias de calendário até o fim, no fuso do PC. Só para o que tem prazo de verdade.
+priv fn dias_que_faltam(l: Linha) -> Option<i64> needs { std.sys.Clock } fails { std.sys.IoError } {
+    let hoje = std.time.days_from_civil(std.time.local(std.sys.Clock.wall())?.date)
+    match l.quando {
+        .Ate => .Some(std.time.days_from_civil(std.time.local(std.time.Timestamp { ns: l.vence })?.date) - hoje),
+        .NoDia(dia) => try { .Some(std.time.days_from_civil(std.time.parse_date(dia)?) - hoje) } catch { std.Malformed { .. } => .None },
+        _ => .None,
+    }
+}
+
+priv fn prazo(l: Linha) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
+    let dia = match dias_que_faltam(l)? {
+        .Some(0) => dizer("some hoje", "gone today"),
+        .Some(1) => dizer("some amanhã", "gone tomorrow"),
+        _ => return texto_do_quando(l)?,
+    }
+    if !(l.quando is .Ate) { return dia }
+    let h = hora(std.time.local(std.time.Timestamp { ns: l.vence })?)
+    dizer("$dia às $h", "$dia, $h")
+}
+
+// "hoje às 21:42", "amanhã às 14:00" ou, mais longe, a data.
+priv fn perto(quando: std.time.Timestamp) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
+    let q = std.time.local(quando)?
+    let hoje = std.time.days_from_civil(std.time.local(std.sys.Clock.wall())?.date)
+    let dia = match std.time.days_from_civil(q.date) - hoje {
+        -1 => dizer("ontem", "yesterday"),
+        0 => dizer("hoje", "today"),
+        1 => dizer("amanhã", "tomorrow"),
+        _ => data_curta(std.time.format_date(q.date), false),
+    }
+    let h = hora(q)
+    dizer("$dia às $h", "$dia at $h")
+}
+
+// O que o goblin diz no balão. "linhas" é a lista de agora.
+pub fn fala(linhas: Vec<Linha>, e: Estado, verificando: bool) -> Fala needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
+    if verificando {
+        return Fala { titulo: dizer("Farejando...", "Sniffing around..."), texto: dizer("Um instante, estou olhando as lojas.", "One moment, I am checking the stores.") }
+    }
+    let n = quantos_tesouros(linhas)
+    let problema = ""
+    if !e.falhas.is_empty() {
+        let nomes = std.text.join([tr(f).split(": ")[0].clone() for f in e.falhas], ", ")
+        problema = dizer("Tive problema com: $nomes.", "I had trouble with: $nomes.")
+    }
+    if n > 0 {
+        return Fala {
+            titulo: if n == 1 { dizer("Farejei 1 tesouro!", "I sniffed out 1 treasure!") } else { dizer("Farejei $n tesouros!", "I sniffed out $n treasures!") },
+            texto: if problema.is_empty() { sobre_o_primeiro(por_pressa(linhas)[0], n)? } else { problema },
+        }
+    }
+    if !problema.is_empty() { return Fala { titulo: dizer("Não farejei tudo...", "I missed a spot..."), texto: problema } }
+    if e.ultima_tentativa == 0 {
+        return Fala { titulo: dizer("Ainda não farejei nada.", "I have not sniffed yet."), texto: dizer("Clique em Farejar agora.", "Click Sniff now.") }
+    }
+    if !linhas.is_empty() {
+        return Fala { titulo: dizer("Já olhou a Luna?", "Checked Luna yet?"), texto: dizer("É o lembrete semanal dos jogos do Prime.", "This is your weekly Prime games reminder.") }
+    }
+    let proxima = perto(proxima_checagem(e.ultima, std.sys.Clock.wall()))?
+    Fala { titulo: dizer("Nada por aqui agora...", "Nothing here right now..."), texto: dizer("Farejo de novo $proxima.", "I will sniff again $proxima.") }
+}
+
+priv fn sobre_o_primeiro(l: Linha, quantos: u64) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
+    let .Some(dias) = dias_que_faltam(l)? else { return dizer("Está marcado no mapa.", "It is marked on the map.") }
+    let p = prazo(l)?
+    if dias == 0 || dias == 1 {
+        return if quantos == 1 { dizer("Ele $p.", "It is $p.") } else { dizer("O primeiro $p.", "The first one is $p.") }
+    }
+    if quantos == 1 { dizer("Dá para pegar $p.", "You can grab it $p.") } else { dizer("O primeiro vai $p.", "The first one lasts $p.") }
+}
+
+// A próxima troca de dia da checagem que ainda não foi cumprida.
+pub fn proxima_checagem(ultima: i64, agora: std.time.Timestamp) -> std.time.Timestamp {
+    if hora_de_checar(ultima, agora) { return agora }
+    let deslocamento = HORA_DA_CHECAGEM * 3_600_000_000_000
+    std.time.Timestamp { ns: ((agora.ns - deslocamento) / NS_POR_DIA + 1) * NS_POR_DIA + deslocamento }
+}
+
+pub fn ronda(e: Estado) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
+    if e.ultima_tentativa == 0 { return "" }
+    let p = perto(std.time.Timestamp { ns: e.ultima_tentativa })?
+    dizer("Última ronda: $p", "Last hunt: $p")
+}
+
+@derive(Copy)
+pub enum Animo { Dorme, Procura, Sorri }
+
+pub fn animo(linhas: Vec<Linha>, e: Estado, verificando: bool) -> Animo {
+    if verificando { return .Procura }
+    if !linhas.is_empty() { return .Sorri }
+    if e.ultima_tentativa == 0 || !e.falhas.is_empty() { .Procura } else { .Dorme }
+}
+
+// O que o mapa diz sem nenhum jogo. Só afirma que não há depois de ver todas as lojas.
+pub fn mapa_vazio(a: Animo) -> Fala needs { Lingua } {
+    if a is .Dorme {
+        return Fala { titulo: dizer("Nenhum jogo grátis agora", "No free games right now"), texto: dizer("Pode fechar. Eu aviso quando aparecer.", "You can close this. I will tell you when one shows up.") }
+    }
+    Fala { titulo: dizer("O mapa ainda está em branco", "The map is still blank"), texto: dizer("Os jogos aparecem aqui quando eu achar.", "Games show up here once I find them.") }
+}
+
+// "quadro" é o desenho da animação em curso, ou 0. As expressões sorrindo têm os números
+// das calmas mais 4.
+pub fn rosto_da_janela(quadro: i32, a: Animo) -> i32 {
+    match a {
+        .Dorme => PISCA,
+        .Procura => if quadro == 0 { CALMO } else { quadro },
+        .Sorri => if quadro == 0 { SORRISO } else if quadro < SORRISO { quadro + 4 } else { quadro },
+    }
+}
+
+// Rolagem. "inicio" é a primeira linha visível, e "cabem", quantas aparecem.
+
+priv fn maior_inicio(total: u64, cabem: u64) -> u64 { if total > cabem { total - cabem } else { 0 } }
+
+pub fn rolar(inicio: u64, passos: i64, total: u64, cabem: u64) -> u64 {
+    let novo = inicio.to_i64() + passos
+    if novo < 0 { return 0 }
+    let fim = maior_inicio(total, cabem)
+    if novo.to_u64() > fim { fim } else { novo.to_u64() }
+}
+
+// Quanto a moeda da rolagem já andou de um curso de tantos pontos.
+pub fn curso_da_moeda(inicio: u64, total: u64, cabem: u64, curso: i32) -> i32 {
+    let fim = maior_inicio(total, cabem).to_i64()
+    if fim == 0 { return 0 }
+    ((inicio.to_i64() * curso.to_i64() + fim / 2) / fim).to_i32()
+}
+
+pub fn inicio_do_curso(andou: i32, total: u64, cabem: u64, curso: i32) -> u64 {
+    if andou <= 0 { return 0 }
+    let fim = maior_inicio(total, cabem).to_i64()
+    rolar(0, (andou.to_i64() * fim + curso.to_i64() / 2) / curso.to_i64(), total, cabem)
+}
+
+// Códigos do Windows para as teclas.
+pub const TECLA_PAGINA_CIMA: u32 = 33
+pub const TECLA_PAGINA_BAIXO: u32 = 34
+pub const TECLA_FIM: u32 = 35
+pub const TECLA_INICIO: u32 = 36
+pub const TECLA_CIMA: u32 = 38
+pub const TECLA_BAIXO: u32 = 40
+
+@derive(Copy)
+pub struct Passo { pub inicio: u64, pub foco: u64 }
+
+// "foco" é a posição na tela, de 0 até a última visível.
+pub fn andar(inicio: u64, foco: u64, tecla: u32, total: u64, cabem: u64) -> Passo {
+    let ultima = if total < cabem { total } else { cabem } - 1
+    if tecla == TECLA_INICIO { return Passo { inicio: 0, foco: 0 } }
+    if tecla == TECLA_FIM { return Passo { inicio: maior_inicio(total, cabem), foco: ultima } }
+    if tecla == TECLA_PAGINA_CIMA { return Passo { inicio: rolar(inicio, -cabem.to_i64(), total, cabem), foco } }
+    if tecla == TECLA_PAGINA_BAIXO { return Passo { inicio: rolar(inicio, cabem.to_i64(), total, cabem), foco } }
+    if tecla == TECLA_CIMA { return if foco > 0 { Passo { inicio, foco: foco - 1 } } else { Passo { inicio: rolar(inicio, -1, total, cabem), foco } } }
+    if tecla == TECLA_BAIXO { return if foco < ultima { Passo { inicio, foco: foco + 1 } } else { Passo { inicio: rolar(inicio, 1, total, cabem), foco } } }
+    Passo { inicio, foco }
+}
+
+// Medidas em pontos, para tela em 100%. A figura 101-fundo.png usa as mesmas.
+
+@derive(Copy)
+pub struct Lugar { pub x: i32, pub y: i32, pub l: i32, pub a: i32 }
+
+pub const LARGURA: i32 = 560
+pub const ALTURA: i32 = 620
+pub const PRANCHA: Lugar = Lugar { x: 20, y: 468, l: 520, a: 102 }
+pub const CABEM_NO_MAPA: u64 = 4
+pub const CABEM_NO_HISTORICO: u64 = 3
+
+pub fn fundo_de(l: Lugar) -> i32 { l.y + l.a }
+
+pub fn lugar_do_tesouro(i: u64) -> Lugar { Lugar { x: 34, y: 194 + 58 * i.to_i32(), l: 494, a: 58 } }
+
+pub fn lugar_do_achado(i: u64) -> Lugar { Lugar { x: 30, y: 496 + 24 * i.to_i32(), l: 500, a: 24 } }
+
+// O botão de cada tesouro. Quando a lista rola, ele abre espaço para as setas.
+pub fn lugar_do_pegar(i: u64, rola: bool) -> Lugar {
+    let linha = lugar_do_tesouro(i)
+    Lugar { x: if rola { 398 } else { 426 }, y: linha.y + 10, l: 100, a: 38 }
+}
+
+@derive(Copy)
+pub enum Lista { Mapa, Historico }
+
+pub const MOEDA: i32 = 16
+
+pub fn cabem(l: Lista) -> u64 { match l { .Mapa => CABEM_NO_MAPA, .Historico => CABEM_NO_HISTORICO } }
+
+// As duas setas da rolagem e, entre elas, o curso por onde a moeda anda.
+pub fn seta(l: Lista, baixo: bool) -> Lugar {
+    match l {
+        .Mapa => Lugar { x: 506, y: if baixo { 402 } else { 198 }, l: 22, a: 22 },
+        .Historico => Lugar { x: 494, y: if baixo { 548 } else { 498 }, l: 18, a: 18 },
+    }
+}
+
+pub fn curso(l: Lista) -> Lugar {
+    let cima = seta(l, false)
+    Lugar { x: cima.x, y: fundo_de(cima), l: cima.l, a: seta(l, true).y - fundo_de(cima) }
+}
+
+pub fn lista_no_ponto(x: i32, y: i32) -> Option<Lista> {
+    for l in [Lista.Mapa, Lista.Historico] {
+        let c = curso(l)
+        if x >= c.x && x < c.x + c.l && y >= c.y && y < fundo_de(c) { return .Some(l) }
+    }
+    .None
+}
+
+pub fn lista_da_altura(y: i32) -> Lista { if y < PRANCHA.y { .Mapa } else { .Historico } }
+
+// A linha que fica no topo quando a moeda é levada até a altura y.
+pub fn inicio_no_ponto(l: Lista, y: i32, total: u64) -> u64 {
+    let c = curso(l)
+    inicio_do_curso(y - c.y - MOEDA / 2, total, cabem(l), c.a - MOEDA)
+}
+
+pub fn lugar_do_iniciar() -> Lugar { Lugar { x: 20, y: 576, l: 220, a: 24 } }
+
+pub fn lugar_da_ronda() -> Lugar { Lugar { x: 46, y: 599, l: 330, a: 17 } }
+
+pub fn lugar_do_farejar() -> Lugar { Lugar { x: 388, y: 575, l: 154, a: 41 } }
