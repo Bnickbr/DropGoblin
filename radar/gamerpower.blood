@@ -42,13 +42,15 @@ pub fn ler_gamerpower(texto: str, agora: std.time.Timestamp) -> Vec<Oferta> fail
     let hoje = std.time.format_date(std.time.utc(agora).date)
     let ofertas: Vec<Oferta> = []
     for n in decodificar<Vec<Noticia>>(texto)? {
+        if ofertas.len() == MAIOR_LISTA { break }
         let prazo: Prazo = .NaoInformado
         if n.end_date != "N/A" {
             let d = try { std.time.parse_date(n.end_date.split(" ")[0])? } catch {
                 std.Malformed { .. } => fail FalhaConsulta { motivo: .DataEstranha(n.end_date.clone()) },
             }
             if std.time.format_date(d) < hoje { continue }
-            prazo = .Dia(d)
+            // Em nanossegundos, os prazos só vão até 2262. Um tão longe é o mesmo que nenhum.
+            if d.year < 2200 { prazo = .Dia(d) }
         }
         ofertas.push(Oferta {
             loja: lojas_de(n.platforms, n.title),

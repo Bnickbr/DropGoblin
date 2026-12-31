@@ -26,6 +26,9 @@ pub struct Promocoes {
     pub nao_confirmadas: Vec<Oferta>,
 }
 
+// Nenhuma loja anuncia tanto de uma vez. O resto de uma lista sem fim fica de fora.
+const MAIOR_LISTA: u64 = 200
+
 pub struct FalhaConsulta { pub motivo: Frase }
 
 // O nome do jogo como a loja escreveu, sem o que atrapalharia a leitura: quebras de linha,

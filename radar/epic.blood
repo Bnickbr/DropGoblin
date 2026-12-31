@@ -106,8 +106,8 @@ priv fn separar(mut p: Promocoes, item: Item, grupo: Grupo, agora: std.time.Time
         if fim <= agora { continue }
         let oferta = Oferta { loja: "Epic", titulo: nome_limpo(item.title), tipo: tipo_do_item(item), link: link_do_item(item), inicio: if inicio > agora { .Some(inicio) } else { .None }, prazo: .Exato(fim), valor: valor_do_item(item.price.total_price) }
         if inicio > agora {
-            p.em_breve.push(move oferta)
-        } else if item.price.total_price.discount_price == 0 {
+            if p.em_breve.len() < MAIOR_LISTA { p.em_breve.push(move oferta) }
+        } else if item.price.total_price.discount_price == 0 && p.agora.len() < MAIOR_LISTA {
             p.agora.push(move oferta)
         }
     }

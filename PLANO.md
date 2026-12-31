@@ -866,3 +866,12 @@ Corrigido, com teste que falhava antes:
 Conferido e sem defeito achado: aviso de versão nova, link colado da Epic, botões das lojas, "Em breve", notificações, ponte em C, instalador e script de empacotar. O Blood limita cada resposta a 8 MB, só aceita https e o programa não segue desvios.
 
 **Não coberto:** as partes antigas foram olhadas só onde repetiam estes erros. O instalador foi lido, não executado, e não tem assinatura digital.
+
+### Segunda passada, com o roteiro da Cloudflare
+
+Feita em 31/12/2026, na versão 0.29.3, com a skill `security-audit` no modo de revisão de mudanças: tudo o que mudou da 0.12.0 até a 0.29.2, em uma leitura só, sem executar o programa. O conferidor da skill não apontou nada que impedisse a publicação. Houve dois achados, os dois corrigidos, com teste que falhava antes:
+
+- **Médio, prazo absurdo no GamerPower:** um jogo da GOG ou da IndieGala com prazo no ano 9999 fazia a ronda parar no meio, e nenhum aviso saía, de loja nenhuma. Veio com a 0.20.0, quando a GOG passou a depender só do GamerPower. Agora um prazo depois de 2200 vale como "não informado".
+- **Baixo, lista sem fim:** os jogos anunciados não tinham limite. Agora a Epic e o GamerPower param em 200.
+
+**Não coberto:** a auditoria completa da skill não reconhece arquivos `.blood`, por isso não foi usada. As imagens não foram abertas, e o que já existia antes da 0.12.0 não era o alvo.
