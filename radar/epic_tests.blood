@@ -3,8 +3,8 @@
 namespace radar
 
 const GRAVADA: str = r#"{"data":{"Catalog":{"searchStore":{"elements":[
-{"title":"Mystery Game 16 - Holiday Sale 2026","offerType":"OTHERS","productSlug":"[]","urlSlug":"holidaysale-mysterygame16-2026","categories":[{"path":"freegames/vaulted"},{"path":"freegames"},{"path":"games"},{"path":"applications"}],"catalogNs":{"mappings":[]},"offerMappings":[],"price":{"totalPrice":{"discountPrice":0,"originalPrice":0,"currencyCode":"BRL"}},"promotions":{"promotionalOffers":[],"upcomingPromotionalOffers":[{"promotionalOffers":[{"startDate":"2026-12-31T16:00:00.000Z","endDate":"2027-01-07T16:00:00.000Z","discountSetting":{"discountType":"PERCENTAGE","discountPercentage":0}}]}]}},
-{"title":"Another Crab's Treasure","offerType":"OTHERS","productSlug":"another-crabs-treasure-643c46","urlSlug":"holidaysale-mysterygame15-2026","categories":[{"path":"freegames/vaulted"},{"path":"freegames"},{"path":"games"},{"path":"applications"}],"catalogNs":{"mappings":[]},"offerMappings":[],"price":{"totalPrice":{"discountPrice":0,"originalPrice":0,"currencyCode":"BRL"}},"promotions":{"promotionalOffers":[{"promotionalOffers":[{"startDate":"2026-12-30T16:00:00.000Z","endDate":"2026-12-31T16:00:00.000Z","discountSetting":{"discountType":"PERCENTAGE","discountPercentage":0}}]}],"upcomingPromotionalOffers":[]}}
+{"title":"Mystery Game 16 - Holiday Sale 2026","offerType":"OTHERS","productSlug":"[]","urlSlug":"holidaysale-mysterygame16-2026","categories":[{"path":"freegames/vaulted"},{"path":"freegames"},{"path":"games"},{"path":"applications"}],"catalogNs":{"mappings":[]},"offerMappings":[],"price":{"totalPrice":{"discountPrice":0,"originalPrice":0,"currencyCode":"BRL","currencyInfo":{"decimals":2}}},"promotions":{"promotionalOffers":[],"upcomingPromotionalOffers":[{"promotionalOffers":[{"startDate":"2026-12-31T16:00:00.000Z","endDate":"2027-01-07T16:00:00.000Z","discountSetting":{"discountType":"PERCENTAGE","discountPercentage":0}}]}]}},
+{"title":"Another Crab's Treasure","offerType":"OTHERS","productSlug":"another-crabs-treasure-643c46","urlSlug":"holidaysale-mysterygame15-2026","categories":[{"path":"freegames/vaulted"},{"path":"freegames"},{"path":"games"},{"path":"applications"}],"catalogNs":{"mappings":[]},"offerMappings":[],"price":{"totalPrice":{"discountPrice":0,"originalPrice":0,"currencyCode":"BRL","currencyInfo":{"decimals":2}}},"promotions":{"promotionalOffers":[{"promotionalOffers":[{"startDate":"2026-12-30T16:00:00.000Z","endDate":"2026-12-31T16:00:00.000Z","discountSetting":{"discountType":"PERCENTAGE","discountPercentage":0}}]}],"upcomingPromotionalOffers":[]}}
 ],"paging":{"count":40,"total":2}}}}}"#
 
 const PAGINA_GRATIS: str = "https://store.epicgames.com/pt-BR/free-games"
@@ -145,3 +145,12 @@ test "loja fora do ar e falha com o status" {
     }
 }
 
+test "epic: le o preco normal, e zero quer dizer que ela nao disse" {
+    let agora = as_22h()?
+    assert ler_epic(GRAVADA, agora)?.agora[0].valor.is_none()
+    let antes = "\"originalPrice\":0"
+    let pago = GRAVADA.replace(antes, "\"originalPrice\":8999")
+    assert ler_epic(pago, agora)?.agora[0].valor is .Some(v) && v.centavos == 8999 && v.moeda == "BRL"
+    let iene = GRAVADA.replace(antes, "\"originalPrice\":1200").replace("\"BRL\"", "\"JPY\"").replace("\"decimals\":2", "\"decimals\":0")
+    assert ler_epic(iene, agora)?.agora[0].valor is .Some(v) && v.centavos == 120_000
+}

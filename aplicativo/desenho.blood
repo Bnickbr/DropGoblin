@@ -24,7 +24,7 @@ const GOBLIN: i32 = 200
 const GOBLIN_DE_LUPA: i32 = 210
 const LUGAR_DO_GOBLIN: radar.Lugar = radar.Lugar { x: 78, y: 24, l: 190, a: 150 }
 
-struct Achado { nome: str, detalhe: str, aberta: bool }
+struct Achado { nome: str, detalhe: str, aberta: bool, no_bau: bool }
 
 // A plaquinha de escolher a hora. "com_teclado" é o rolo que recebe o que for digitado.
 struct PlacaDaHora { r: radar.Relogio, com_teclado: Option<radar.Rolo>, automatico: str }
@@ -34,7 +34,8 @@ struct Opcao { nome: str, lida: str, marcada: bool }
 
 struct PlacaDeOpcoes { lojas: bool, opcoes: Vec<Opcao>, extra: str, fechar: str }
 
-struct PlacaDaBusca { jogos: Vec<radar.JogoAchado>, rolagem: Rolagem }
+// Os jogos achados, ou os do baú. "no_bau" diz, de cada um, se está marcado.
+struct PlacaDaBusca { jogos: Vec<radar.JogoAchado>, no_bau: Option<Vec<bool>>, rolagem: Rolagem, fechar: str }
 
 // Tudo que a janela mostra, já em palavras.
 struct Cena {
@@ -50,6 +51,8 @@ struct Cena {
     tesouros: Vec<radar.Tesouro>,
     achados: Vec<Achado>,
     etiquetas: Vec<radar.Etiqueta>,
+    // O que está escrito no botão do baú. Sem nada nele, não há botão.
+    bau: str,
     // Quantos jogos grátis e quantos bons negócios há nas listas inteiras.
     gratis: u64,
     bons: u64,
@@ -69,7 +72,7 @@ struct Cena {
 struct Rolagem { inicio: u64, total: u64 }
 
 @derive(Copy)
-struct Figura { numero: i32, img: u64 }
+struct Figura { numero: i32, lado: i32, img: u64 }
 
 struct Desenho { ligado: bool, dpi: i32, figuras: Vec<Figura> }
 
@@ -92,10 +95,10 @@ fn guardar_tudo(mut d: Desenho) needs { Gdi } {
 }
 
 fn figura(mut d: Desenho, numero: i32, l: i32, a: i32) -> u64 needs { Gdi, Dentro } {
-    for f in d.figuras { if f.numero == numero { return f.img } }
+    for f in d.figuras { if f.numero == numero && f.lado == l { return f.img } }
     let p = Papel { g: 0, dpi: d.dpi }
     let img = abrir_figura(numero, px(p, l), px(p, a))
-    if img != 0 { d.figuras.push(Figura { numero, img }) }
+    if img != 0 { d.figuras.push(Figura { numero, lado: l, img }) }
     img
 }
 
@@ -147,7 +150,12 @@ fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro
     let rola = c.mapa.total > radar.CABEM_NO_MAPA
     abas(q, c, true)
     let i: u64 = 0
-    for x in c.tesouros { botao_pegar(q, x.botao, radar.lugar_do_pegar(i, rola), .Aceso); i = i + 1 }
+    for x in c.tesouros { 
+        botao_pegar(q, x.botao, if x.guarda { radar.lugar_do_pegar_agora(i, rola) } else { radar.lugar_do_pegar(i, rola) }, .Aceso)
+        if x.guarda { botao_ja_peguei(q, radar.lugar_do_ja_peguei(i, rola), true) }
+        i = i + 1
+    }
+    if !c.bau.is_empty() { botao_do_bau(mut d, q, c.bau, true) }
     i = 0
     for _x in c.achados {
         let l = radar.lugar_do_achado(i)
@@ -255,30 +263,33 @@ priv fn loja(p: Papel, o: Opcao, l: radar.Lugar, acesa: bool) needs { Gdi } {
     let _ = texto(p, o.nome, em(l.x + 30, l.y, l.l - 30, l.a), .Forte, 150, TINTA, ESQUERDA, false)
 }
 
-fn achados_comuns(p: Papel, b: PlacaDaBusca) needs { Gdi, radar.Lingua } {
+fn achados_comuns(p: Papel, b: PlacaDaBusca) needs { Gdi } {
     let rola = b.rolagem.total > radar.CABEM_NA_BUSCA
     for i in 0..b.jogos.len() {
         let l = radar.lugar_do_jogo_achado(i, rola)
-        jogo_na_busca(p, b.jogos[i], l)
+        jogo_na_busca(p, b, i, l)
         if i + 1 < b.jogos.len() { risco(p, [l.x + 8, l.y + l.a, l.x + l.l - 8, l.y + l.a], 0x507A4A12, 10) }
     }
     setas(p, .Achados, b.rolagem, false)
-    botao_pegar(p, radar.dizer(.Cancelar), radar.lugar_do_pronto(), .Discreto)
+    botao_pegar(p, b.fechar, radar.lugar_do_pronto(), if b.no_bau.is_none() { .Discreto } else { .Ouro })
 }
 
-fn achados_acesos(p: Papel, b: PlacaDaBusca) needs { Gdi, radar.Lingua } {
+fn achados_acesos(p: Papel, b: PlacaDaBusca) needs { Gdi } {
     let rola = b.rolagem.total > radar.CABEM_NA_BUSCA
     for i in 0..b.jogos.len() {
         let l = radar.lugar_do_jogo_achado(i, rola)
         placa(p, em(l.x + 1, l.y + 1, l.l - 2, l.a - 2), 7, 0xFFFFF8E6, 0xFFF7E9C6, COBRE, 14)
-        jogo_na_busca(p, b.jogos[i], l)
+        jogo_na_busca(p, b, i, l)
     }
     setas(p, .Achados, b.rolagem, true)
-    botao_pegar(p, radar.dizer(.Cancelar), radar.lugar_do_pronto(), .Aceso)
+    botao_pegar(p, b.fechar, radar.lugar_do_pronto(), .Aceso)
 }
 
-// O nome em cima e o preço embaixo, como na lista dos vigiados.
-priv fn jogo_na_busca(p: Papel, j: radar.JogoAchado, l: radar.Lugar) needs { Gdi } {
+// O nome em cima e o preço embaixo, como na lista dos vigiados. No baú, com a caixa de marcar.
+fn jogo_na_busca(p: Papel, b: PlacaDaBusca, i: u64, lugar: radar.Lugar) needs { Gdi } {
+    let j = b.jogos[i]
+    let l = if b.no_bau.is_none() { lugar } else { depois(lugar, 26) }
+    if b.no_bau is .Some(sim) { marca(p, lugar.x + 10, lugar.y + 13, sim[i], false) }
     let _ = texto(p, j.nome, em(l.x + 10, l.y + 2, l.l - 18, 21), .Forte, 150, TINTA, ESQUERDA, false)
     let resto = trecho(p, j.preco, em(l.x + 10, l.y + 21, l.l - 18, 18), .Comum, 130, if j.marca.is_empty() { TINTA_CLARA } else { TINTA })
     resto = trecho(p, j.cheio, depois(resto, 8), .Riscada, 130, TINTA_CLARA)
@@ -321,9 +332,13 @@ fn mapa(mut d: Desenho, p: Papel, c: Cena) needs { Gdi, Dentro, radar.Lingua } {
         let l = radar.lugar_do_tesouro(i)
         let b = radar.lugar_do_pegar(i, rola)
         por_figura(mut d, p, x.figura, em(40, l.y + 5, 48, 48))
-        let _ = texto(p, x.nome, em(98, l.y + 7, b.x - 102, 24), .Forte, 160, TINTA, ESQUERDA, false)
-        let _ = texto(p, x.detalhe, em(98, l.y + 29, b.x - 102, 20), if x.pressa { .Forte } else { .Comum }, 140, if x.pressa { PRESSA } else { TINTA_CLARA }, ESQUERDA, false)
-        botao_pegar(p, x.botao, b, if x.da_para_pegar { .Ouro } else { .Discreto })
+        // Com o preço, são três linhas, como nas promoções.
+        let (nome, detalhe) = if x.valor.is_empty() { (l.y + 7, l.y + 29) } else { (l.y + 1, l.y + 19) }
+        let _ = texto(p, x.nome, em(98, nome, b.x - 102, 24), .Forte, 160, TINTA, ESQUERDA, false)
+        let _ = texto(p, x.detalhe, em(98, detalhe, b.x - 102, 20), if x.pressa { .Forte } else { .Comum }, 140, if x.pressa { PRESSA } else { TINTA_CLARA }, ESQUERDA, false)
+        let _ = texto(p, x.valor, em(98, l.y + 36, b.x - 102, 18), .Comum, 120, TINTA_CLARA, ESQUERDA, false)
+        botao_pegar(p, x.botao, if x.guarda { radar.lugar_do_pegar_agora(i, rola) } else { b }, if x.da_para_pegar { .Ouro } else { .Discreto })
+        if x.guarda { botao_ja_peguei(p, radar.lugar_do_ja_peguei(i, rola), false) }
         i = i + 1
     }
     setas(p, .Mapa, c.mapa, false)
@@ -434,15 +449,16 @@ fn largura_do_achado(c: Cena) -> i32 {
 }
 
 fn prancha(mut d: Desenho, p: Papel, c: Cena) needs { Gdi, Dentro, radar.Lingua } {
-    let _ = texto(p, radar.dizer(.JaFarejados), em(50, 471, 300, 24), .Titulo, 160, CREME, ESQUERDA, false)
+    let _ = texto(p, radar.dizer(.JaFarejados), em(50, 471, 250, 24), .Titulo, 160, CREME, ESQUERDA, false)
+    if !c.bau.is_empty() { botao_do_bau(mut d, p, c.bau, false) }
     let i: u64 = 0
     for x in c.achados {
         let y = radar.lugar_do_achado(i).y
         por_figura(mut d, p, MOEDA, em(42, y + 2, 20, 20))
         let _ = texto(p, x.nome, em(68, y, 230, 23), .Comum, 140, CREME, ESQUERDA, false)
         let _ = texto(p, x.detalhe, em(304, y, 126, 23), .Comum, 130, CREME_APAGADO, ESQUERDA, false)
-        if x.aberta {
-            let _ = texto(p, radar.dizer(.MarcaDeAberta), em(424, y, 66, 23), .Comum, 130, VERDE, ESQUERDA, false)
+        if x.aberta || x.no_bau {
+            let _ = texto(p, radar.dizer(if x.no_bau { .MarcaNoBau } else { .MarcaDeAberta }), em(424, y, 66, 23), .Comum, 130, VERDE, ESQUERDA, false)
         } else {
             // A linha é um botão, e nada mais nela diria isso.
             risco(p, [474, y + 8, 478, y + 12, 474, y + 16], CREME_APAGADO, 16)
@@ -493,6 +509,21 @@ fn botao_pegar(p: Papel, nome: str, l: radar.Lugar, brilho: Brilho) needs { Gdi 
     }
     placa(p, b, 9, de, ate, COBRE, if brilho is .Discreto { 14 } else { 16 })
     let _ = texto(p, nome, em(b.x + 3, b.y, b.l - 6, b.a - 1), .Forte, 140, TINTA, CENTRO, false)
+}
+
+// Discreto de propósito: o ouro é do "Pegar", que vem antes.
+fn botao_ja_peguei(p: Papel, l: radar.Lugar, aceso: bool) needs { Gdi, radar.Lingua } {
+    let b = em(l.x + 3, l.y, l.l - 6, l.a - 4)
+    placa(p, b, 7, if aceso { 0xFFFFF8E6 } else { 0x40FFF8E6 }, if aceso { 0xFFFFE7A8 } else { 0x40FFF8E6 }, if aceso { TINTA } else { 0x907A4A12 }, if aceso { 18 } else { 11 })
+    let _ = texto(p, radar.dizer(.JaPeguei), em(b.x + 2, b.y, b.l - 4, b.a - 1), .Comum, 125, TINTA, CENTRO, false)
+}
+
+// O baú com o que já se juntou, no alto da prancha.
+fn botao_do_bau(mut d: Desenho, p: Papel, nome: str, aceso: bool) needs { Gdi, Dentro } {
+    let l = radar.lugar_do_bau()
+    placa(p, em(l.x + 1, l.y + 1, l.l - 2, l.a - 2), 8, if aceso { 0xFF6B4C34 } else { 0xFF3A271A }, if aceso { 0xFF4A3322 } else { 0xFF24170F }, if aceso { LUZ } else { 0xFFC49C5C }, if aceso { 20 } else { 12 })
+    por_figura(mut d, p, radar.BAU, em(l.x + 7, l.y + 2, 22, 22))
+    let _ = texto(p, nome, em(l.x + 33, l.y + 1, l.l - 41, l.a - 3), .Forte, 130, 0xFFFFD98A, CENTRO, false)
 }
 
 priv fn botao_farejar(p: Papel, parado: bool, aceso: bool) needs { Gdi, radar.Lingua } {

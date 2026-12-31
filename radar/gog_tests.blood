@@ -2,7 +2,7 @@
 namespace radar
 
 const PAGINA_GOG: str = r#"{"config":{"type":"landing_page"},"sections":[{"sectionId":"9523d474-71fa-4e0f-9a7b-1826d3f013ae","sectionType":"PRODUCTS_SECTION"},{"sectionId":"5fc1d634-cb15-4288-a390-3d4da7d981b6","sectionType":"GIVEAWAY_SECTION"}]}"#
-const SECAO_GOG: str = r#"{"properties":{"endDate":"2027-01-02T16:00:59.000+02:00","product":{"id":"1434460532","title":"Anna\u0027s Quest","slug":"annas_quest","productType":"game","price":{"final":"$0.75"}}},"colors":[]}"#
+const SECAO_GOG: str = r#"{"properties":{"endDate":"2027-01-02T16:00:59.000+02:00","product":{"id":"1434460532","title":"Anna\u0027s Quest","slug":"annas_quest","productType":"game","price":{"base":"R$\u00a036,99","final":"R$\u00a03,69","baseMoney":{"amount":"36.99","currency":"BRL"}}}},"colors":[]}"#
 const CAMINHO_SECAO: str = "/v1/pages/2f/sections/5fc1d634-cb15-4288-a390-3d4da7d981b6"
 
 fn motivo_gog(pagina: str) -> str {
@@ -31,6 +31,7 @@ test "gog: le titulo, tipo, prazo com fuso e o link do resgate" {
         let .Some(o) = ler_giveaway_gog(SECAO_GOG, as_22h()?)? else { assert false; return }
         assert o.titulo == "Anna's Quest"
         assert o.loja == "GOG"
+        assert o.valor is .Some(v) && v.centavos == 3699 && v.moeda == "BRL"
         assert nome_do_tipo(o.tipo) == "jogo"
         assert vence_em(o, "2027-01-02T14:00:59Z")
         // A página do produto vende o jogo. O resgate fica na página inicial.

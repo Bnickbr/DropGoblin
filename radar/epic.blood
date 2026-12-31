@@ -40,13 +40,16 @@ priv struct Pagina { page_slug: str }
 @derive(std.Json)
 priv struct Mapeamentos { mappings: Option<Vec<Pagina>> }
 
-@derive(std.Json, Copy)
+@derive(std.Json)
 @std.Json(rename_all: "camelCase")
 priv struct Preco { total_price: Total }
 
-@derive(std.Json, Copy)
+@derive(std.Json)
 @std.Json(rename_all: "camelCase")
-priv struct Total { discount_price: i64 }
+priv struct Total { discount_price: i64, original_price: Option<i64>, currency_code: Option<str>, currency_info: Option<Casas> }
+
+@derive(std.Json, Copy)
+priv struct Casas { decimals: i64 }
 
 @derive(std.Json)
 @std.Json(rename_all: "camelCase")
@@ -101,12 +104,24 @@ priv fn separar(mut p: Promocoes, item: Item, grupo: Grupo, agora: std.time.Time
         let inicio = ler_data(periodo.start_date)?
         let fim = ler_data(periodo.end_date)?
         if fim <= agora { continue }
-        let oferta = Oferta { loja: "Epic", titulo: nome_limpo(item.title), tipo: tipo_do_item(item), link: link_do_item(item), inicio: if inicio > agora { .Some(inicio) } else { .None }, prazo: .Exato(fim) }
+        let oferta = Oferta { loja: "Epic", titulo: nome_limpo(item.title), tipo: tipo_do_item(item), link: link_do_item(item), inicio: if inicio > agora { .Some(inicio) } else { .None }, prazo: .Exato(fim), valor: valor_do_item(item.price.total_price) }
         if inicio > agora {
             p.em_breve.push(move oferta)
         } else if item.price.total_price.discount_price == 0 {
             p.agora.push(move oferta)
         }
+    }
+}
+
+// Às vezes a Epic manda zero no lugar do preço normal.
+priv fn valor_do_item(t: Total) -> Option<Valor> {
+    let .Some(casas) = t.currency_info else { return .None }
+    let n = t.original_price ?? 0
+    if n < 0 || n > MAIOR_VALOR { return .None }
+    match casas.decimals {
+        0 => valor_de(n * 100, t.currency_code ?? ""),
+        2 => valor_de(n, t.currency_code ?? ""),
+        _ => .None,
     }
 }
 

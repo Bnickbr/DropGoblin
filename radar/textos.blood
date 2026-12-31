@@ -91,6 +91,23 @@ pub enum Frase {
     Pronto,
     ComQueDesconto,
     SoDesconto(i64),
+    // O baú dos jogos que você já pegou. O valor já vem escrito, como "R$ 89,99", e os
+    // números começam em 1.
+    JaPeguei,
+    MaisUmNoBau,
+    JaJuntamos(str),
+    OBauTem(u64),
+    QuantosJogos(u64),
+    Bau(str),
+    NossoBau(str),
+    DesmarqueOQueNaoPegou,
+    // Só para o leitor de telas.
+    LidaNoBau,
+    LidaForaDoBau,
+    PrecoNormal(str),
+    // Cabe em 66 pontos, no fim da linha do histórico.
+    MarcaNoBau,
+    TudoNoBau,
     QualDeles,
     // Sempre dois ou mais.
     AcheiJogos(u64),

@@ -17,6 +17,7 @@ pub struct Oferta {
     pub link: str,
     pub inicio: Option<std.time.Timestamp>,
     pub prazo: Prazo,
+    pub valor: Option<Valor> = .None,
 }
 
 pub struct Promocoes {

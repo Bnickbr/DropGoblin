@@ -99,7 +99,12 @@ public static class J {
     public static void Foto(string arquivo) {
         R r; GetWindowRect(H, out r);
         using (var b = new Bitmap(r.r - r.l, r.b - r.t)) {
-            using (var g = Graphics.FromImage(b)) { var dc = g.GetHdc(); PrintWindow(H, dc, 2); g.ReleaseHdc(dc); }
+            // Logo que a janela abre, o Windows ainda pode mostrar só um fundo preto.
+            for (int i = 0; i < 50; i++) {
+                using (var g = Graphics.FromImage(b)) { var dc = g.GetHdc(); PrintWindow(H, dc, 2); g.ReleaseHdc(dc); }
+                if ((b.GetPixel(b.Width / 2, b.Height / 2).ToArgb() & 0xFFFFFF) != 0) break;
+                System.Threading.Thread.Sleep(20);
+            }
             b.Save(arquivo);
         }
     }
@@ -176,7 +181,7 @@ try {
     if ($achou -eq 0) {
         Conferir 'consulta às lojas' (Checou) '- nenhum jogo grátis agora: a abertura sozinha não foi testada'
     } else {
-        Conferir 'abre sozinho com jogo novo' $abriu "- $achou jogos$(if ($calou) { ", sem resposta de $calou" })"
+        Conferir 'abre sozinho com jogo novo' $abriu "- $achou jogos, $(@((Ler).agora | Where-Object { $_.valor }).Count) com preço$(if ($calou) { ", sem resposta de $calou" })"
         Conferir 'fica por cima, sem prender' ([J]::PorCima -and -not [J]::PresaNoTopo)
         $dono = if ([J]::GetForegroundWindow() -ne $frente) { "- na frente ficou $((Get-Process -Id ([J]::DonoDaFrente) -ErrorAction SilentlyContinue).Name)" }
         Conferir 'não tira o teclado de quem digita' (-not [J]::NaFrente) $dono
@@ -275,6 +280,26 @@ try {
         $p = $null
         Remove-Item "$dados\schedule.json"
     }
+
+    # "Já peguei" leva um jogo só, mesmo com dois cliques, e a plaquinha do baú devolve.
+    $guardado = "$dados\claimed.json"
+    $noBau = { try { @(([IO.File]::ReadAllText($guardado) | ConvertFrom-Json).pegos) } catch { @() } }
+    $um = { param($t, $h) @{ titulo = $t; loja = 'Epic'; tipo = 'Jogo'; quando = 'Ate'; link = 'ftp://exemplo'; vence = [long]($agora + $h * $hora); valor = @{ centavos = 8999; moeda = 'BRL' } } }
+    Gravar @((& $um 'Primeiro' 80), (& $um 'Segundo' 90)) $agora
+    $p = Abrir ''
+    [void](Esperar { [J]::Visivel -and [J]::Situacao } 10)
+    $antes = "$([J]::Linhas(640, 4)) $([J]::Linhas(117, 1))"
+    [J]::Apertar(640); [J]::Apertar(640)
+    $pegou = (Esperar { [J]::Linhas(640, 4) -eq 1 -and [J]::Linhas(117, 1) -eq 1 } 3) -and [J]::Situacao -match '89,99'
+    $disse = [J]::Situacao
+    $soUm = @(& $noBau).Count -eq 1 -and @(& $noBau)[0].titulo -eq 'Primeiro'
+    [J]::Apertar(117); $abriu = Esperar { [J]::Linhas(630, 5) -eq 1 } 3
+    [J]::Apertar(630); $tirou = Esperar { @(& $noBau).Count -eq 0 -and [J]::Escrito(630) -match 'fora do baú' } 3
+    [J]::TeclaEm(630, 0x1B)
+    $voltou = Esperar { [J]::Linhas(630, 5) -eq 0 -and [J]::Linhas(640, 4) -eq 2 -and [J]::Linhas(117, 1) -eq 0 } 3
+    Conferir '"Já peguei" guarda no baú, e dá para desfazer' ($antes -eq '2 0' -and $pegou -and $soUm -and $abriu -and $tirou -and $voltou) "- $antes $pegou $soUm $abriu $tirou $voltou - $disse"
+    Fechar $p; $p = $null
+    Remove-Item $guardado -ErrorAction SilentlyContinue
 
     # A plaquinha da hora: abre pelo botão da ronda, na plaquinha de Ajustes. Digita, gira, arrasta e combina.
     $horario = "$dados\schedule.json"
@@ -399,7 +424,12 @@ try {
         $vistos = (Jogo 'Avisado' 'Epic' @{ Avisado = @{ '0' = '2026-12-05' } } 0), (Jogo '' 'Luna' @{ ListaAvisada = @{ '0' = '2026-11-09' } } 0 $null), (Jogo 'Outro (DLC)' 'Steam' @{ Avisado = @{ '0' = '2025-01-31' } } 0)
         $ate = { param($h) Jogo "Em $h h" 'Epic' 'Ate' $h }
         $lembrete = Jogo '' 'Luna' 'Lembrete' 99 $null
+        $caro = { param($j, $c) $j.valor = @{ centavos = $c; moeda = 'BRL' }; $j }
+        $pego = { param($t, $l, $c) $x = @{ titulo = $t; loja = $l; dia = '2026-12-28' }; if ($c) { $x.valor = @{ centavos = $c; moeda = 'BRL' } }; $x }
+        $pegos = @((& $pego 'Avisado' 'Epic' 8999), (& $pego 'Outro (DLC)' 'Steam' 2490), (& $pego 'Sem preco' 'Luna' 0), (& $pego 'The Witcher 3: Wild Hunt - Complete Edition' 'GOG' 12999), (& $pego 'Hollow Knight' 'GOG' 4699), (& $pego 'Hades' 'Epic' 7399))
         $casos = [ordered]@{
+            bau         = @((& $caro (& $ate 14) 8999), (& $caro (Jogo 'Divinity: Original Sin - Enhanced Edition' 'GOG' 'Ate' 90) 12999), (Jogo 'Bloodshed' 'Luna' 'Disponivel' 99), $lembrete)
+            bau_cheio   = @(Jogo 'Avisado' 'Epic' 'Ate' 80)
             prazos      = @((& $ate 0.5), (& $ate 14), (Jogo 'Dia certo' 'GOG' @{ NoDia = @{ '0' = '2027-01-09' } } 300), (Jogo 'Desde (DLC)' 'Luna' @{ Desde = @{ '0' = 8; '1' = 1 } } 700 'Dlc'))
             luna        = @($lembrete, (Jogo '' 'Luna' 'ListaDoMes' 99 $null), (Jogo 'Bloodshed' 'Luna' 'Disponivel' 99), (Jogo 'Sem prazo' 'Epic' 'SemPrazo' 0 $null))
             rola        = @(1..7 | ForEach-Object { & $ate (20 * $_) })
@@ -418,14 +448,17 @@ try {
             Set-ItemProperty HKCU:\Software\DropGoblin Language $lingua
             foreach ($c in $casos.Keys) {
                 $problemas = if ($c -like 'falha*') { 'Epic', 'Adrenaline' } elseif ($c -eq 'memoria') { 'memoria' } else { @() }
+                if ($c -like 'bau*') { [IO.File]::WriteAllText($guardado, (ConvertTo-Json @{ pegos = $pegos } -Depth 5 -Compress)) } else { Remove-Item $guardado -ErrorAction SilentlyContinue }
                 Gravar $casos[$c] $agora $(if ($c -eq 'vazio') { @() } else { $vistos }) $problemas
                 $p = Abrir ''
                 if (Esperar { [J]::Visivel -and [J]::Situacao } 10) { [J]::Foto("$album\$lingua-$c.png"); $n++ }
-                $esperadas = "$([Math]::Min(4, $casos[$c].Count)) $(if ($c -eq 'vazio') { 0 } else { 3 }) False"
+                if ($c -eq 'bau') { [J]::Apertar(117); [void](Esperar { [J]::Linhas(630, 5) -eq 5 } 3); [J]::Apertar(631); Start-Sleep -Milliseconds 300; [J]::Foto("$album\$lingua-bau-placa.png"); [J]::TeclaEm(630, 0x1B); [void](Esperar { [J]::Linhas(300, 3) -eq 3 } 3) }
+                $esperadas = "$(if ($c -eq 'bau_cheio') { 0 } else { [Math]::Min(4, $casos[$c].Count) }) $(if ($c -eq 'vazio') { 0 } else { 3 }) False"
                 if ("$([J]::Linhas(200, 4)) $([J]::Linhas(300, 3)) $([J]::Verificando)" -ne $esperadas) { $erradas += "$lingua-$c" }
                 Fechar $p; $p = $null
             }
         }
+        Remove-Item $guardado -ErrorAction SilentlyContinue
         # As mesmas fotos na aba das promoções, aberta pelo link da notificação.
         function Preco($Id, $Nome, $Alvo, $Desconto, $Atual, $Cheio, $Horas, $Menor, $Hoje, $Situacao = 'AVenda') {
             $recorde = $null

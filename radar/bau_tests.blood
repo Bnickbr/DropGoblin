@@ -1,0 +1,138 @@
+// O baú: os jogos que a pessoa já pegou e quanto eles custam normalmente.
+namespace radar
+
+const CRAB_NA_STEAM: str = r#"{"total":2,"items":[{"type":"app","name":"Another Crab's Treasure Soundtrack","id":2944800,"price":{"currency":"BRL","initial":2399,"final":959}},{"type":"app","name":"Another Crab’s Treasure™","id":1887840,"price":{"currency":"BRL","initial":8999,"final":3599}}]}"#
+
+fn reais(centavos: i64) -> Option<Valor> { .Some(Valor { centavos, moeda: "BRL" }) }
+
+fn com_valor(titulo: str, loja: str, v: Option<Valor>) -> Linha {
+    let l = achado(titulo, loja)
+    l.valor = v.clone()
+    l
+}
+
+test "bau: cada moeda aparece do seu jeito" {
+    provide { LinguaPortuguesa } {
+        let casos: Vec<(i64, str, str)> = [(8999, "BRL", "R$ 89,99"), (123_456_700, "BRL", "R$ 1.234.567,00"), (5, "BRL", "R$ 0,05"), (123_499, "USD", "$$1,234.99"), (1099, "GBP", "£10.99"), (1099, "EUR", "10,99\u{A0}€"), (120_000, "JPY", "¥1,200"), (109_950, "MXN", "1.099,50\u{A0}MXN")]
+        for c in casos { assert dinheiro(Valor { centavos: c.0, moeda: c.1.clone() }) == c.2 }
+        provide { LinguaInglesa } { assert dinheiro(Valor { centavos: 109_950, moeda: "MXN" }) == "1,099.50\u{A0}MXN" }
+    }
+}
+
+test "bau: a Steam so vale para o mesmo jogo, sem ligar para simbolos" {
+    let .Some(v) = valor_na_busca(CRAB_NA_STEAM, "Another Crab's Treasure")? else { assert false; return }
+    assert v.centavos == 8999 && v.moeda == "BRL"
+    assert valor_na_busca(CRAB_NA_STEAM, "Another Crab")?.is_none()
+    assert valor_na_busca(CRAB_NA_STEAM.replace("BRL", "<b>"), "Another Crab's Treasure")?.is_none()
+    assert valor_na_busca(CRAB_NA_STEAM.replace("8999", "0"), "Another Crab's Treasure")?.is_none()
+    assert valor_na_busca(r#"{"total":1,"items":[{"name":"X","id":1}]}"#, "X")?.is_none()
+    // Um nome só de símbolos não é igual a outro só de símbolos.
+    assert valor_na_busca(CRAB_NA_STEAM.replace("Another Crab’s Treasure™", "!!!"), "???")?.is_none()
+}
+
+test "bau: o que ja tem preco nao e perguntado de novo, e lembrete nao tem preco" {
+    provide { LinguaPortuguesa, http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_get("/api/storesearch/", 200, CRAB_NA_STEAM)
+        let linhas: Vec<Linha> = [achado("Another Crab's Treasure", "Epic"), achado("Velho", "GOG"), lembrete(), com_valor("Tem", "Epic", reais(100))]
+        por_valores(mut linhas, [com_valor("Velho", "GOG", reais(500))])
+        assert linhas[0].valor is .Some(v) && v.centavos == 8999
+        assert linhas[1].valor is .Some(v) && v.centavos == 500
+        assert linhas[2].valor.is_none()
+        assert linhas[3].valor is .Some(v) && v.centavos == 100
+        assert http.ClientStubCtrl.request_count() == 1
+    }
+}
+
+test "bau: com a Steam fora do ar, pergunta uma vez so e segue sem preco" {
+    provide { LinguaPortuguesa, http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_get("/api/storesearch/", 500, "")
+        let linhas: Vec<Linha> = [achado("A", "Epic"), achado("B", "Epic")]
+        por_valores(mut linhas, [])
+        assert linhas[0].valor.is_none() && linhas[1].valor.is_none()
+        assert http.ClientStubCtrl.request_count() == 1
+    }
+}
+
+test "bau: guarda, tira e soma" {
+    provide { LinguaPortuguesa, std.sys.MemFs, RelogioEm(DIA_30, -3) } {
+        assert carregar_bau(PASTA).is_empty()
+        let a = com_valor("A", "Epic", reais(8999))
+        trocar_no_bau(PASTA, a, true)?
+        trocar_no_bau(PASTA, a, true)?
+        trocar_no_bau(PASTA, com_valor("B (DLC)", "GOG", reais(3699)), true)?
+        trocar_no_bau(PASTA, com_valor("C", "Luna", .None), true)?
+        let b = carregar_bau(PASTA)
+        // O último a entrar fica no alto.
+        assert [p.titulo.clone() for p in b] == ["C", "B (DLC)", "A"].to_vec()
+        assert total_do_bau(b) == "R$ 126,98"
+        assert ja_pegou(b, a) && !ja_pegou(b, achado("A", "GOG"))
+        assert fala_do_bau(b).texto == "Já juntamos R$ 126,98 em jogos."
+        assert no_bau(b[1], true).preco == "DLC · R$ 36,99 · GOG · 30/12/2026"
+        assert no_bau(b[1], true).nome == "B"
+        assert no_bau(b[0], false).lida == "C. Luna · 30/12/2026, fora do baú"
+        trocar_no_bau(PASTA, a, false)?
+        assert !ja_pegou(carregar_bau(PASTA), a)
+    }
+}
+
+test "bau: sem preco conhecido, conta os jogos, e moedas diferentes nao se misturam" {
+    provide { LinguaPortuguesa, std.sys.MemFs, RelogioEm(DIA_30, -3) } {
+        trocar_no_bau(PASTA, achado("A", "Luna"), true)?
+        assert fala_do_bau(carregar_bau(PASTA)).texto == "Nosso baú já tem 1 jogo."
+        assert total_do_bau(carregar_bau(PASTA)) == "1 jogo"
+        trocar_no_bau(PASTA, com_valor("B", "Epic", reais(1000)), true)?
+        trocar_no_bau(PASTA, com_valor("C", "GOG", .Some(Valor { centavos: 500, moeda: "USD" })), true)?
+        assert total_do_bau(carregar_bau(PASTA)) == "$$5.00 + R$ 10,00"
+    }
+}
+
+test "bau: o que voce pegou sai do mapa e nao tem ultimo aviso" {
+    provide { LinguaPortuguesa, std.sys.MemFs, RelogioEm(DIA_30, -3) } {
+        let l = achado("A", "Epic")
+        l.quando = .Ate
+        l.vence = em(DIA_30).ns + 3_600_000_000_000
+        assert para_o_ultimo_aviso(PASTA, [l.clone()], [])?.len() == 1
+        trocar_no_bau(PASTA, l, true)?
+        assert para_o_ultimo_aviso(PASTA, [l.clone()], [])?.is_empty()
+        assert sem_o_bau([l.clone(), achado("B", "Epic")], carregar_bau(PASTA)).len() == 1
+    }
+}
+
+test "bau: jogo que voltou de graca e ja e seu nao vira novidade" {
+    provide { LinguaPortuguesa, std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
+        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        lojas_no_ar(200)
+        provide { RelogioEm(DIA_30, -3) } { trocar_no_bau(PASTA, achado("Another Crab's Treasure", "Epic"), true)? }
+        let .Some(a) = checou(DIA_30)? else { assert false; return }
+        assert !a.texto.contains("Crab") && a.texto.contains("Holiday")
+        assert tem(estado().agora, "Another Crab's Treasure") && !tem(estado().historico, "Another Crab's Treasure")
+    }
+}
+
+test "bau: os botoes cabem na linha do jogo e na prancha" {
+    for rola in [false, true] {
+        let (p, j, l) = (lugar_do_pegar_agora(1, rola), lugar_do_ja_peguei(1, rola), lugar_do_tesouro(1))
+        assert p.y >= l.y && fundo_de(p) <= j.y && fundo_de(j) <= fundo_de(l) && j.a >= 24
+    }
+    let b = lugar_do_bau()
+    assert b.y >= PRANCHA.y && fundo_de(b) <= seta(.Historico, false).y && b.x + b.l < PRANCHA.x + PRANCHA.l
+}
+
+test "bau: o mapa mostra o preco normal, e so da para guardar o que ja se pega" {
+    provide { LinguaPortuguesa, RelogioEm(DIA_30, -3) } {
+        let x = tesouro(com_valor("A", "Epic", reais(8999)))?
+        assert x.valor == "Preço normal: R$ 89,99" && x.guarda
+        assert descricao(x).ends_with("Preço normal: R$ 89,99")
+        assert tesouro(achado("A", "Epic"))?.valor == ""
+        assert !tesouro(lembrete())?.guarda && !tesouro(linha(.ListaDoMes, 0))?.guarda
+        assert !tesouro(linha(.Desde(8, 1), 0))?.guarda
+    }
+}
+
+test "bau: com tudo guardado, o mapa vazio festeja" {
+    provide { LinguaPortuguesa } {
+        assert vazio_do_bau([achado("A", "Epic")], [], .Dorme) is .Some(f) && f.titulo == "Tudo no baú!"
+        assert vazio_do_bau([], [], .Dorme).is_none()
+        assert vazio_do_bau([achado("A", "Epic")], [achado("A", "Epic")], .Sorri).is_none()
+    }
+}

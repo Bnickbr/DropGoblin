@@ -1,0 +1,116 @@
+// Quanto cada jogo grátis custa normalmente. A Epic e a GOG costumam dizer. Quando não dizem,
+// vale o preço cheio da Steam, se ela vender um jogo com o mesmo nome.
+namespace radar
+
+// "moeda" é o código de três letras. "centavos" conta centésimos até nas moedas que não os usam.
+@derive(std.Json)
+pub struct Valor { pub centavos: i64, pub moeda: str }
+
+const PERGUNTAS_POR_RONDA: u64 = 12
+const MAIOR_VALOR: i64 = 1_000_000_000_000
+const SEM_CENTAVOS: str = "JPY KRW CLP COP IDR VND CRC PYG"
+const PAISES_DO_EURO: str = "AT BE BG CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK"
+
+@derive(std.Json)
+priv struct BuscaDeValor { items: Vec<ItemComValor> }
+
+@derive(std.Json)
+priv struct ItemComValor { name: str, price: Option<PrecoNaBusca> }
+
+@derive(std.Json)
+priv struct PrecoNaBusca { currency: str, initial: i64 }
+
+// Nada, se o número ou a moeda não fizer sentido.
+pub fn valor_de(centavos: i64, moeda: str) -> Option<Valor> {
+    if centavos <= 0 || centavos > MAIOR_VALOR || moeda.len() != 3 { return .None }
+    for i in 0..3 { if moeda.byte(i) < 'A' || moeda.byte(i) > 'Z' { return .None } }
+    .Some(Valor { centavos, moeda: moeda.clone() })
+}
+
+// "36.99", como a GOG escreve.
+pub fn centavos_de(s: str) -> i64 {
+    let p = s.split(".")
+    if p.len() > 2 || (p.len() == 2 && p[1].len() != 2) { return 0 }
+    let inteiros = std.num.parse_u64(p[0]) ?? 0
+    let resto = if p.len() == 2 { std.num.parse_u64(p[1]) ?? 0 } else { 0 }
+    if inteiros > 1_000_000_000 { 0 } else { (inteiros * 100 + resto).to_i64() }
+}
+
+// A GOG não vende em todas as moedas.
+pub fn moeda_na_gog(pais: str) -> str {
+    if pais == "BR" { "BRL" } else if pais == "GB" { "GBP" } else if PAISES_DO_EURO.contains(pais) { "EUR" } else { "USD" }
+}
+
+// "antigas" são as linhas da ronda anterior: o que já se sabe não é perguntado de novo.
+pub fn por_valores(mut linhas: Vec<Linha>, antigas: Vec<Linha>) needs { http.Client, Lingua } {
+    let perguntas: u64 = 0
+    for i in 0..linhas.len() {
+        if !linhas[i].valor.is_none() || linhas[i].quando is .Lembrete || linhas[i].quando is .ListaDoMes { continue }
+        for a in antigas { if chave_da_linha(a) == chave_da_linha(linhas[i]) { linhas[i].valor = a.valor.clone() } }
+        if !linhas[i].valor.is_none() || perguntas >= PERGUNTAS_POR_RONDA { continue }
+        perguntas = perguntas + 1
+        // Sem o preço, o jogo aparece do mesmo jeito. Se a Steam não responde, não insiste.
+        linhas[i].valor = try { valor_na_steam(sem_dlc(linhas[i].titulo))? } catch { FalhaConsulta { .. } => return }
+    }
+}
+
+priv fn valor_na_steam(titulo: str) -> Option<Valor> needs { http.Client, Lingua } fails { FalhaConsulta } {
+    valor_na_busca(texto_de(baixar(url_da_busca(titulo))?)?, titulo)?
+}
+
+pub fn valor_na_busca(texto: str, titulo: str) -> Option<Valor> fails { FalhaConsulta } {
+    let nome = so_letras(titulo)
+    if nome.is_empty() { return .None }
+    for item in decodificar<BuscaDeValor>(texto)?.items {
+        if so_letras(item.name) == nome && item.price is .Some(p) { return valor_de(p.initial, p.currency) }
+    }
+    .None
+}
+
+// "Hades™ II" e "hades ii" são o mesmo jogo.
+priv fn so_letras(s: str) -> str {
+    let r = ""
+    let i: u64 = 0
+    let m = s.lower()
+    while i < m.len() {
+        let d = std.text.decode_char(m, i)
+        let c: u32 = d.c
+        let letra = (c >= 0x61 && c <= 0x7A) || (c >= 0x30 && c <= 0x39)
+        let simbolo = c < 0xC0 || (c >= 0x2000 && c <= 0x2BFF)
+        if letra || !simbolo { r.push(m[i..i + d.len]) }
+        i = i + d.len
+    }
+    r
+}
+
+pub fn sem_dlc(titulo: str) -> str { if titulo.ends_with(" (DLC)") { titulo[0..titulo.len() - 6].clone() } else { titulo.clone() } }
+
+// O real, o dólar, a libra, o euro e o iene, como se escreve em cada lugar. As outras moedas
+// usam o código e a pontuação do idioma.
+pub fn dinheiro(v: Valor) -> str needs { Lingua } {
+    let ponto = match v.moeda {
+        "USD" | "GBP" | "JPY" => true,
+        "BRL" | "EUR" => false,
+        _ => Lingua.idioma() is .En,
+    }
+    let n = milhares(v.centavos / 100, if ponto { "," } else { "." })
+    if !SEM_CENTAVOS.contains(v.moeda) { n = "$n${if ponto { "." } else { "," }}${dois(v.centavos % 100)}" }
+    match v.moeda {
+        "BRL" => "R$$ $n",
+        "USD" => "$$$n",
+        "GBP" => "£$n",
+        "JPY" => "¥$n",
+        "EUR" => "$n\u{A0}€",
+        _ => "$n\u{A0}${v.moeda}",
+    }
+}
+
+priv fn milhares(n: i64, separador: str) -> str {
+    let s = "$n"
+    let r = ""
+    for i in 0..s.len() {
+        if i > 0 && (s.len() - i) % 3 == 0 { r.push(separador) }
+        r.push(s[i..i + 1])
+    }
+    r
+}

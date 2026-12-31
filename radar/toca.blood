@@ -7,7 +7,8 @@ pub const BAU: i32 = 102
 pub const GEMA: i32 = 103
 pub const LUA: i32 = 104
 
-pub struct Tesouro { pub figura: i32, pub nome: str, pub detalhe: str, pub pressa: bool, pub da_para_pegar: bool, pub botao: str }
+// "valor" é o preço normal, quando se sabe. "guarda" é se já dá para pôr no baú.
+pub struct Tesouro { pub figura: i32, pub nome: str, pub detalhe: str, pub pressa: bool, pub da_para_pegar: bool, pub botao: str, pub valor: str, pub guarda: bool }
 
 pub struct Fala { pub titulo: str, pub texto: str }
 
@@ -41,11 +42,15 @@ pub fn tesouro(l: Linha) -> Tesouro needs { Lingua, std.sys.Clock } fails { std.
         pressa: dias_que_faltam(l)? is .Some(0 | 1),
         da_para_pegar: da,
         botao: if da { dizer(.Pegar) } else { dizer(.Ver) },
+        valor: if l.valor is .Some(v) { dizer(.PrecoNormal(dinheiro(v))) } else { "" },
+        guarda: da,
     }
 }
 
 // O que o leitor de telas fala no botão, que na tela só mostra "Pegar".
-pub fn descricao(x: Tesouro) -> str needs { Lingua } { dizer(.ComRotulo { nome: x.botao.clone(), texto: "${x.nome}. ${x.detalhe}" }) }
+pub fn descricao(x: Tesouro) -> str needs { Lingua } {
+    dizer(.ComRotulo { nome: x.botao.clone(), texto: "${x.nome}. ${x.detalhe}${if x.valor.is_empty() { "" } else { ". ${x.valor}" }}" })
+}
 
 pub fn texto_do_achado(l: Linha) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
     "${l.loja} · ${texto_do_quando(l)?}"

@@ -19,7 +19,8 @@ pub fn para_o_ultimo_aviso(pasta: str, linhas: Vec<Linha>, historico: Vec<Linha>
         if h.quando is .Avisado(dia) && dia == hoje { de_hoje.push(chave_da_linha(h)) }
     }
     let a = abertas(pasta)
-    r.retain({ l => !a.chaves.contains(chave_da_linha(l)) && !a.avisadas.contains(chave_do_fim(l)) && !de_hoje.contains(chave_da_linha(l)) })
+    let bau = carregar_bau(pasta)
+    r.retain({ l => !ja_pegou(bau, l) && !a.chaves.contains(chave_da_linha(l)) && !a.avisadas.contains(chave_do_fim(l)) && !de_hoje.contains(chave_da_linha(l)) })
     r
 }
 

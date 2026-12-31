@@ -21,12 +21,14 @@ Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma l
 
 **Ele não atrapalha.** Quando o Windows liga, só o goblin aparece, perto do relógio. A janela abre quando você clica nele ou quando surge um jogo novo, com um som de baú abrindo. Ela fica por cima das outras, mas não interrompe o que você está digitando. Em tela cheia ou com a tela bloqueada, espera você voltar.
 
-**Último aviso.** Se um jogo acaba em menos de um dia e você ainda não abriu a página dele pelo programa, a janela aparece mais uma vez, com uma notificação. É uma vez só por promoção. O programa não sabe se você já resgatou o jogo por outro caminho. Jogos da Luna não têm último aviso, porque o programa não sabe quando eles acabam.
+**Último aviso.** Se um jogo acaba em menos de um dia e você ainda não abriu a página dele pelo programa, a janela aparece mais uma vez, com uma notificação. É uma vez só por promoção. Marque **Já peguei** nos jogos que você resgatou por outro caminho, e ele não avisa. Jogos da Luna não têm último aviso, porque o programa não sabe quando eles acabam.
 
 | Você quer | Faça |
 |---|---|
 | Ver a lista | Clique no goblin ou na notificação |
 | Resgatar | Clique em **Pegar**, ao lado do jogo. O resgate é na página da loja, com a sua conta |
+| Guardar o que já resgatou | Clique em **Já peguei**. O jogo sai do mapa e vai para o baú |
+| Desfazer, ou ver o que já pegou | Clique em **Baú**, ao lado de **Já farejados**, e desmarque o jogo |
 | Rever um jogo antigo | Clique em uma linha de **Já farejados** para abrir a página |
 | Verificar na hora | Clique em **Farejar agora** |
 | Escolher as lojas | Clique em **Ajustes** e marque só as que você usa. Também está no menu do botão direito no ícone |
@@ -35,6 +37,15 @@ Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma l
 | Encerrar de vez | Clique com o botão direito no ícone e depois em **Sair** |
 | Ligar ou desligar o início automático | Marque ou desmarque **Iniciar com o Windows** na janela |
 | Trocar o idioma | Abra o instalador de novo e escolha outro. A lista e o histórico continuam |
+
+## O baú
+
+O baú soma o preço normal dos jogos que você marcou com **Já peguei**. O programa não vê a sua conta: ele só sabe o que você marca.
+
+- **De onde vem o preço:** da própria loja, quando ela informa. Senão, vale o preço cheio da Steam no seu país, se ela vender um jogo com o mesmo nome.
+- **Sem preço conhecido,** o jogo entra no baú, mas não na soma. É comum em jogos pequenos.
+- **Moedas diferentes** aparecem separadas, sem conversão.
+- **Se um jogo do baú ficar grátis de novo,** o programa não avisa.
 
 ## Vigiar uma promoção
 

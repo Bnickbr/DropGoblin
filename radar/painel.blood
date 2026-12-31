@@ -13,9 +13,9 @@ const NS_POR_DIA: i64 = 86_400_000_000_000
 pub enum Quando { Ate, NoDia(str), SemPrazo, Disponivel, Desde(i64, i64), Lembrete, ListaDoMes, Avisado(str), ListaAvisada(str) }
 
 // "vence" é o instante em nanossegundos, ou 0 quando a loja não informa. "tipo" só vem
-// quando a loja diz qual é.
+// quando a loja diz qual é. "valor" é o preço normal, quando se sabe.
 @derive(std.Json)
-pub struct Linha { pub titulo: str, pub loja: str, pub tipo: Option<Tipo>, pub quando: Quando, pub link: str, pub vence: i64 }
+pub struct Linha { pub titulo: str, pub loja: str, pub tipo: Option<Tipo>, pub quando: Quando, pub link: str, pub vence: i64, pub valor: Option<Valor> = .None }
 
 // "ultima" é a última checagem sem falha nas lojas. "ultima_tentativa" é a última de todas.
 // "problemas" são os nomes do que falhou nela.
@@ -73,9 +73,14 @@ pub fn checar_painel() -> Option<Aviso> needs { http.Client, Lingua, std.sys.Clo
     }
     for l in da_luna { validas.push(l.clone()) }
 
+    por_valores(mut validas, e.agora)
+
+    // Um jogo que volta de graça e já está no baú não é novidade.
+    let bau = carregar_bau(pasta)
     let novas: Vec<Linha> = []
     for o in so_novas(memoria, move c.promocoes).agora {
-        novas.push(linha_da_oferta(o))
+        let l = linha_da_oferta(o)
+        if !ja_pegou(bau, l) { novas.push(move l) }
         marcar_uma(mut memoria, o, "agora")
     }
     let aviso = montar_aviso(novas, da_luna)?
@@ -144,7 +149,7 @@ priv fn linha_da_oferta(o: Oferta) -> Linha {
         .NaoInformado => {},
     }
     let tipo: Option<Tipo> = if o.tipo is .NaoInformado { .None } else { .Some(o.tipo) }
-    Linha { titulo, loja: o.loja.clone(), tipo, quando, link: o.link.clone(), vence }
+    Linha { titulo, loja: o.loja.clone(), tipo, quando, link: o.link.clone(), vence, valor: o.valor.clone() }
 }
 
 pub fn titulo_da_linha(l: Linha) -> str needs { Lingua } {

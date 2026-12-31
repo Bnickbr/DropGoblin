@@ -73,6 +73,7 @@ const CAMPO: i32 = 114
 const VIGIAR: i32 = 115
 // Não é um controle: é o que a ponte manda com Ctrl+Tab.
 const OUTRA_ABA: i32 = 116
+const BAU: i32 = 117
 // Na aba das promoções, este é o botão "Ver".
 const PEGAR: i32 = 200
 const ACHADO: i32 = 300
@@ -88,7 +89,9 @@ const CANCELAR: i32 = 605
 const EXTRA: i32 = 606
 const LOJA: i32 = 610
 const ALVO: i32 = 620
+// Estes também servem para os jogos do baú.
 const JOGO_ACHADO: i32 = 630
+const JA_PEGUEI: i32 = 640
 
 // Eventos que a ponte devolve, com os mesmos números de ponte.c.
 const EV_MOSTRAR: u64 = 1
@@ -120,8 +123,9 @@ const LETRAS_NO_RECADO: u64 = 26
 @derive(Copy)
 enum Tarefa { Nada, Busca, Precos }
 
+// O baú mostra o que havia nele ao abrir, para que o que você desmarcar continue à vista.
 // As lojas guardam como estavam ao abrir, para saber se alguma foi marcada.
-enum Opcoes { Lojas(radar.Lojas), Desconto(radar.Etiqueta), Achados(Vec<radar.PrecoDoJogo>) }
+enum Opcoes { Lojas(radar.Lojas), Desconto(radar.Etiqueta), Achados(Vec<radar.PrecoDoJogo>), Bau(Vec<radar.Pego>) }
 
 // "y" é de onde o arrasto conta o próximo número.
 @derive(Copy)
@@ -139,6 +143,10 @@ struct Tela {
     // A plaquinha das lojas, a do desconto ou a dos jogos achados. Só uma plaquinha fica aberta por vez.
     opcoes: Option<Opcoes>,
     agora: Vec<radar.Linha>,
+    // O que você já pegou, e quando marcou o último, para o segundo clique de um clique duplo
+    // não levar o jogo que subiu para o lugar dele.
+    bau: Vec<radar.Pego>,
+    ultimo_pego: i64,
     estado: radar.Estado,
     caderno: radar.Caderno,
     etiquetas: Vec<radar.Etiqueta>,
@@ -224,6 +232,8 @@ fn ficar_aberto(escondido: bool, aba: radar.Aba, escala: i32, minuto: i32) -> u8
         girando: .None,
         opcoes: .None,
         agora: [],
+        bau: [],
+        ultimo_pego: 0,
         estado: radar.estado_vazio(),
         caderno: radar.carregar_caderno(pasta),
         etiquetas: [],
@@ -345,7 +355,11 @@ fn comando(mut t: Tela, id: i32) needs { Ponte, Gdi, Dentro, radar.Janela, radar
     if id == ABA_PROMOCOES { trocar_aba(mut t, .Promocoes) }
     if id == OUTRA_ABA { trocar_aba(mut t, if t.aba is .Gratis { .Promocoes } else { .Gratis }) }
     if id == CAMPO || id == VIGIAR { vigiar(mut t) }
-    if id >= ETIQUETA {
+    if id == BAU && !t.bau.is_empty() { let b = t.bau.clone(); t.achados = 0; abrir_placa(mut t, .Bau(b), JOGO_ACHADO) }
+    if id >= JA_PEGUEI {
+        let n = t.mapa + (id - JA_PEGUEI).to_u64()
+        if t.aba is .Gratis && n < t.agora.len() { let l = t.agora[n].clone(); guardar_no_bau(mut t, l) }
+    } else if id >= ETIQUETA {
         let n = t.vigias + (id - ETIQUETA).to_u64()
         if n < t.etiquetas.len() { let e = t.etiquetas[n].clone(); escolher_desconto(mut t, e) }
     } else if id >= SETAS && id < SETAS + 4 {
@@ -363,7 +377,7 @@ fn comando(mut t: Tela, id: i32) needs { Ponte, Gdi, Dentro, radar.Janela, radar
 
 // O pergaminho mostra a lista da aba aberta. O histórico só existe na dos jogos grátis.
 fn total(t: Tela, l: radar.Lista) -> u64 {
-    if l is .Achados { return if t.opcoes is .Some(.Achados(v)) { v.len() } else { 0 } }
+    if l is .Achados { return if t.opcoes is .Some(o) { match o { .Achados(v) => v.len(), .Bau(b) => b.len(), _ => 0 } } else { 0 } }
     if t.aba is .Promocoes { return if l is .Mapa { t.etiquetas.len() } else { 0 } }
     match l { .Mapa => t.agora.len(), .Historico => t.estado.historico.len(), .Achados => 0 }
 }
@@ -395,8 +409,10 @@ fn arrastar(mut t: Tela, y: i32) needs { Ponte, Gdi, Dentro, radar.Lingua, std.s
     ir_para(mut t, l, novo)
 }
 
-// "id" é o botão com o foco do teclado, ou 0. Fora das listas, as setas entram no mapa.
-fn tecla(mut t: Tela, id: i32, codigo: u32) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+// "botao" é o que está com o foco do teclado, ou 0. Fora das listas, as setas entram no mapa.
+fn tecla(mut t: Tela, botao: i32, codigo: u32) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    // "Já peguei" está na mesma linha que "Pegar".
+    let id = if botao >= JA_PEGUEI { botao - JA_PEGUEI + PEGAR } else { botao }
     if t.relogio is .Some(r) { tecla_do_relogio(mut t, r, id, codigo); return }
     // Uma tecla solta entra na plaquinha.
     if escolhe_achado(t) && id >= JOGO_ACHADO {
@@ -405,7 +421,7 @@ fn tecla(mut t: Tela, id: i32, codigo: u32) needs { Ponte, Gdi, Dentro, radar.Li
         Ponte.focar(JOGO_ACHADO + p.foco.to_i32())
         return
     }
-    if t.opcoes is .Some(o) { Ponte.focar(match o { .Lojas(_) => LOJA, .Desconto(_) => ALVO, .Achados(_) => JOGO_ACHADO }); return }
+    if t.opcoes is .Some(o) { Ponte.focar(match o { .Lojas(_) => LOJA, .Desconto(_) => ALVO, .Achados(_) | .Bau(_) => JOGO_ACHADO }); return }
     let l: radar.Lista = if id >= ACHADO && id < SETAS { .Historico } else { .Mapa }
     let base = if id >= ETIQUETA { ETIQUETA } else if l is .Mapa { PEGAR } else { ACHADO }
     if total(t, l) == 0 { return }
@@ -502,8 +518,10 @@ fn montar() needs { Ponte, radar.Lingua } {
     for i in 0..radar.CABEM_NO_MAPA {
         por(BOTAO, ETIQUETA + i.to_i32())
         por(BOTAO, PEGAR + i.to_i32())
+        por(BOTAO, JA_PEGUEI + i.to_i32())
     }
     por(TEXTO, TITULO_HISTORICO)
+    por(BOTAO, BAU)
     for i in 0..radar.CABEM_NO_HISTORICO { por(BOTAO, ACHADO + i.to_i32()) }
     for i in 0i32..6 { por(BOTAO_SEM_TAB, SETAS + i) }
     // O leitor de telas usa como nome do campo o texto que vem logo antes.
@@ -544,7 +562,8 @@ fn ler(mut t: Tela) needs { Ponte, radar.Lingua, std.sys.Clock, std.sys.Fs } {
     // Só falha se o Windows não informar o fuso horário. A janela avisa ao desenhar.
     t.etiquetas = try { radar.vitrine(radar.carregar_vigia(t.pasta), t.caderno)? } catch { std.sys.IoError { .. } => [] }
     t.vigias = radar.rolar(t.vigias, 0, t.etiquetas.len(), radar.CABEM_NO_MAPA)
-    t.agora = radar.por_pressa(radar.so_validas(t.estado.agora, std.sys.Clock.wall()))
+    t.bau = radar.carregar_bau(t.pasta)
+    t.agora = radar.sem_o_bau(radar.por_pressa(radar.so_validas(t.estado.agora, std.sys.Clock.wall())), t.bau)
     t.mapa = radar.rolar(t.mapa, 0, t.agora.len(), radar.CABEM_NO_MAPA)
     t.historico = radar.rolar(t.historico, 0, t.estado.historico.len(), radar.CABEM_NO_HISTORICO)
     let n = radar.quantos_tesouros(t.agora)
@@ -560,7 +579,7 @@ fn montar_cena(t: Tela) -> Cena needs { Ponte, radar.Lingua, std.sys.Clock, std.
     for i in t.historico..t.estado.historico.len() {
         if achados.len() == radar.CABEM_NO_HISTORICO { break }
         let l = t.estado.historico[i]
-        achados.push(Achado { nome: radar.titulo_da_linha(l), detalhe: radar.texto_do_achado(l)?, aberta: radar.foi_aberta(t.pasta, l) })
+        achados.push(Achado { nome: radar.titulo_da_linha(l), detalhe: radar.texto_do_achado(l)?, aberta: radar.foi_aberta(t.pasta, l), no_bau: radar.ja_pegou(t.bau, l) })
     }
     let etiquetas: Vec<radar.Etiqueta> = []
     for i in t.vigias..t.etiquetas.len() {
@@ -575,10 +594,11 @@ fn montar_cena(t: Tela) -> Cena needs { Ponte, radar.Lingua, std.sys.Clock, std.
         aba: t.aba,
         relogio: if t.relogio is .Some(r) { .Some(placa_da_hora(r)?) } else { .None },
         opcoes: if t.opcoes is .Some(o) { placa_de_opcoes(t, o)? } else { .None },
-        busca: if t.opcoes is .Some(.Achados(v)) { .Some(placa_da_busca(t, v)) } else { .None },
-        fala: if t.opcoes is .Some(o) { match o { .Lojas(_) => radar.pergunta_das_lojas(), .Desconto(e) => radar.pergunta_do_desconto(radar.encurtar(e.nome, LETRAS_NO_RECADO)), .Achados(v) => radar.qual_dos_achados(v.len()) } } else if t.relogio is .Some(r) { radar.Fala { titulo: radar.dizer(.AQueHoras), texto: radar.dizer(if r.erro { .HoraNaoExiste } else { .GireOuDigite }) } } else if t.recado is .Some(r) { r.clone() } else if promocoes { fala_da_vigia(t) } else if !radar.alguma_loja(t.lojas) { radar.sem_lojas() } else { radar.fala(t.agora, t.estado, t.verificando, t.hora)? },
+        busca: if t.opcoes is .Some(o) { placa_da_lista(t, o) } else { .None },
+        bau: if promocoes || t.bau.is_empty() { "" } else { radar.dizer(.Bau(radar.total_do_bau(t.bau))) },
+        fala: if t.opcoes is .Some(o) { match o { .Lojas(_) => radar.pergunta_das_lojas(), .Desconto(e) => radar.pergunta_do_desconto(radar.encurtar(e.nome, LETRAS_NO_RECADO)), .Achados(v) => radar.qual_dos_achados(v.len()), .Bau(_) => radar.pergunta_do_bau(t.bau) } } else if t.relogio is .Some(r) { radar.Fala { titulo: radar.dizer(.AQueHoras), texto: radar.dizer(if r.erro { .HoraNaoExiste } else { .GireOuDigite }) } } else if t.recado is .Some(r) { r.clone() } else if promocoes { fala_da_vigia(t) } else if !radar.alguma_loja(t.lojas) { radar.sem_lojas() } else { radar.fala(t.agora, t.estado, t.verificando, t.hora)? },
         rosto: radar.rosto_da_janela(t.quadro, animo),
-        vazio: if promocoes { radar.Fala { titulo: radar.dizer(.NenhumVigiado), texto: radar.dizer(.EscolhaUmJogo) } } else { radar.mapa_vazio(animo) },
+        vazio: if promocoes { radar.Fala { titulo: radar.dizer(.NenhumVigiado), texto: radar.dizer(.EscolhaUmJogo) } } else if radar.vazio_do_bau(radar.so_validas(t.estado.agora, std.sys.Clock.wall()), t.agora, animo) is .Some(f) { f } else { radar.mapa_vazio(animo) },
         terminou: animo is .Dorme,
         tesouros,
         achados,
@@ -625,10 +645,27 @@ fn placa_da_hora(r: radar.Relogio) -> PlacaDaHora needs { Ponte, radar.Lingua, s
     PlacaDaHora { r, com_teclado, automatico: radar.dizer(.HoraAutomatica(radar.hora_da_ronda(.None)?)) }
 }
 
-fn placa_da_busca(t: Tela, v: Vec<radar.PrecoDoJogo>) -> PlacaDaBusca needs { radar.Lingua } {
+// A lista de jogos em cima do mapa: os que a busca achou ou os do baú.
+fn placa_da_lista(t: Tela, o: Opcoes) -> Option<PlacaDaBusca> needs { radar.Lingua } {
     let jogos: Vec<radar.JogoAchado> = []
-    for i in t.achados..v.len() { if jogos.len() < radar.CABEM_NA_BUSCA { jogos.push(radar.jogo_achado(v[i])) } }
-    PlacaDaBusca { jogos, rolagem: Rolagem { inicio: t.achados, total: v.len() } }
+    let rolagem = Rolagem { inicio: t.achados, total: total(t, .Achados) }
+    match o {
+        .Achados(v) => {
+            for i in t.achados..v.len() { if jogos.len() < radar.CABEM_NA_BUSCA { jogos.push(radar.jogo_achado(v[i])) } }
+            .Some(PlacaDaBusca { jogos, no_bau: .None, rolagem, fechar: radar.dizer(.Cancelar) })
+        },
+        .Bau(b) => {
+            let marcas: Vec<bool> = []
+            for i in t.achados..b.len() {
+                if jogos.len() == radar.CABEM_NA_BUSCA { break }
+                let sim = radar.esta_no_bau(t.bau, b[i])
+                jogos.push(radar.no_bau(b[i], sim))
+                marcas.push(sim)
+            }
+            .Some(PlacaDaBusca { jogos, no_bau: .Some(marcas), rolagem, fechar: radar.dizer(.Pronto) })
+        },
+        _ => .None,
+    }
 }
 
 fn placa_de_opcoes(t: Tela, o: Opcoes) -> Option<PlacaDeOpcoes> needs { radar.Lingua, std.sys.Clock } fails { std.sys.IoError } {
@@ -639,7 +676,7 @@ fn placa_de_opcoes(t: Tela, o: Opcoes) -> Option<PlacaDeOpcoes> needs { radar.Li
             extra: radar.dizer(.RondaDiaria(radar.hora_da_ronda(t.hora)?)),
             fechar: radar.dizer(.Pronto),
         }),
-        .Achados(_) => .None,
+        .Achados(_) | .Bau(_) => .None,
         .Desconto(e) => .Some(PlacaDeOpcoes {
             lojas: false,
             opcoes: [Opcao { nome: radar.dizer(.SoDesconto(a)), lida: radar.nome_do_alvo(a, e.alvo), marcada: a == e.alvo } for a in radar.ALVOS],
@@ -670,8 +707,8 @@ fn arrumar_placa(c: Cena) needs { Ponte, radar.Lingua } {
     for i in achados..radar.CABEM_NA_BUSCA { esconder(JOGO_ACHADO + i.to_i32()) }
     if c.busca.is_none() { esconder(SETAS + 4); esconder(SETAS + 5) }
     if !com_placa(c) { esconder(CANCELAR); return }
-    for id in [ABA_GRATIS, ABA_PROMOCOES, TITULO_MAPA, TITULO_HISTORICO, TITULO_CAMPO, CAMPO, VIGIAR, INICIAR, RONDA, AJUSTES, VERIFICAR] { esconder(id) }
-    for i in 0..radar.CABEM_NO_MAPA.to_i32() { esconder(PEGAR + i); esconder(ETIQUETA + i) }
+    for id in [ABA_GRATIS, ABA_PROMOCOES, TITULO_MAPA, TITULO_HISTORICO, TITULO_CAMPO, CAMPO, VIGIAR, INICIAR, RONDA, AJUSTES, VERIFICAR, BAU] { esconder(id) }
+    for i in 0..radar.CABEM_NO_MAPA.to_i32() { esconder(PEGAR + i); esconder(ETIQUETA + i); esconder(JA_PEGUEI + i) }
     for i in 0..radar.CABEM_NO_HISTORICO.to_i32() { esconder(ACHADO + i) }
     for i in 0i32..4 { esconder(SETAS + i) }
     if c.opcoes is .Some(o) {
@@ -681,7 +718,7 @@ fn arrumar_placa(c: Cena) needs { Ponte, radar.Lingua } {
     if c.busca is .Some(b) {
         for i in 0..achados { colocar(JOGO_ACHADO + i.to_i32(), radar.lugar_do_jogo_achado(i, b.rolagem.total > radar.CABEM_NA_BUSCA), b.jogos[i].lida) }
         seta_da_lista(SETAS + 4, .Achados, b.rolagem, radar.dizer(.Subir), radar.dizer(.Descer))
-        colocar(CANCELAR, radar.lugar_do_pronto(), radar.dizer(.Cancelar))
+        colocar(CANCELAR, radar.lugar_do_pronto(), b.fechar)
     }
     let .Some(h) = c.relogio else { return }
     let metades = radar.tem_metades()
@@ -707,7 +744,8 @@ fn arrumar(c: Cena, tematica: bool) needs { Ponte, radar.Lingua } {
         colocar(id, if tematica { radar.lugar_da_aba(a) } else { x }, if mesma_aba(a, c.aba) { radar.dizer(.AbaAberta(nome)) } else { nome })
     }
     colocar(TITULO_MAPA, if tematica { em(110, 160, 110, 28) } else { em(14, 158, 532, 34) }, "${if promocoes { radar.dizer(.DicaDaEtiqueta) } else { radar.dizer(.TesourosDeAgora) }}$vazio")
-    if promocoes { esconder(TITULO_HISTORICO) } else { colocar(TITULO_HISTORICO, if tematica { em(50, 470, 300, 25) } else { em(14, 472, 532, 22) }, radar.dizer(.JaFarejados)) }
+    if promocoes { esconder(TITULO_HISTORICO) } else { colocar(TITULO_HISTORICO, if tematica { em(50, 470, 250, 25) } else { em(14, 472, 280, 22) }, radar.dizer(.JaFarejados)) }
+    if c.bau.is_empty() { esconder(BAU) } else { colocar(BAU, radar.lugar_do_bau(), c.bau) }
     arrumar_campo(c, tematica)
     colocar(INICIAR, radar.lugar_do_iniciar(), radar.dizer(.IniciarComOWindows))
     colocar(RONDA, radar.lugar_da_ronda(), c.ronda)
@@ -718,6 +756,8 @@ fn arrumar(c: Cena, tematica: bool) needs { Ponte, radar.Lingua } {
         let id = PEGAR + i.to_i32()
         let l = radar.lugar_do_tesouro(i)
         let marca = ETIQUETA + i.to_i32()
+        let guarda = JA_PEGUEI + i.to_i32()
+        if i >= c.tesouros.len() || !c.tesouros[i].guarda { esconder(guarda) }
         if i < c.etiquetas.len() {
             let e = c.etiquetas[i]
             // No alto contraste não há desenho: a etiqueta precisa dizer quanto é.
@@ -727,14 +767,17 @@ fn arrumar(c: Cena, tematica: bool) needs { Ponte, radar.Lingua } {
         }
         esconder(marca)
         if i >= c.tesouros.len() { esconder(id); continue }
-        colocar(id, if tematica { radar.lugar_do_pegar(i, rola) } else { em(14, l.y, 480, 54) }, radar.descricao(c.tesouros[i]))
+        let x = c.tesouros[i]
+        if !x.guarda { colocar(id, if tematica { radar.lugar_do_pegar(i, rola) } else { em(14, l.y, 480, 54) }, radar.descricao(x)); continue }
+        colocar(id, if tematica { radar.lugar_do_pegar_agora(i, rola) } else { em(14, l.y, 350, 54) }, radar.descricao(x))
+        colocar(guarda, if tematica { radar.lugar_do_ja_peguei(i, rola) } else { em(370, l.y, 124, 54) }, if tematica { radar.dizer(.ComRotulo { nome: radar.dizer(.JaPeguei), texto: x.nome.clone() }) } else { radar.dizer(.JaPeguei) })
     }
     for i in 0..radar.CABEM_NO_HISTORICO {
         let id = ACHADO + i.to_i32()
         if i >= c.achados.len() { esconder(id); continue }
         let l = radar.lugar_do_achado(i)
         let a = c.achados[i]
-        let aberta = if a.aberta { radar.dizer(.LidaComoAberta) } else { "" }
+        let aberta = if a.no_bau { radar.dizer(.LidaNoBau) } else if a.aberta { radar.dizer(.LidaComoAberta) } else { "" }
         colocar(id, em(if tematica { l.x } else { 14 }, l.y, if tematica { largura_do_achado(c) } else { 476 }, l.a), "${a.nome}. ${a.detalhe}$aberta")
     }
     let (sobe, desce) = if tematica { (radar.dizer(.Subir), radar.dizer(.Descer)) } else { ("▲", "▼") }
@@ -786,6 +829,29 @@ fn abrir(mut t: Tela, l: radar.Linha) needs { Ponte, Gdi, Dentro, radar.Janela, 
     } }
     // Na GOG, o recado é a condição escrita no próprio botão de resgate.
     dizer_recado(mut t, radar.dizer(.AbriAPagina), if l.loja == "GOG" { radar.aviso_da_gog() } else { radar.dizer(.AgoraEComVoce) })
+}
+
+// O próximo clique duplo só conta depois disto.
+const CLIQUE_DUPLO: i64 = 600_000_000
+
+fn guardar_no_bau(mut t: Tela, l: radar.Linha) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    let agora = std.sys.Clock.wall().ns
+    if agora >= t.ultimo_pego && agora - t.ultimo_pego < CLIQUE_DUPLO { return }
+    try { radar.trocar_no_bau(t.pasta, l, true)? } catch { std.sys.IoError { .. } => { nao_salvei(mut t); return } }
+    t.ultimo_pego = agora
+    ler(mut t)
+    let f = radar.fala_do_bau(t.bau)
+    dizer_recado(mut t, f.titulo, f.texto)
+    // O botão pode ter sumido com o jogo. No baú, dá para desfazer.
+    Ponte.focar(BAU)
+}
+
+// Marca ou desmarca um jogo na plaquinha do baú.
+fn mexer_no_bau(mut t: Tela, p: radar.Pego) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    try { radar.por_no_bau(t.pasta, p, !radar.esta_no_bau(t.bau, p))? } catch { std.sys.IoError { .. } => { fechar_placa(mut t, AJUSTES); nao_salvei(mut t); return } }
+    t.recado = .None
+    ler(mut t)
+    pintar(mut t)
 }
 
 fn trocar_aba(mut t: Tela, a: radar.Aba) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
@@ -966,7 +1032,8 @@ fn largar_placa(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.C
     if t.verificando { t.buscar_de_novo = true } else { verificar(mut t) }
 }
 
-fn escolhe_achado(t: Tela) -> bool { t.opcoes is .Some(.Achados(_)) }
+// Uma plaquinha com lista que rola.
+fn escolhe_achado(t: Tela) -> bool { t.opcoes is .Some(.Achados(_)) || t.opcoes is .Some(.Bau(_)) }
 
 fn placa_aberta(t: Tela) -> bool { !t.relogio.is_none() || !t.opcoes.is_none() }
 
@@ -998,6 +1065,12 @@ fn comando_das_opcoes(mut t: Tela, o: Opcoes, id: i32) needs { Ponte, Gdi, Dentr
             if id == SETAS + 4 || id == SETAS + 5 { rolar(mut t, .Achados, if id == SETAS + 4 { -1 } else { 1 }) }
             let n = t.achados + (id - JOGO_ACHADO).to_u64()
             if id >= JOGO_ACHADO && n < v.len() { fechar_placa(mut t, CAMPO); comecar_a_vigiar(mut t, v[n].clone()) }
+        },
+        .Bau(b) => {
+            if id == CANCELAR { fechar_placa(mut t, if t.bau.is_empty() { PEGAR } else { BAU }) }
+            if id == SETAS + 4 || id == SETAS + 5 { rolar(mut t, .Achados, if id == SETAS + 4 { -1 } else { 1 }) }
+            let n = t.achados + (id - JOGO_ACHADO).to_u64()
+            if id >= JOGO_ACHADO && n < b.len() { mexer_no_bau(mut t, b[n].clone()) }
         },
     }
 }

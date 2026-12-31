@@ -1,0 +1,101 @@
+// O baú: os jogos que você já pegou. O programa não vê a sua conta, então quem diz é você. Fica
+// em claimed.json, gravado só pela janela.
+namespace radar
+
+// "dia" é quando você marcou, como "2026-12-30".
+@derive(std.Json)
+pub struct Pego { pub titulo: str, pub loja: str, pub dia: str, pub valor: Option<Valor> = .None }
+
+@derive(std.Json)
+priv struct Bau { pegos: Vec<Pego> }
+
+pub fn carregar_bau(pasta: str) -> Vec<Pego> needs { std.sys.Fs } {
+    try { std.json.decode<Bau>(std.sys.Fs.read_text("$pasta\\claimed.json")?)?.pegos } catch {
+        std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => [],
+    }
+}
+
+pub fn ja_pegou(b: Vec<Pego>, l: Linha) -> bool {
+    for p in b { if p.titulo == l.titulo && p.loja == l.loja { return true } }
+    false
+}
+
+pub fn esta_no_bau(b: Vec<Pego>, este: Pego) -> bool {
+    for p in b { if p.titulo == este.titulo && p.loja == este.loja { return true } }
+    false
+}
+
+pub fn sem_o_bau(linhas: Vec<Linha>, b: Vec<Pego>) -> Vec<Linha> {
+    let r = linhas.clone()
+    r.retain({ l => !ja_pegou(b, l) })
+    r
+}
+
+pub fn trocar_no_bau(pasta: str, l: Linha, dentro: bool) needs { std.sys.Clock, std.sys.Fs } fails { std.sys.IoError } {
+    let dia = std.time.format_date(std.time.local(std.sys.Clock.wall())?.date)
+    por_no_bau(pasta, Pego { titulo: l.titulo.clone(), loja: l.loja.clone(), dia, valor: l.valor.clone() }, dentro)?
+}
+
+// Também devolve ao baú o que acabou de sair, com o dia em que entrou.
+pub fn por_no_bau(pasta: str, p: Pego, dentro: bool) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let novo: Vec<Pego> = if dentro { [p.clone()] } else { [] }
+    for x in carregar_bau(pasta) { if x.titulo != p.titulo || x.loja != p.loja { novo.push(x.clone()) } }
+    std.sys.Fs.make_dir_all(pasta)?
+    std.sys.Fs.write_atomic("$pasta\\claimed.json", std.json.encode(Bau { pegos: move novo }))?
+}
+
+// "R$ 126,98", ou quantos jogos são, se nenhum preço é conhecido. Moedas diferentes não se somam.
+pub fn total_do_bau(b: Vec<Pego>) -> str needs { Lingua } {
+    let somas = somar(b)
+    if somas.is_empty() { dizer(.QuantosJogos(b.len())) } else { std.text.join([dinheiro(v) for v in somas], " + ") }
+}
+
+priv fn somar(b: Vec<Pego>) -> Vec<Valor> {
+    let somas: Vec<Valor> = []
+    for p in b {
+        let .Some(v) = p.valor else { continue }
+        let achou = false
+        for i in 0..somas.len() {
+            if somas[i].moeda == v.moeda { somas[i].centavos = somas[i].centavos + v.centavos; achou = true }
+        }
+        if !achou { somas.push(v.clone()) }
+    }
+    somas
+}
+
+// O que o goblin diz quando um jogo entra no baú.
+pub fn fala_do_bau(b: Vec<Pego>) -> Fala needs { Lingua } {
+    Fala { titulo: dizer(.MaisUmNoBau), texto: if somar(b).is_empty() { dizer(.OBauTem(b.len())) } else { dizer(.JaJuntamos(total_do_bau(b))) } }
+}
+
+pub fn pergunta_do_bau(b: Vec<Pego>) -> Fala needs { Lingua } { Fala { titulo: dizer(.NossoBau(total_do_bau(b))), texto: dizer(.DesmarqueOQueNaoPegou) } }
+
+// O mapa ficou vazio porque você já pegou tudo.
+pub fn vazio_do_bau(antes: Vec<Linha>, agora: Vec<Linha>, a: Animo) -> Option<Fala> needs { Lingua } {
+    if a is .Dorme && !antes.is_empty() && agora.is_empty() { .Some(Fala { titulo: dizer(.TudoNoBau), texto: dizer(.PodeFechar) }) } else { .None }
+}
+
+// Uma linha da plaquinha do baú.
+pub fn no_bau(p: Pego, dentro: bool) -> JogoAchado needs { Lingua } {
+    let partes: Vec<str> = []
+    if p.titulo.ends_with(" (DLC)") { partes.push("DLC") }
+    if p.valor is .Some(v) { partes.push(dinheiro(v)) }
+    partes.push(p.loja.clone())
+    partes.push(data_curta(p.dia, true))
+    let nome = sem_dlc(p.titulo)
+    let preco = std.text.join(partes, " · ")
+    JogoAchado { nome: nome.clone(), preco: preco.clone(), cheio: "", marca: "", lida: "$nome. $preco${dizer(if dentro { .LidaNoBau } else { .LidaForaDoBau })}" }
+}
+
+// Um botão comum cede a parte de baixo ao "Já peguei".
+pub fn lugar_do_pegar_agora(i: u64, rola: bool) -> Lugar {
+    let b = lugar_do_pegar(i, rola)
+    Lugar { x: b.x, y: lugar_do_tesouro(i).y, l: b.l, a: 32 }
+}
+
+pub fn lugar_do_ja_peguei(i: u64, rola: bool) -> Lugar {
+    let b = lugar_do_pegar_agora(i, rola)
+    Lugar { x: b.x, y: fundo_de(b), l: b.l, a: 24 }
+}
+
+pub fn lugar_do_bau() -> Lugar { Lugar { x: 306, y: 469, l: 204, a: 26 } }

@@ -20,7 +20,14 @@ priv struct DadosGog { end_date: str, product: ProdutoGog }
 
 @derive(std.Json)
 @std.Json(rename_all: "camelCase")
-priv struct ProdutoGog { title: str, product_type: Option<str> }
+priv struct ProdutoGog { title: str, product_type: Option<str>, price: Option<PrecoGog> }
+
+@derive(std.Json)
+@std.Json(rename_all: "camelCase")
+priv struct PrecoGog { base_money: Option<DinheiroGog> }
+
+@derive(std.Json)
+priv struct DinheiroGog { amount: str, currency: str }
 
 pub fn consultar_gog(agora: std.time.Timestamp) -> Vec<Oferta> needs { http.Client, Lingua } fails { FalhaConsulta } {
     let opcoes = opcoes_gog(Lingua.pais())
@@ -32,7 +39,7 @@ pub fn consultar_gog(agora: std.time.Timestamp) -> Vec<Oferta> needs { http.Clie
     ofertas
 }
 
-pub fn opcoes_gog(pais: str) -> str { "?countryCode=$pais&locale=en-US&currencyCode=USD" }
+pub fn opcoes_gog(pais: str) -> str { "?countryCode=$pais&locale=en-US&currencyCode=${moeda_na_gog(pais)}" }
 
 pub fn secoes_de_giveaway(texto: str) -> Vec<str> fails { FalhaConsulta } {
     let secoes = decodificar<PaginaGog>(texto)?.sections
@@ -63,5 +70,6 @@ pub fn ler_giveaway_gog(texto: str, agora: std.time.Timestamp) -> Option<Oferta>
         link: "https://www.gog.com/en/#giveaway",
         inicio: .None,
         prazo: .Exato(fim),
+        valor: if dados.product.price is .Some(p) && p.base_money is .Some(m) { valor_de(centavos_de(m.amount), m.currency) } else { .None },
     })
 }

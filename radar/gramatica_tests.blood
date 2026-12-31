@@ -74,7 +74,7 @@ test "gramatica: nome de jogo ou de lista vem depois de dois pontos, e nao de um
 test "gramatica: em frances todo dois pontos leva espaco antes" {
     provide { LinguaFrancesa } {
         assert texto_da_falha(Falha { fonte: "Epic", motivo: .ListaVazia }).starts_with("Epic\u{A0}: ")
-        assert descricao(Tesouro { figura: BAU, nome: "Crab", detalhe: "Epic", pressa: false, da_para_pegar: false, botao: "Voir" }) == "Voir\u{A0}: Crab. Epic"
+        assert descricao(Tesouro { figura: BAU, nome: "Crab", detalhe: "Epic", pressa: false, da_para_pegar: false, botao: "Voir", valor: "", guarda: false }) == "Voir\u{A0}: Crab. Epic"
     }
 }
 

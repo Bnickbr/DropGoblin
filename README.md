@@ -21,12 +21,14 @@ It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new
 
 **It stays out of your way.** When Windows starts, only the goblin shows up, next to the clock. The window opens when you click it or when a new game appears, with the sound of a treasure chest opening. It comes up on top of other windows but does not interrupt your typing. If something is full screen or the PC is locked, it waits until you are back.
 
-**Last call.** If a game ends in less than a day and you have not opened its page from the app, the window comes up one more time, with a notification. This happens only once per promotion. The app cannot tell whether you already claimed the game some other way. Luna games have no last call, because the app does not know when they end.
+**Last call.** If a game ends in less than a day and you have not opened its page from the app, the window comes up one more time, with a notification. This happens only once per promotion. Click **Got it** on games you claimed some other way, and it stays quiet about them. Luna games have no last call, because the app does not know when they end.
 
 | You want to | Do this |
 |---|---|
 | See the list | Click the goblin or the notification |
 | Claim a game | Click **Grab it** next to the game. You claim it on the store page, with your own account |
+| Put away a game you claimed | Click **Got it**. The game leaves the map and goes into the chest |
+| Undo that, or see what you have | Click **Chest**, next to **Past finds**, and untick the game |
 | See older finds again | Click a line under **Past finds** to open its page |
 | Check right away | Click **Sniff now** |
 | Choose the stores | Click **Settings** and tick only the ones you use. It is also in the icon's right-click menu |
@@ -35,6 +37,15 @@ It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new
 | Quit | Right-click the icon, then **Exit** |
 | Turn automatic start on or off | Use **Start with Windows** in the window |
 | Change the language | Run the installer again and pick another one. Your list and history stay |
+
+## The chest
+
+The chest adds up the regular price of the games you marked with **Got it**. The app cannot see your account: it only knows what you mark.
+
+- **Where the price comes from:** the store itself, when it gives one. Otherwise, the full Steam price in your country, if Steam sells a game with the same name.
+- **With no known price,** the game goes into the chest but not into the total. This is common with small games.
+- **Different currencies** are shown separately, with no conversion.
+- **If a game in the chest becomes free again,** the app does not alert you.
 
 ## Watching for a deal
 

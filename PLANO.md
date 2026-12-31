@@ -592,3 +592,16 @@ Pronta em 31/12/2026, na versão 0.15.0. São 227 testes sem acesso às lojas, t
 - **DLC:** o tipo fica antes do preço, porque no fim de um nome comprido seria cortado.
 - **Com outra janela em uso:** a plaquinha abre atrás e não toma o teclado. Foi visto em duas buscas à parte. O teste automático disso costuma ser pulado, porque o Windows nem sempre deixa o teste trocar a janela da frente.
 - **Continua como menu do Windows:** só o do ícone perto do relógio.
+
+## "Já peguei" e o baú: resultado
+
+Pronto em 31/12/2026, na versão 0.16.0. São 239 testes sem acesso às lojas, todos passando.
+
+- **"Já peguei":** um botão embaixo de "Pegar". O jogo sai do mapa, fica marcado em "Já farejados" e entra no baú. Ele não ganha último aviso, e não vira novidade se voltar de graça. Lembretes e jogos que ainda não começaram não têm o botão.
+- **Baú:** aparece ao lado de "Já farejados" depois do primeiro jogo e mostra a soma. Clicar abre a plaquinha com a lista. Desmarcar um jogo devolve ele ao mapa, se a promoção ainda valer.
+- **Clique duplo:** o segundo clique é ignorado. Sem isso, ele guardaria o jogo que subiu para o lugar do primeiro.
+- **Preço normal:** a GOG manda o preço na resposta. Em 31/12/2026 a Epic mandou zero para o jogo grátis do dia, em três países. Por isso, quando falta o preço, o programa procura na Steam um jogo com o mesmo nome e usa o preço cheio. São no máximo 12 perguntas por ronda, e cada preço achado fica guardado.
+- **Limite:** o nome tem de ser o mesmo, fora símbolos e maiúsculas. Uma edição com outro nome fica sem preço, em vez de mostrar um errado.
+- **Arquivos:** `claimed.json`, gravado só pela janela. Em `state.json`, cada jogo ganhou `valor`, e os arquivos antigos continuam valendo.
+- **Conferido no programa de verdade:** guardar com dois cliques, desfazer pela plaquinha e as fotos nos cinco idiomas.
+- **Não conferido:** alto contraste do Windows e leitor de telas.
