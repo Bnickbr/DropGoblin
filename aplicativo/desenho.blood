@@ -3,7 +3,7 @@
 namespace aplicativo
 
 const TINTA: u32 = 0xFF3A2413
-const TINTA_CLARA: u32 = 0xFF654523
+const TINTA_CLARA: u32 = 0xFF5A3C1C
 const PRESSA: u32 = 0xFFA3261B
 const CREME: u32 = 0xFFF6E7C8
 const CREME_APAGADO: u32 = 0xFFD0B791
@@ -11,7 +11,7 @@ const VERDE: u32 = 0xFFA6E88B
 const TRILHA: u32 = 0xFF9B3B1E
 const COBRE: u32 = 0xFF7A4A12
 const LUZ: u32 = 0xFFFFF3C9
-const ABA_APAGADA: u32 = 0xFF7A5A32
+const ABA_APAGADA: u32 = 0xFF705029
 const ETIQUETA_BOA: u32 = 0xFFC93A28
 const ETIQUETA_COMUM: u32 = 0xFFC9A66B
 const CONTORNO: u32 = 0xFF2C1B0C
@@ -156,8 +156,8 @@ fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro
         .Assinaturas => { assinaturas(d, p, c); prancha_das_assinaturas(p, c.assinaturas, false) },
     }
     caixa_de_marcar(p, c.iniciar, false)
-    let _ = texto(p, radar.dizer(.IniciarComOWindows), em(44, 648, 238, 23), .Comum, 140, CREME, ESQUERDA, false)
-    if c.versao.is_empty() { let _ = texto(p, c.ronda, em(44, 669, 238, 19), .Comum, 120, CREME_APAGADO, ESQUERDA, false) } else { baixar_versao(p, c.versao, false) }
+    let _ = texto(p, radar.dizer(.IniciarComOWindows), em(47, 648, 235, 23), .Comum, 140, CREME, ESQUERDA, false)
+    if c.versao.is_empty() { let _ = texto(p, c.ronda, em(47, 669, 235, 19), .Comum, 120, CREME_APAGADO, ESQUERDA, false) } else { baixar_versao(p, c.versao, false) }
     botao_escuro(p, radar.dizer(.Ajustes), radar.lugar_dos_ajustes(), false, false)
     botao_farejar(p, c.verificando, false)
     if com_placa(c) {
@@ -434,11 +434,16 @@ fn mapa(mut d: Desenho, p: Papel, c: Cena) needs { Gdi, Dentro, radar.Lingua } {
         let l = radar.lugar_do_tesouro(i)
         let b = radar.lugar_do_pegar(i, rola)
         por_figura(mut d, p, x.figura, em(40, l.y + 5, 48, 48))
+        // O prazo vem no fim. Se não couber, a letra diminui, e depois a linha vira duas, no lugar do preço.
+        let letra: Letra = if x.pressa { .Forte } else { .Comum }
+        let prova = em(98, l.y, b.x - 102, 40)
+        let tamanho = if texto(p, x.detalhe, prova, letra, 140, 0, ESQUERDA, true) < 2 { 140 } else { 125 }
+        let duas = tamanho == 125 && texto(p, x.detalhe, prova, letra, 125, 0, ESQUERDA, true) > 1
         // Com o preço, são três linhas, como nas promoções.
-        let (nome, detalhe) = if x.valor.is_empty() { (l.y + 7, l.y + 29) } else { (l.y + 1, l.y + 19) }
+        let (nome, detalhe) = if x.valor.is_empty() && !duas { (l.y + 7, l.y + 29) } else { (l.y, l.y + 19) }
         let _ = texto(p, x.nome, em(98, nome, b.x - 102, 24), .Forte, 160, TINTA, ESQUERDA, false)
-        let _ = texto(p, x.detalhe, em(98, detalhe, b.x - 102, 20), if x.pressa { .Forte } else { .Comum }, 140, if x.pressa { PRESSA } else { TINTA_CLARA }, ESQUERDA, false)
-        let _ = texto(p, x.valor, em(98, l.y + 36, b.x - 102, 18), .Comum, 120, TINTA_CLARA, ESQUERDA, false)
+        let _ = texto(p, x.detalhe, em(98, if duas { l.y + 21 } else { detalhe }, b.x - 102, if duas { 36 } else { 20 }), letra, tamanho, if x.pressa { PRESSA } else { TINTA_CLARA }, ESQUERDA, duas)
+        if !duas { let _ = texto(p, x.valor, em(98, l.y + 37, b.x - 102, 18), .Comum, 120, TINTA_CLARA, ESQUERDA, false) }
         botao_pegar(p, x.botao, if x.guarda { radar.lugar_do_pegar_agora(i, rola) } else { b }, if x.da_para_pegar { .Ouro } else { .Discreto })
         if x.guarda { botao_ja_peguei(p, radar.lugar_do_ja_peguei(i, rola), false) }
         i = i + 1
@@ -508,7 +513,8 @@ fn prancha_das_assinaturas(p: Papel, a: radar.Assinaturas, acesa: bool) needs { 
     }
     let l = radar.lugar_do_so_pc()
     caixa_na_tabua(p, l.x + 6, l.y + 4, a.so_pc, acesa)
-    if !acesa { let _ = texto(p, radar.dizer(.SoJogosDePc), em(l.x + 32, l.y, l.l - 34, l.a), .Comum, 140, CREME, ESQUERDA, false) }
+    // Sem o Game Pass, ela não muda nada agora.
+    if !acesa { let _ = texto(p, radar.dizer(.SoJogosDePc), em(l.x + 32, l.y, l.l - 34, l.a), .Comum, 140, if a.gamepass { CREME } else { 0xFFAE9470 }, ESQUERDA, false) }
 }
 
 fn promocoes(p: Papel, c: Cena) needs { Gdi, radar.Lingua } {
@@ -520,9 +526,9 @@ fn promocoes(p: Papel, c: Cena) needs { Gdi, radar.Lingua } {
         let b = radar.lugar_do_pegar(i, rola)
         let largura = b.x - 104
         etiqueta(p, e, i, false)
-        let _ = texto(p, e.nome, em(100, l.y - 2, largura, 21), .Forte, 160, TINTA, ESQUERDA, false)
-        let inicio = em(100, l.y + 14, largura, 19)
-        let resto = trecho(p, e.preco, inicio, .Forte, 150, if e.bom { PRESSA } else { TINTA })
+        let _ = texto(p, e.nome, em(100, l.y - 3, largura, 21), .Forte, 155, TINTA, ESQUERDA, false)
+        let inicio = em(100, l.y + 15, largura, 19)
+        let resto = trecho(p, e.preco, inicio, .Forte, 145, if e.bom { PRESSA } else { TINTA })
         for (s, letra) in [(e.cheio.clone(), Letra.Riscada), (e.resto.clone(), Letra.Comum)] {
             if s.is_empty() { continue }
             if resto.x > inicio.x { resto = depois(resto, 8) }
@@ -606,10 +612,10 @@ fn prancha(mut d: Desenho, p: Papel, c: Cena) needs { Gdi, Dentro, radar.Lingua 
     for x in c.achados {
         let y = radar.lugar_do_achado(i).y
         por_figura(mut d, p, MOEDA, em(42, y + 2, 20, 20))
-        let _ = texto(p, x.nome, em(68, y, 230, 23), .Comum, 140, CREME, ESQUERDA, false)
-        let _ = texto(p, x.detalhe, em(304, y, 126, 23), .Comum, 130, CREME_APAGADO, ESQUERDA, false)
+        let _ = texto(p, x.nome, em(68, y, 208, 23), .Comum, 140, CREME, ESQUERDA, false)
+        let _ = texto(p, x.detalhe, em(282, y, 138, 23), .Comum, 130, CREME_APAGADO, ESQUERDA, false)
         if x.aberta || x.no_bau {
-            let _ = texto(p, radar.dizer(if x.no_bau { .MarcaNoBau } else { .MarcaDeAberta }), em(424, y, 66, 23), .Comum, 130, VERDE, ESQUERDA, false)
+            let _ = texto(p, radar.dizer(if x.no_bau { .MarcaNoBau } else { .MarcaDeAberta }), em(420, y, 62, 23), .Comum, 130, VERDE, A_DIREITA, false)
         } else {
             // A linha é um botão, e nada mais nela diria isso.
             risco(p, [474, y + 8, 478, y + 12, 474, y + 16], CREME_APAGADO, 16)

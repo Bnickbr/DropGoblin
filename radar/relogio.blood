@@ -96,7 +96,7 @@ pub fn lugar_do_rolo(c: Rolo, metades: bool) -> Lugar {
 
 pub fn lugar_da_metade() -> Lugar { Lugar { x: 359, y: 234, l: 76, a: 44 } }
 
-pub fn lugar_do_automatico() -> Lugar { Lugar { x: 84, y: 348, l: 392, a: 28 } }
+pub fn lugar_do_automatico() -> Lugar { Lugar { x: 98, y: 348, l: 372, a: 28 } }
 
 pub fn lugar_do_cancelar() -> Lugar { Lugar { x: 134, y: 396, l: 140, a: 42 } }
 

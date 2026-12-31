@@ -20,7 +20,7 @@ test "gog: a noticia do GamerPower entra na lista, sem consultar a loja" {
 test "gog: a tela e o aviso dizem de onde veio" {
     provide { LinguaPortuguesa, http.Client.Stub(.empty()), RelogioEm(DIA_30, -3) } {
         let l = linha_da_oferta(da_gog()?.promocoes.agora[0])
-        assert tesouro(l)?.detalhe == "GOG, pelo GamerPower · jogo · até 02/01"
+        assert tesouro(l)?.detalhe == "GOG, pelo GamerPower · até 02/01"
         let .Some(a) = montar_aviso([l], [])? else { assert false; return }
         assert a.titulo == "Grátis na GOG, pelo GamerPower"
         assert tesouro(achado("A", "GOG"))?.detalhe.starts_with("GOG · ")

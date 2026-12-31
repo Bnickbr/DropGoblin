@@ -32,7 +32,8 @@ pub fn por_pressa(linhas: Vec<Linha>) -> Vec<Linha> {
 pub fn tesouro(l: Linha) -> Tesouro needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
     let dlc = l.titulo.ends_with(" (DLC)")
     let partes: Vec<str> = [loja_e_origem(l)]
-    if l.tipo is .Some(tipo) { partes.push(nome_do_tipo(tipo)) }
+    // Com o nome do GamerPower, a linha é comprida, e o prazo não pode ser cortado.
+    if l.tipo is .Some(tipo) && !(tipo is .Jogo && pelo_gamerpower(l.link)) { partes.push(nome_do_tipo(tipo)) }
     let p = prazo(l)?
     if !p.is_empty() { partes.push(p) }
     let da = da_para_pegar(l)?
@@ -304,7 +305,7 @@ pub enum Aba { Gratis, Promocoes, Assinaturas }
 pub const TODAS_AS_ABAS: [Aba; 3] = [.Gratis, .Promocoes, .Assinaturas]
 
 // Da mão do goblin até a borda do mapa. Um nome maior ganha mais espaço.
-const FAIXA_DAS_ABAS: Lugar = Lugar { x: 248, y: 158, l: 288, a: 34 }
+const FAIXA_DAS_ABAS: Lugar = Lugar { x: 258, y: 158, l: 280, a: 34 }
 
 pub fn lugares_das_abas(nomes: Vec<str>) -> Vec<Lugar> {
     let pesos = [largura_do_nome(n) + 3 for n in nomes]
@@ -324,7 +325,7 @@ pub fn lugares_das_abas(nomes: Vec<str>) -> Vec<Lugar> {
 pub fn letra_das_abas(nomes: Vec<str>) -> i32 {
     let soma: i32 = 0
     for n in nomes { soma = soma + largura_do_nome(n) }
-    if soma * 175 < 8300 { 175 } else { 8300 / soma }
+    if soma * 175 < 8070 { 175 } else { 8070 / soma }
 }
 
 // Quanto o nome ocupa, mais ou menos: um "i" é metade de um "a", e um "m" é maior que os dois.
@@ -353,13 +354,13 @@ pub fn lugar_do_so_pc() -> Lugar { Lugar { x: 70, y: 520, l: 260, a: 23 } }
 
 // O nome e o preço do jogo vigiado abrem a escolha do desconto, até onde começa o "Ver".
 pub fn lugar_da_etiqueta(i: u64, rola: bool) -> Lugar {
-    Lugar { x: 34, y: lugar_do_tesouro(i).y + 2, l: lugar_do_pegar(i, rola).x - 38, a: 32 }
+    Lugar { x: 34, y: lugar_do_tesouro(i).y, l: lugar_do_pegar(i, rola).x - 38, a: 36 }
 }
 
 // Embaixo, o botão de cada loja: Steam, Epic e GOG.
 pub fn lugar_do_preco(i: u64, loja: u64, rola: bool) -> Lugar {
     let largura = (lugar_do_pegar(i, rola).x - 98) / 3
-    Lugar { x: 96 + largura * loja.to_i32(), y: lugar_do_tesouro(i).y + 34, l: largura - 3, a: 23 }
+    Lugar { x: 96 + largura * loja.to_i32(), y: lugar_do_tesouro(i).y + 36, l: largura - 3, a: 22 }
 }
 
 pub fn lugar_do_campo() -> Lugar { Lugar { x: 44, y: 554, l: 352, a: 34 } }

@@ -18,7 +18,7 @@ test "indiegala: so entra o que e dela, pelo GamerPower e sem consultar a loja" 
         assert http.ClientStubCtrl.request_count() == 1
         let o = c.promocoes.agora[0]
         assert o.titulo == "My Darkest Witch" && o.loja == "IndieGala"
-        assert tesouro(linha_da_oferta(o))?.detalhe.starts_with("IndieGala, pelo GamerPower · jogo")
+        assert tesouro(linha_da_oferta(o))?.detalhe.starts_with("IndieGala, pelo GamerPower · ")
     }
 }
 

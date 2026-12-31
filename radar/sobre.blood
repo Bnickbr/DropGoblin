@@ -32,7 +32,7 @@ pub fn lugar_do_fechar_sobre() -> Lugar { Lugar { x: 104, y: 396, l: 150, a: 42 
 
 pub fn lugar_do_github() -> Lugar { Lugar { x: 266, y: 396, l: 190, a: 42 } }
 
-// Na plaquinha dos ajustes, o botão que abre esta e o Pronto, nos mesmos lugares.
-pub fn lugar_do_sobre() -> Lugar { lugar_do_fechar_sobre() }
+// Na plaquinha dos ajustes, o botão que abre esta e o Pronto, alinhados com os dois de cima.
+pub fn lugar_do_sobre() -> Lugar { Lugar { x: 98, y: 396, l: 156, a: 42 } }
 
-pub fn pronto_dos_ajustes() -> Lugar { lugar_do_github() }
+pub fn pronto_dos_ajustes() -> Lugar { Lugar { x: 266, y: 396, l: 196, a: 42 } }

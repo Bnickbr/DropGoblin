@@ -80,3 +80,11 @@ test "em breve: as frases nos outros idiomas" {
         provide { LinguaInglesa } { assert texto_do_quando(l)? == "coming soon: Jan 7 at 1:00 PM" }
     }
 }
+
+test "toca: pelo GamerPower, o prazo vem logo depois da loja" {
+    provide { LinguaPortuguesa, RelogioEm(NOITE_30, -3) } {
+        let l = achado_em("Divinity", "GOG", "2027-01-04T18:00:00Z")
+        l.link = "https://www.gamerpower.com/divinity"
+        assert tesouro(l)?.detalhe == "GOG, pelo GamerPower · até 04/01 às 15:00"
+    }
+}

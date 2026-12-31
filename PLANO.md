@@ -837,3 +837,16 @@ Feito em 31/12/2026, na versão 0.29.0. Foi a última função antes do poliment
 - **Depois da hora marcada,** a linha diz "já deve estar grátis" até a próxima ronda. A ronda continua na hora escolhida pela pessoa.
 - **Some da lista** o que já está no baú, o que venceu e o que é de loja ou tipo desmarcado.
 - **Testado com** uma resposta real guardada da Epic, de quando ela anunciava um "Mystery Game". Em 31/12/2026, depois da troca, a Epic não anunciava nenhum próximo, então a linha ainda não foi vista com dados ao vivo.
+
+## Polimento final: visual
+
+Feito em 31/12/2026, na versão 0.29.1, com o roteiro de polimento do Impeccable. As telas foram olhadas em fotos, com atenção maior ao português. O estilo não mudou.
+
+- **Prazo nunca cortado:** em inglês e espanhol, a hora final dos jogos da GOG sumia no fim da linha. Agora a letra diminui e, se preciso, a linha vira duas. Nos itens que vêm do GamerPower, a palavra "jogo" saiu para dar espaço.
+- **Abas:** "Grátis" não encosta mais na garra do goblin.
+- **Promoções:** nome, preço e botões das lojas ganharam respiro.
+- **Já farejados:** "no baú" fica alinhado à direita, longe da data.
+- **Ajustes e hora:** botões e caixa alinhados com o resto da plaquinha.
+- **Assinaturas:** "Só jogos de PC" fica apagado enquanto o Game Pass está desmarcado.
+- **Contraste:** o marrom dos textos pequenos ficou mais escuro.
+- **Não coberto:** leitor de telas de verdade, alto contraste e outro PC.
