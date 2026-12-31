@@ -32,29 +32,29 @@ It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new
 
 ![The goblin looks around, then grins when a game shows up](aplicativo/goblin.gif)
 
-**The goblin reacts.** It looks around once a minute. When a new game shows up it grins, and it keeps grinning until you open the window. It stays still if animation effects are off in Windows.
+**The goblin reacts.** It looks around once a minute. When a new game shows up, it grins and keeps grinning until you open the window. It stays still if animation effects are off in Windows.
 
 **Is a translation off?** The Spanish, French and Italian texts were written by AI and have not been checked by native speakers yet. Corrections are welcome.
 
 **Can't find the icon?** Windows 11 hides new icons behind the `^` arrow. Drag the goblin next to the clock.
 
-**With "Do not disturb" on,** the notification does not pop up. It waits in the notification center, at the clock.
+**With "Do not disturb" on,** the notification does not pop up. It waits in the notification center, which opens when you click the clock.
 
 **When it checks:** once a day, after 17:00 UTC. Epic changes its games shortly before that. If the PC was off, it checks when you turn it on. If a store does not answer, it tries again every 15 minutes and tells you after the third failure in a row.
 
-**Keyboard:** Tab moves between buttons, the arrow keys, Page Up, Page Down, Home and End move through the lists, and Enter or Space presses the button.
+**Keyboard:** Tab moves between buttons. The arrow keys, Page Up, Page Down, Home and End move through the lists. Enter or Space presses the button.
 
 **High contrast:** when it is on in Windows, the window drops the artwork and uses the standard Windows look.
 
-**Weight:** about 12 MB of memory next to the clock and 28 MB with the window open. It uses no processor while waiting. Measured on one PC.
+**Memory use:** about 12 MB of memory next to the clock and 28 MB with the window open. It uses no CPU while waiting. Measured on one PC.
 
 The app does not use your accounts. Its data stays in `%LOCALAPPDATA%\DropGoblin`, and the uninstaller asks whether you want to delete it.
 
 ## What it shows
 
-The app only alerts you about what it confirmed in the store itself, for the country set in Windows.
+The app only alerts you about what it has confirmed in the store itself, for the country set in Windows.
 
-**What "not confirmed" means:** GamerPower announced it, but the app could not verify it in the store. It does not appear in the window. It goes to `%LOCALAPPDATA%\DropGoblin\last-check.txt`, together with what is coming soon. It may be a key given away by another site, an item that is always free, or a promotion the store does not list.
+**What "not confirmed" means:** GamerPower announced it, but the app could not confirm it in the store. It does not appear in the window. It goes to `%LOCALAPPDATA%\DropGoblin\last-check.txt`, together with what is coming soon. It may be a key given away by another site, an item that is always free, or a promotion the store does not list.
 
 **On GOG, claiming signs you up for marketing emails.** The store's button says so, and the window reminds you when you open the page.
 
@@ -69,17 +69,17 @@ The app **does not confirm anything on Luna**. It does two things:
 
 The app reads Adrenaline's public feed, which only keeps about two days of news. If the PC is off for longer, it can miss the list. The weekly reminder covers that gap.
 
-Claiming needs a Prime subscription. Some games give you a code to use in another store, and that part is up to you.
+Claiming requires a Prime subscription. Some games give you a code to use in another store, and that part is up to you.
 
 ## Automatic claiming
 
-Automatic claiming is left for a future test, and it will be off by default. Epic's terms have a rule against bots, and Steam's forbid automation. Details are in the [plan](PLANO.md#o-que-dizem-os-termos), in Portuguese.
+Automatic claiming is planned for a future test, and it will be off by default. Epic's terms have a rule against bots, and Steam's forbid automation. Details are in the [plan](PLANO.md#o-que-dizem-os-termos), in Portuguese.
 
 ### Limits the app respects
 
 - It does not store or type passwords or verification codes.
 - It does not get around CAPTCHA or bot protection.
-- Free weekends are not treated as free games, because you do not keep them.
+- Free weekends do not count as free games, because you do not keep the game.
 
 ## Building from source
 
@@ -103,7 +103,7 @@ Invoke-WebRequest https://raw.githubusercontent.com/anomalyco/blood/v0.0.28/tool
 powershell -ExecutionPolicy RemoteSigned -File .\install-blood.ps1 -Version 0.0.28
 ```
 
-**4. Open a new PowerShell in the project folder.**
+**4. Open a new PowerShell window in the project folder.**
 
 **5. Run the tests. They do not use the internet after the first build:**
 
@@ -111,7 +111,7 @@ powershell -ExecutionPolicy RemoteSigned -File .\install-blood.ps1 -Version 0.0.
 blood test
 ```
 
-**6. Install the installer builder:**
+**6. Install Inno Setup, which builds the installer:**
 
 ```powershell
 winget install --id JRSoftware.InnoSetup --exact
@@ -151,17 +151,17 @@ The code comments and the two documents below are in Portuguese.
 |---|---|
 | [PLANO.md](PLANO.md) | Decisions, risks, architecture and stages |
 | [BLOOD.md](BLOOD.md) | What the language is, what it is for and where it still fails |
-| [radar](radar) | The logic and the tests. Every sentence the program says is listed in `textos.blood`, with one file per language, such as `textos_es.blood` |
-| [terminal](terminal) | The program you open in the terminal |
+| [radar](radar) | The logic and the tests. Every sentence the app says is listed in `textos.blood`, with one file per language, such as `textos_es.blood` |
+| [terminal](terminal) | The version you open in the terminal |
 | [aplicativo](aplicativo) | The window, the icon and the notifications. The window is drawn in `desenho.blood`. `ponte.c` is the only part not written in Blood |
-| [instalador](instalador) | The installer recipe |
+| [instalador](instalador) | The installer script |
 | [empacotar.ps1](empacotar.ps1) | Builds the app and the installer |
 | [experimentos/ola_https](experimentos/ola_https) | The build and HTTPS test |
 | [experimentos/janela_tematica](experimentos/janela_tematica) | The first drawing of the window, made before building it |
 
 ## Notice
 
-Personal and experimental project, not affiliated with the stores mentioned. Blood is pre-alpha and changes almost every day, so the version is pinned to 0.0.28.
+This is a personal, experimental project, not affiliated with the stores mentioned. Blood is pre-alpha and changes almost every day, so the version is pinned to 0.0.28.
 
 Promotion news comes from [GamerPower](https://www.gamerpower.com). The monthly Luna list comes from [Adrenaline](https://www.adrenaline.com.br).
 

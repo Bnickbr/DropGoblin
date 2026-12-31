@@ -3,7 +3,7 @@
 [Setup]
 AppId={{6B0B1C59-3C0E-4C57-9C39-0E7E6D5B2F41}
 AppName=DropGoblin
-AppVersion=0.6.0
+AppVersion=0.6.1
 AppPublisher=Bnickbr
 PrivilegesRequired=lowest
 DefaultDirName={localappdata}\Programs\DropGoblin
@@ -36,7 +36,7 @@ Name: "it"; MessagesFile: "compiler:Languages\Italian.isl"
 [Messages]
 en.SelectLanguageLabel=Choose the language for Setup and for DropGoblin:
 pt.SelectLanguageLabel=Escolha o idioma do instalador e do DropGoblin:
-es.SelectLanguageLabel=Elige el idioma del instalador y de DropGoblin:
+es.SelectLanguageLabel=Elija el idioma del instalador y de DropGoblin:
 fr.SelectLanguageLabel=Choisissez la langue de l'installation et de DropGoblin :
 it.SelectLanguageLabel=Scegli la lingua dell'installazione e di DropGoblin:
 

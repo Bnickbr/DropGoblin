@@ -8,7 +8,7 @@ pub const MEMORIA: str = "memoria"
 
 pub fn nome_da_fonte(fonte: str) -> str needs { Lingua } { if fonte == MEMORIA { dizer(.Memoria) } else { fonte.clone() } }
 
-pub fn texto_da_falha(f: Falha) -> str needs { Lingua } { "${nome_da_fonte(f.fonte)}: ${dizer(f.motivo)}" }
+pub fn texto_da_falha(f: Falha) -> str needs { Lingua } { dizer(.ComRotulo { nome: nome_da_fonte(f.fonte), texto: dizer(f.motivo) }) }
 
 pub struct Consulta { pub promocoes: Promocoes, pub falhas: Vec<Falha> }
 

@@ -3,7 +3,7 @@ namespace radar
 
 pub fn checar_no_terminal() -> u8 needs { http.Client, Janela, Lingua, std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { FalhaAviso, FalhaMemoria, std.sys.IoError } {
     let c = consultar_tudo(std.sys.Clock.wall())
-    for f in c.falhas { std.sys.Stdio.eprintln("${dizer(.FalhaNaConsulta)} ${texto_da_falha(f)}") }
+    for f in c.falhas { std.sys.Stdio.eprintln("${dizer(.MarcaDeFalha)} ${texto_da_falha(f)}") }
     let codigo: u8 = if c.falhas.is_empty() { 0 } else {
         std.sys.Stdio.eprintln(dizer(.PodeFaltarOferta))
         1

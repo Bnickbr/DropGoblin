@@ -151,12 +151,20 @@ pub fn texto_do_quando(l: Linha) -> str needs { Lingua, std.sys.Clock } fails { 
         .NoDia(dia) => dizer(.Ate(data_curta(dia, false))),
         .SemPrazo => dizer(.PrazoNaoInformado),
         .Disponivel => dizer(.JaDisponivel),
-        .Desde(dia, mes) => dizer(.APartirDe(dizer(.DiaDoMes { mes, dia }))),
+        .Desde(dia, mes) => if ja_passou(dia, mes)? { dizer(.JaDisponivel) } else { dizer(.APartirDe(dizer(.DiaDoMes { mes, dia }))) },
         .Lembrete => dizer(.LembreteSemanal),
         .ListaDoMes => "",
         .Avisado(dia) => data_curta(dia, true),
         .ListaAvisada(dia) => data_curta(dia, true),
     }
+}
+
+// A lista da Luna não diz o ano. Vale o lado mais perto: em dezembro, 8 de janeiro ainda vem.
+priv fn ja_passou(dia: i64, mes: i64) -> bool needs { std.sys.Clock } fails { std.sys.IoError } {
+    let hoje = std.time.local(std.sys.Clock.wall())?.date
+    let volta: i64 = 12 * 31
+    let desde = (hoje.month.to_i64() * 31 + hoje.day.to_i64() - mes * 31 - dia + volta) % volta
+    desde < volta / 2
 }
 
 pub fn so_validas(linhas: Vec<Linha>, agora: std.time.Timestamp) -> Vec<Linha> {
@@ -172,6 +180,8 @@ pub fn montar_aviso(novas: Vec<Linha>, da_luna: Vec<Linha>) -> Option<Aviso> nee
         let l = novas[0]
         return .Some(Aviso { titulo: dizer(.GratisNa(l.loja.clone())), texto: "${l.titulo}, ${texto_do_quando(l)?}" })
     }
+    let jogos = novas.len()
+    let ultimo = ""
     let partes: Vec<str> = []
     for l in novas { partes.push("${l.titulo} (${l.loja})") }
     if !da_luna.is_empty() {
@@ -182,15 +192,21 @@ pub fn montar_aviso(novas: Vec<Linha>, da_luna: Vec<Linha>) -> Option<Aviso> nee
                     texto: dizer(.DiaDeOlharOPrime),
                 })
             }
-            partes.push(dizer(.EOLembreteDaLuna))
+            ultimo = dizer(.OLembreteDaLuna)
         } else if da_luna[0].quando is .ListaDoMes {
-            partes.push(titulo_da_linha(da_luna[0]))
+            // A lista traz vários jogos, mas ainda não se sabe quantos.
+            jogos = jogos + 2
+            if partes.is_empty() { partes.push(titulo_da_linha(da_luna[0])) } else { ultimo = dizer(.AListaDaLuna) }
         } else {
-            partes.push(dizer(.QuantosNaLuna(da_luna.len())))
+            jogos = jogos + da_luna.len()
+            let quantos = dizer(.QuantosNaLuna(da_luna.len()))
+            if partes.is_empty() { partes.push(quantos) } else { ultimo = quantos }
         }
     }
     if partes.is_empty() { return .None }
-    .Some(Aviso { titulo: dizer(.NovosJogosGratis), texto: std.text.join(partes, ", ") })
+    let texto = std.text.join(partes, ", ")
+    if !ultimo.is_empty() { texto = "$texto ${dizer(.E(ultimo))}" }
+    .Some(Aviso { titulo: if jogos == 1 { dizer(.NovoJogoGratis) } else { dizer(.NovosJogosGratis) }, texto })
 }
 
 // Uma checagem por dia, depois da troca da Epic. Com o PC desligado nessa hora, ela
@@ -241,7 +257,7 @@ priv fn chave_da_linha(l: Linha) -> str { "${l.loja}|${l.titulo}" }
 // A lista completa, com o que vem em breve e o que não foi confirmado.
 priv fn gravar_lista(pasta: str, c: Consulta) needs { Lingua, std.sys.Clock, std.sys.Fs } fails { std.sys.IoError } {
     let s = "${dizer(.ChecagemDe)} ${data(std.sys.Clock.wall())?}\n\n"
-    for f in c.falhas { s.push("${dizer(.FalhaNaConsulta)} ${texto_da_falha(f)}\n") }
+    for f in c.falhas { s.push("${dizer(.MarcaDeFalha)} ${texto_da_falha(f)}\n") }
     if !c.falhas.is_empty() { s.push("\n") }
     s.push(relatorio(c.promocoes, false)?)
     std.sys.Fs.make_dir_all(pasta)?

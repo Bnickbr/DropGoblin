@@ -43,7 +43,7 @@ pub fn tesouro(l: Linha) -> Tesouro needs { Lingua, std.sys.Clock } fails { std.
 }
 
 // O que o leitor de telas fala no botão, que na tela só mostra "Pegar".
-pub fn descricao(x: Tesouro) -> str { "${x.botao}: ${x.nome}. ${x.detalhe}" }
+pub fn descricao(x: Tesouro) -> str needs { Lingua } { dizer(.ComRotulo { nome: x.botao.clone(), texto: "${x.nome}. ${x.detalhe}" }) }
 
 pub fn texto_do_achado(l: Linha) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
     "${l.loja} · ${texto_do_quando(l)?}"

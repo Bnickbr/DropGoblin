@@ -44,9 +44,8 @@ test "texto do aviso tem nome, tipo, prazo e a consequencia do nao" {
     provide { LinguaPortuguesa, std.sys.Clock.Fixed } {
         let texto = texto_do_aviso(gravada()?.agora[0])?
         assert texto.contains("Another Crab's Treasure")
-        assert texto.contains("Tipo: jogo")
-        assert texto.contains("Prazo: até 31/12/2026 às 16:00")
-        assert texto.contains("Se escolher Não, este aviso não volta.")
+        assert texto.contains("jogo · até 31/12/2026 às 16:00")
+        assert texto.contains("Se você escolher Não, este aviso não volta.")
     }
 }
 

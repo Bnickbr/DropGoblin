@@ -48,8 +48,8 @@ test "toca: a luna tem o proprio desenho e o lembrete nao se passa por jogo" {
         let jogo = lembrete_da_luna()
         jogo.titulo = "Bloodshed"
         jogo.tipo = .Some(.Jogo)
-        jogo.quando = .Desde(29, 12)
-        assert tesouro(jogo)?.detalhe == "Luna · jogo · a partir de 29/12"
+        jogo.quando = .Desde(8, 1)
+        assert tesouro(jogo)?.detalhe == "Luna · jogo · a partir de 08/01"
         jogo.tipo = .None
         jogo.quando = .ListaDoMes
         assert tesouro(jogo)?.detalhe == "Luna"
@@ -68,17 +68,17 @@ test "toca: sem tipo informado pela loja, a janela nao diz que e jogo" {
 test "toca: em ingles" {
     provide { LinguaInglesa, RelogioEm(NOITE_30, -3) } {
         let a = tesouro(achado_em("Crab", "Epic", "2026-12-31T16:00:00Z"))?
-        assert a.detalhe == "Epic · game · gone tomorrow, 1:00 PM"
+        assert a.detalhe == "Epic · game · vanishes tomorrow at 1:00 PM"
         assert a.botao == "Grab it"
-        assert descricao(a) == "Grab it: Crab. Epic · game · gone tomorrow, 1:00 PM"
+        assert descricao(a) == "Grab it: Crab. Epic · game · vanishes tomorrow at 1:00 PM"
         let e = estado_vazio()
         e.ultima = em(NOITE_30).ns
         e.ultima_tentativa = e.ultima
         let f = fala([achado_em("Crab", "Epic", "2026-12-31T16:00:00Z"), linha(.SemPrazo, 0)], e, false)?
         assert f.titulo == "I sniffed out 2 treasures!"
-        assert f.texto == "The first one is gone tomorrow, 1:00 PM."
+        assert f.texto == "The first one vanishes tomorrow at 1:00 PM."
         assert ronda(e)? == "Last hunt: today at 9:42 PM"
-        assert fala([], e, false)?.texto == "I will sniff again tomorrow at 2:00 PM."
+        assert fala([], e, false)?.texto == "I'll sniff again tomorrow at 2:00 PM."
     }
 }
 
@@ -96,7 +96,7 @@ test "toca: a fala do goblin conta quantos sao e qual tem pressa" {
         assert um.titulo == "Farejei 1 tesouro!"
         assert um.texto == "Dá para pegar até 02/01 às 11:00."
         assert fala([longe.clone(), longe.clone()], e, false)?.texto == "O primeiro vai até 02/01 às 11:00."
-        assert fala([linha(.SemPrazo, 0)], e, false)?.texto == "Está marcado no mapa."
+        assert fala([linha(.SemPrazo, 0)], e, false)?.texto == "Dê uma olhada no mapa."
         assert fala([lembrete_da_luna()], e, false)?.titulo == "Já olhou a Luna?"
         assert fala([perto.clone()], e, true)?.titulo == "Farejando..."
         let nada = fala([], e, false)?
@@ -112,10 +112,10 @@ test "toca: falha de loja aparece na fala, com ou sem jogo" {
         e.problemas = ["Epic", "Adrenaline"]
         let f = fala([], e, false)?
         assert f.titulo == "Não farejei tudo..."
-        assert f.texto == "Tive problema com: Epic, Adrenaline."
+        assert f.texto == "Tive problema aqui: Epic, Adrenaline."
         let g = fala([linha(.SemPrazo, 0)], e, false)?
         assert g.titulo == "Farejei 1 tesouro!"
-        assert g.texto == "Tive problema com: Epic, Adrenaline."
+        assert g.texto == "Tive problema aqui: Epic, Adrenaline."
     }
 }
 
@@ -213,7 +213,7 @@ test "toca: o goblin dorme sem nada, procura na duvida e sorri com tesouro" {
 test "toca: o mapa vazio so afirma que nao ha jogo depois de ver todas as lojas" {
     provide { LinguaPortuguesa } {
         assert mapa_vazio(.Dorme).titulo == "Nenhum jogo grátis agora"
-        assert mapa_vazio(.Dorme).texto == "Pode fechar. Eu aviso quando aparecer."
+        assert mapa_vazio(.Dorme).texto == "Pode fechar. Eu aviso quando aparecer um."
         assert mapa_vazio(.Procura).titulo == "O mapa ainda está em branco"
         assert !mapa_vazio(.Procura).texto.contains("Nenhum")
     }

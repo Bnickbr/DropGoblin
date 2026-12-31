@@ -2,7 +2,7 @@
 
 > Até 30/12/2026 o projeto se chamava `resgate-jogos`. Os resultados das etapas 1 a 7 usam os nomes daquela época: `vistos.json` hoje é `seen.json`, e `ultima-checagem.txt` é `last-check.txt`.
 
-Situação: **etapas 0 a 5 concluídas em 30/12/2026**. A 6 e a 7 foram refeitas dentro do [aplicativo](#aplicativo-resultado), que tem janela, ícone e instalador. Falta o uso no dia a dia. A 8, a Epic automática, espera esse uso. A [janela temática](#etapa-11-janela-temática-resultado) está pronta. O programa fala cinco idiomas. Faltam [três](#etapa-12-mais-idiomas-plano).
+Situação: **etapas 0 a 5 concluídas em 30/12/2026**. A 6 e a 7 foram refeitas dentro do [aplicativo](#aplicativo-resultado), que tem janela, ícone e instalador. Falta o uso no dia a dia. A 8, a Epic automática, espera esse uso. A [janela temática](#etapa-11-janela-temática-resultado) está pronta. O programa fala [cinco idiomas](#etapa-12-mais-idiomas-resultado) e fica neles.
 Pesquisa de 30/12/2026. Sobre a linguagem, veja [BLOOD.md](BLOOD.md).
 
 ## O que você já decidiu
@@ -117,7 +117,7 @@ Cada etapa só começa quando a anterior passar no teste.
 | 9 | GOG e Luna automáticas | Só depois de lermos os termos |
 | 10 | Linux, Telegram e abertura do repositório | Um item por vez |
 | 11 | Janela temática, a toca do goblin | **Concluída**, com uma ressalva abaixo. Funciona em 100%, 125% e 150%, e só com o teclado |
-| 12 | Italiano, francês, espanhol, japonês, chinês e coreano | **Em andamento.** Espanhol, italiano e francês prontos. Faltam japonês, chinês e coreano |
+| 12 | Espanhol, italiano e francês | **Concluída em 30/12/2026.** Japonês, chinês e coreano saíram do plano |
 
 As etapas 1 a 7 devem ter testes com respostas gravadas, sem internet. Se uma loja mudar o formato, o programa deve avisar que falhou, e não dizer que não há jogos.
 
@@ -356,9 +356,11 @@ Decisões:
 - **Se a janela não couber na tela, ela diminui.** Pedi 300% nesta tela, e ela se ajustou.
 - **Os rostos sorrindo mudaram**, a seu pedido: saiu o risco no canto da boca, e as sobrancelhas subiram para não entrar nos olhos.
 
-## Etapa 12, mais idiomas: plano
+## Etapa 12, mais idiomas: resultado
 
-**É viável.** O que conferi em 30/12/2026:
+**Decisão sua em 30/12/2026:** ficar com português, inglês, espanhol, italiano e francês. Japonês, chinês e coreano não serão feitos.
+
+O que conferi antes de começar:
 
 | Parte | Situação |
 |---|---|
@@ -369,11 +371,12 @@ Decisões:
 | Textos do programa | São 112 frases, em uma tabela por idioma |
 | Datas e horas | O formato fica na tabela de cada idioma |
 
-Ordem sugerida:
+Ordem:
 
 1. ~~Trocar os pares por uma tabela, sem mudar nada na tela.~~ Pronto em 30/12/2026, veja abaixo.
 2. ~~Espanhol, italiano e francês.~~ Pronto em 30/12/2026, veja abaixo.
-3. Japonês, chinês simplificado e coreano.
+3. ~~Japonês, chinês simplificado e coreano.~~ Cancelado em 30/12/2026.
+4. ~~Revisar a gramática dos cinco idiomas.~~ Pronto em 30/12/2026, veja abaixo.
 
 ### Passo 1, a tabela de textos: resultado
 
@@ -406,11 +409,32 @@ Decisões:
 
 **O que não foi conferido:** nenhum falante nativo leu os textos. Outra IA revisou os três, e corrigi cerca de 30 trechos.
 
+### Revisão da gramática nos cinco idiomas: resultado
+
+Pronta em 30/12/2026, na versão 0.6.1. São 132 testes sem acesso às lojas, todos passando.
+
+Montei 108 frases por idioma, já com número, data e nome no lugar, e li uma por uma. Outras duas leituras, feitas por IA sem ver a minha, conferiram o conjunto. Os erros que apareceram:
+
+| Erro | Antes | Agora |
+|---|---|---|
+| Número, em português e inglês | "Farejei 3 tesouros! Está marcado no mapa." | "Dê uma olhada no mapa." |
+| Número, nos cinco | "1 jogos na Luna", "0 grátis agora" | "1 jogo na Luna", "nenhum jogo grátis agora" |
+| Vírgula antes do "e", em todos menos o inglês | "A (Epic), e o lembrete" | "A (Epic) e o lembrete" |
+| Nome encaixado depois de "de", em todos menos o francês | "a página de Lista do mês" | "a página: Lista do mês" |
+| Dois pontos depois de "com", nos cinco | "Tive problema com: Epic" | "Tive problema aqui: Epic" |
+| Inglês | "It is gone tomorrow", "Ends: until", "I will not" | "It vanishes tomorrow", sem o rótulo, "I won't" |
+| Italiano e francês, singular embaixo de uma lista | "Lo prendi", "Tu le récupères" | "Li prendi", "Tu les récupères" |
+| Francês, espaço antes de ":" e zero na hora | "Epic: ", "01h30" | "Epic : ", "1h30" |
+| Data que já passou, nos cinco | "a partir de 29/12", no dia 30 | "já disponível" |
+
+- **Os testes da revisão** ficam em `radar/gramatica_tests.blood`. Todos falharam antes da correção.
+- **As janelas foram fotografadas de novo**, em 13 situações nos cinco idiomas, com nenhum texto cortado.
+- **O que continua sem conferência:** a leitura de quem fala inglês, espanhol, italiano ou francês desde criança.
+
 Limites:
 
-- **A qualidade da tradução.** Eu traduzo, mas nem você nem eu conseguimos garantir o tom em japonês, chinês e coreano. O melhor é marcar esses três como "em revisão" e pedir ajuda no GitHub. As amostras do experimento também não foram revisadas.
 - **A lista da Luna vem de um site brasileiro.** Nos outros países, o lembrete semanal funciona, mas a lista de jogos pode não valer.
-- **Cada texto novo passa a custar oito traduções.** Por isso esta etapa vem depois da janela.
+- **Cada texto novo custa cinco versões.** O programa não compila se faltar uma.
 
 ## Projetos de referência
 

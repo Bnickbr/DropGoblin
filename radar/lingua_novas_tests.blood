@@ -42,7 +42,7 @@ test "cada prazo da janela em espanhol, italiano e frances" {
         (linha(.NoDia("2027-01-02"), 0), "hasta el 02/01", "fino al 02/01", "jusqu'au 02/01"),
         (linha(.SemPrazo, 0), "fecha de fin no indicada", "scadenza non indicata", "date de fin non précisée"),
         (linha(.Disponivel, 0), "ya disponible", "già disponibile", "déjà disponible"),
-        (linha(.Desde(29, 12), 0), "desde el 29/12", "dal 29/12", "à partir du 29/12"),
+        (linha(.Desde(8, 1), 0), "desde el 08/01", "dall'08/01", "à partir du 08/01"),
         (linha(.Lembrete, 0), "recordatorio semanal", "promemoria settimanale", "rappel hebdomadaire"),
         (linha(.Avisado("2026-12-30"), 0), "30/12/2026", "30/12/2026", "30/12/2026"),
     ]

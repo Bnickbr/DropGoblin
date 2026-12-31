@@ -39,9 +39,13 @@ pub enum Frase {
     // Notificações do Windows.
     GratisNa(str),
     NovosJogosGratis,
+    NovoJogoGratis,
     JogosNaLuna,
     DiaDeOlharOPrime,
-    EOLembreteDaLuna,
+    // O último item da notificação, quando há outros antes: "A (Epic) e o lembrete semanal da Luna".
+    OLembreteDaLuna,
+    AListaDaLuna,
+    E(str),
     QuantosNaLuna(u64),
     NaoConseguiVerTudo,
 
@@ -103,6 +107,8 @@ pub enum Frase {
 
     // Por que algo falhou. Aparece na lista completa, no terminal e na notificação.
     Memoria,
+    // "Epic: a consulta não funcionou". Em francês, os dois pontos levam espaço antes.
+    ComRotulo { nome: str, texto: str },
     ConsultaFalhou(str),
     RespostaIlegivel(str),
     FormatoInesperado(Option<str>),
@@ -123,7 +129,7 @@ pub enum Frase {
 
     // A lista completa, no arquivo last-check.txt e no terminal.
     ChecagemDe,
-    FalhaNaConsulta,
+    MarcaDeFalha,
     GratisConfirmado,
     NenhumaGratis,
     EmBreve,

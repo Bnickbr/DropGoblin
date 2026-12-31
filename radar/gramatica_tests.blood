@@ -1,0 +1,131 @@
+// As frases como aparecem de verdade, com número, data e nome já no lugar. É nessa hora que
+// a concordância e a pontuação quebram.
+namespace radar
+
+fn nos_cinco(f: Frase) -> [str; 5] { [em_portugues(f), em_ingles(f), em_espanhol(f), em_italiano(f), em_frances(f)] }
+
+fn achado(titulo: str, loja: str) -> Linha {
+    let l = linha(.SemPrazo, 0)
+    l.titulo = titulo.clone()
+    l.loja = loja.clone()
+    l
+}
+
+fn lembrete() -> Linha { Linha { titulo: "", loja: "Luna", tipo: .None, quando: .Lembrete, link: PAGINA_LUNA, vence: 0 } }
+
+test "gramatica: um jogo na Luna fica no singular" {
+    assert nos_cinco(.QuantosNaLuna(1)) == ["1 jogo na Luna", "1 game on Luna", "1 juego en Luna", "1 gioco su Luna", "1 jeu sur Luna"]
+    assert nos_cinco(.QuantosNaLuna(3)) == ["3 jogos na Luna", "3 games on Luna", "3 juegos en Luna", "3 giochi su Luna", "3 jeux sur Luna"]
+}
+
+test "gramatica: a dica do icone concorda com zero, um e varios" {
+    assert nos_cinco(.DicaDoIcone(0)) == ["DropGoblin: nenhum jogo grátis agora", "DropGoblin: no free games now", "DropGoblin: ningún juego gratis ahora", "DropGoblin: nessun gioco gratis ora", "DropGoblin\u{A0}: aucun jeu gratuit"]
+    assert nos_cinco(.DicaDoIcone(1)) == ["DropGoblin: 1 jogo grátis agora", "DropGoblin: 1 free game now", "DropGoblin: 1 juego gratis ahora", "DropGoblin: 1 gioco gratis ora", "DropGoblin\u{A0}: 1 jeu gratuit"]
+    assert nos_cinco(.DicaDoIcone(4)) == ["DropGoblin: 4 jogos grátis agora", "DropGoblin: 4 free games now", "DropGoblin: 4 juegos gratis ahora", "DropGoblin: 4 giochi gratis ora", "DropGoblin\u{A0}: 4 jeux gratuits"]
+}
+
+test "gramatica: a frase do mapa serve para um e para varios" {
+    provide { LinguaPortuguesa, RelogioEm("2026-12-30T17:00:00Z", -3) } {
+        let e = estado_vazio()
+        let listas: Vec<Vec<Linha>> = [[achado("A", "GOG")], [achado("A", "GOG"), achado("B", "GOG")]]
+        for l in listas {
+            assert fala(l, e, false)?.texto == "Dê uma olhada no mapa."
+            provide { LinguaInglesa } { assert fala(l, e, false)?.texto == "Take a look at the map." }
+        }
+    }
+}
+
+test "gramatica: a notificacao liga o ultimo item com e, sem virgula" {
+    let a = achado("A", "Epic")
+    let b = achado("B", "GOG")
+    let mes = linha(.ListaDoMes, 0)
+    provide { LinguaPortuguesa, RelogioEm("2026-12-30T17:00:00Z", -3) } {
+        let .Some(tres) = montar_aviso([a.clone(), b.clone()], [lembrete()])? else { assert false; return }
+        assert tres.titulo == "Novos jogos grátis"
+        assert tres.texto == "A (Epic), B (GOG) e o lembrete semanal da Luna"
+        let .Some(dois) = montar_aviso([a.clone()], [lembrete()])? else { assert false; return }
+        assert dois.titulo == "Novo jogo grátis"
+        assert dois.texto == "A (Epic) e o lembrete semanal da Luna"
+        let .Some(so_luna) = montar_aviso([], [achado("C", "Luna")])? else { assert false; return }
+        assert so_luna.titulo == "Novo jogo grátis"
+        assert so_luna.texto == "1 jogo na Luna"
+        let .Some(com_lista) = montar_aviso([a.clone()], [mes.clone()])? else { assert false; return }
+        assert com_lista.titulo == "Novos jogos grátis"
+        assert com_lista.texto == "A (Epic) e a lista do mês na Luna"
+        let .Some(so_lista) = montar_aviso([], [mes.clone()])? else { assert false; return }
+        assert so_lista.texto == "Lista do mês na Luna"
+        provide { LinguaInglesa } { assert montar_aviso([a.clone()], [lembrete()])? is .Some(x) && x.texto == "A (Epic) and the weekly Luna reminder" }
+        provide { LinguaEspanhola } { assert montar_aviso([a.clone()], [lembrete()])? is .Some(x) && x.texto == "A (Epic) y el recordatorio semanal de Luna" }
+        provide { LinguaItaliana } { assert montar_aviso([a.clone()], [lembrete()])? is .Some(x) && x.texto == "A (Epic) e il promemoria settimanale di Luna" }
+        provide { LinguaFrancesa } { assert montar_aviso([a.clone()], [lembrete()])? is .Some(x) && x.texto == "A (Epic) et le rappel hebdomadaire de Luna" }
+    }
+}
+
+test "gramatica: nome de jogo ou de lista vem depois de dois pontos, e nao de uma preposicao" {
+    for f in [Frase.NaoAbriAPagina("Lista"), .LinkInseguro("Lista")] {
+        for t in nos_cinco(f) { assert t.ends_with(": Lista.") }
+    }
+    for t in nos_cinco(.TiveProblemaCom("Epic, Steam")) {
+        assert t.ends_with(": Epic, Steam.")
+        for preposicao in [" com:", " with:", " con:", " avec\u{A0}:"] { assert !t.contains(preposicao) }
+    }
+}
+
+test "gramatica: em frances todo dois pontos leva espaco antes" {
+    provide { LinguaFrancesa } {
+        assert texto_da_falha(Falha { fonte: "Epic", motivo: .ListaVazia }).starts_with("Epic\u{A0}: ")
+        assert descricao(Tesouro { figura: BAU, nome: "Crab", detalhe: "Epic", pressa: false, botao: "Voir" }) == "Voir\u{A0}: Crab. Epic"
+    }
+}
+
+test "gramatica: a hora em frances nao leva zero na frente" {
+    assert em_frances(.Hora { hora: 1, minuto: 5 }) == "1h05"
+    assert em_frances(.Hora { hora: 13, minuto: 0 }) == "13h00"
+}
+
+test "gramatica: em ingles o fim ainda vai acontecer, e a hora leva at" {
+    provide { LinguaInglesa, RelogioEm("2026-12-30T17:00:00Z", -3) } {
+        let e = estado_vazio()
+        let l = linha(.Ate, em("2026-12-31T16:00:00Z").ns)
+        assert fala([l.clone()], e, false)?.texto == "It vanishes tomorrow at 1:00 PM."
+        l.vence = em("2027-01-02T14:00:00Z").ns
+        assert fala([l.clone()], e, false)?.texto == "You can grab it until Jan 2 at 11:00 AM."
+    }
+}
+
+test "gramatica: a pergunta do terminal nao repete o rotulo nem diz ends until" {
+    let o = Oferta { titulo: "Crab", loja: "Epic", tipo: .NaoInformado, inicio: .None, prazo: .NaoInformado, link: "https://a" }
+    provide { LinguaPortuguesa, RelogioEm("2026-12-30T17:00:00Z", -3) } {
+        assert texto_do_aviso(o)?.starts_with("Crab\ntipo não informado · prazo não informado\n\n")
+        provide { LinguaInglesa } { assert texto_do_aviso(o)?.starts_with("Crab\ntype not given · no end date given\n\n") }
+    }
+}
+
+test "gramatica: jogo que comeca em uma data que ja passou esta disponivel" {
+    provide { LinguaPortuguesa, RelogioEm("2026-12-30T17:00:00Z", -3) } {
+        assert texto_do_quando(linha(.Desde(29, 12), 0))? == "já disponível"
+        assert texto_do_quando(linha(.Desde(30, 12), 0))? == "já disponível"
+        assert texto_do_quando(linha(.Desde(31, 12), 0))? == "a partir de 31/12"
+        // Em janeiro, 29 de dezembro já passou. Em dezembro, 8 de janeiro ainda vem.
+        assert texto_do_quando(linha(.Desde(8, 1), 0))? == "a partir de 08/01"
+        provide { RelogioEm("2027-01-02T17:00:00Z", -3) } { assert texto_do_quando(linha(.Desde(29, 12), 0))? == "já disponível" }
+    }
+}
+
+test "gramatica: formato inesperado sem campo nao inventa um campo chamado nenhum" {
+    for t in nos_cinco(.FormatoInesperado(.None)) { assert !t.contains("(") }
+    for t in nos_cinco(.FormatoInesperado(.Some("title"))) { assert t.ends_with("title)") }
+}
+
+test "gramatica: o goblin fala ingles com contracoes" {
+    let falas: Vec<Frase> = [.UmInstante, .AindaNaoFarejei, .FarejoDeNovo("today"), .AgoraEComVoce, .EsseEuNaoAbro, .LinkInseguro("X"), .NaoDeuCerto, .NaoAbriAPagina("X"), .NaoConseguiComecar, .TentoDeNovo(15), .SemRelogio, .PodeFechar]
+    for f in falas {
+        let t = em_ingles(f)
+        assert t.contains("'")
+        for solta in ["I am ", "I will ", " not ", "it is "] { assert !t.contains(solta) }
+    }
+}
+
+test "gramatica: o nome do botao vem entre aspas" {
+    assert nos_cinco(.CliqueEmFarejar) == ["Clique em \"Farejar agora\".", "Click \"Sniff now\".", "Haz clic en «Olfatear ahora».", "Clicca su \"Fiuta ora\".", "Clique sur «\u{A0}Flairer maintenant\u{A0}»."]
+}

@@ -4,17 +4,17 @@
 
 [English](README.md) | **Português**
 
-**O goblin que fareja jogo grátis.** Um programa pequeno para Windows que fica perto do relógio, avisa quando um jogo pago fica grátis na Epic, GOG ou Steam, e abre a página certa para você resgatar. Também lembra você dos jogos do Prime na Luna. Em português, inglês, espanhol, francês e italiano.
+**O goblin que fareja jogo grátis.** Um programa pequeno para Windows que fica perto do relógio, avisa quando um jogo pago fica grátis na Epic, na GOG ou na Steam e abre a página certa para você resgatar. Também lembra você dos jogos do Prime na Luna. Em português, inglês, espanhol, francês e italiano.
 
 Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma linguagem nova, pensada para ser escrita por IA.
 
-> **Situação em 30/12/2026:** o aplicativo e o instalador funcionam nos testes deste PC. Ainda falta o uso no dia a dia.
+> **Situação em 30/12/2026:** o programa e o instalador funcionam nos testes deste PC. Ainda falta o uso no dia a dia.
 
 ![Janela do programa: o goblin espia por cima de um mapa do tesouro com os jogos grátis agora, e o histórico fica embaixo](aplicativo/janela.png)
 
 ## Como usar
 
-1. Abra o `DropGoblin-Setup.exe`. Não precisa de administrador.
+1. Abra o `DropGoblin-Setup.exe`. Não precisa ser administrador.
 2. O Windows pode mostrar "O Windows protegeu o computador", porque o instalador não tem assinatura paga. Clique em **Mais informações** e em **Executar assim mesmo**.
 3. Escolha o idioma: português, inglês, espanhol, francês ou italiano. Ele vale para o instalador e para o programa.
 4. Pronto. O programa verifica as lojas uma vez por dia e manda uma notificação quando há novidade.
@@ -26,21 +26,21 @@ Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma l
 | Rever um jogo antigo | Clique em uma linha de **Já farejados** para abrir a página |
 | Verificar na hora | Clique em **Farejar agora** |
 | Guardar a janela | Feche no X. O programa continua perto do relógio |
-| Encerrar de vez | Botão direito no ícone e **Sair** |
-| Ligar ou desligar o início automático | Marque **Iniciar com o Windows** na janela |
+| Encerrar de vez | Clique com o botão direito no ícone e depois em **Sair** |
+| Ligar ou desligar o início automático | Marque ou desmarque **Iniciar com o Windows** na janela |
 | Trocar o idioma | Abra o instalador de novo e escolha outro. A lista e o histórico continuam |
 
 ![O goblin olha em volta e sorri quando aparece um jogo](aplicativo/goblin.gif)
 
-**O goblin reage.** Ele olha em volta uma vez por minuto. Quando aparece um jogo novo, abre um sorriso esperto e só para quando você abre a janela. Se os efeitos de animação do Windows estiverem desligados, ele fica parado.
+**O goblin reage.** Ele olha em volta uma vez por minuto. Quando aparece um jogo novo, ele abre um sorriso esperto e continua sorrindo até você abrir a janela. Se os efeitos de animação do Windows estiverem desligados, ele fica parado.
 
-**Achou uma tradução estranha?** Os textos em espanhol, francês e italiano foram escritos por IA e ainda não passaram por quem fala a língua. Correções são bem-vindas.
+**Achou uma tradução estranha?** Os textos em espanhol, francês e italiano foram escritos por IA e ainda não passaram por quem fala essas línguas. Correções são bem-vindas.
 
 **Não achou o ícone?** O Windows 11 guarda ícones novos atrás da setinha `^`. Arraste o goblin para perto do relógio.
 
-**Com "Não perturbe" ligado,** a notificação não salta na tela. Ela fica na central de notificações, no relógio.
+**Com "Não perturbe" ligado,** a notificação não salta na tela. Ela fica na central de notificações, que abre com um clique no relógio.
 
-**Quando ele verifica:** uma vez por dia, depois das 14:00 de Brasília (17:00 UTC). A Epic troca os jogos pouco antes. Se o PC estava desligado, verifica quando ligar. Se uma loja não responde, tenta de novo a cada 15 minutos e avisa na terceira falha seguida.
+**Quando ele verifica:** uma vez por dia, depois das 14:00 de Brasília (17:00 UTC). A Epic troca os jogos pouco antes. Se o PC estiver desligado nessa hora, o programa verifica quando você ligar. Se uma loja não responde, tenta de novo a cada 15 minutos e avisa na terceira falha seguida.
 
 **Teclado:** Tab passa de um botão a outro. As setas, Page Up, Page Down, Home e End andam pelas listas. Enter ou espaço aperta o botão.
 
@@ -54,9 +54,9 @@ O programa não usa suas contas. Os dados ficam em `%LOCALAPPDATA%\DropGoblin`, 
 
 O programa só avisa o que confirmou na própria loja, no país configurado no Windows.
 
-**O que é "não confirmado":** o GamerPower divulgou, mas o programa não conseguiu verificar na loja. Não aparece na janela: fica em `%LOCALAPPDATA%\DropGoblin\last-check.txt`, junto com o que vem em breve. Pode ser uma chave distribuída por outro site, um item sempre gratuito ou uma promoção que a loja não lista.
+**O que é "não confirmado":** o GamerPower divulgou a oferta, mas o programa não conseguiu confirmar na loja. Não aparece na janela: fica em `%LOCALAPPDATA%\DropGoblin\last-check.txt`, junto com o que vem em breve. Pode ser uma chave distribuída por outro site, um item sempre gratuito ou uma promoção que a loja não lista.
 
-**Na GOG, resgatar autoriza e-mails de marketing.** Está escrito no botão da loja, e a janela lembra você disso ao abrir a página.
+**Na GOG, resgatar autoriza e-mails de marketing.** Está escrito no botão da loja, e a janela lembra você disso quando você abre a página.
 
 **DLC precisa do jogo.** O programa ainda não verifica se você tem o jogo principal.
 
@@ -67,19 +67,19 @@ O programa **não confirma nada na Luna**. Ele faz duas coisas:
 - **Lembrete semanal:** toda sexta, avisa e põe na lista o link da [página de resgate](https://luna.amazon.com/claims/home). Se o PC ficar desligado na sexta, avisa na checagem seguinte.
 - **Lista do mês:** quando o site [Adrenaline](https://www.adrenaline.com.br) publica a lista, os jogos entram na janela, com as datas e onde resgatar cada um.
 
-O programa lê o feed público do Adrenaline, que guarda só cerca de dois dias de notícias. Com o PC desligado por mais tempo, a lista pode passar, e o lembrete semanal cobre essa falta.
+O programa lê o feed público do Adrenaline, que guarda só cerca de dois dias de notícias. Com o PC desligado por mais tempo, ele pode perder a lista, e o lembrete semanal cobre essa falta.
 
 O resgate exige uma assinatura Prime. Alguns jogos dão um código para usar em outra loja, e essa parte é com você.
 
 ## Resgate automático
 
-O resgate automático fica para um teste futuro e virá desligado. Os termos da Epic têm regra contra bots e os da Steam proíbem automação. Os detalhes estão no [plano](PLANO.md#o-que-dizem-os-termos).
+O resgate automático fica para um teste futuro e virá desligado. Os termos da Epic têm uma regra contra bots, e os da Steam proíbem automação. Os detalhes estão no [plano](PLANO.md#o-que-dizem-os-termos).
 
 ### Limites que o programa respeita
 
 - Não guarda nem digita senhas ou códigos de verificação.
 - Não contorna CAPTCHA nem proteção contra robôs.
-- Fim de semana grátis é só aviso, porque o jogo não fica na conta.
+- Fim de semana grátis não conta como jogo grátis, porque o jogo não fica na conta.
 
 ## Como compilar
 
@@ -125,7 +125,7 @@ powershell -ExecutionPolicy Bypass -File .\empacotar.ps1
 
 Para ver a janela em outra escala de tela, rode `aplicativo\DropGoblin.exe --scale 150`.
 
-Há também uma versão de terminal, que pergunta sobre cada oferta. Ela usa a mesma memória: o que você vir nela não vira notificação nem entra no histórico do aplicativo.
+Há também uma versão de terminal, que pergunta sobre cada oferta. Ela usa a mesma memória: o que você vir nela não vira notificação nem entra no histórico da janela.
 
 ```powershell
 blood run terminal.main
@@ -141,7 +141,7 @@ O teste de conexão roda com `blood run`, na pasta `experimentos\ola_https`.
 |---|---|---|
 | `failed to inspect native archive` | O comando foi rodado no Git Bash, cujo `tar` não abre zip | Use o PowerShell |
 | `UnknownIssuer` | O Windows ainda não baixou o certificado do site ([issue 13097](https://github.com/anomalyco/blood/issues/13097)) | Abra o site uma vez no navegador e tente de novo |
-| Falha ao ligar o programa | Falta o `lld-link` ou o Visual Studio não foi encontrado | Confira o LLVM e use o "x64 Native Tools Command Prompt" |
+| O programa não termina de compilar | Falta o `lld-link` ou o Visual Studio não foi encontrado | Confira o LLVM e use o "x64 Native Tools Command Prompt" |
 
 ## Arquivos
 
@@ -153,7 +153,7 @@ O teste de conexão roda com `blood run`, na pasta `experimentos\ola_https`.
 | [terminal](terminal) | O programa que você abre no terminal |
 | [aplicativo](aplicativo) | A janela, o ícone e as notificações. A janela é desenhada em `desenho.blood`. `ponte.c` é a única parte que não é em Blood |
 | [instalador](instalador) | A receita do instalador |
-| [empacotar.ps1](empacotar.ps1) | Compila e gera o instalador |
+| [empacotar.ps1](empacotar.ps1) | Compila o programa e gera o instalador |
 | [experimentos/ola_https](experimentos/ola_https) | O teste de compilação e HTTPS |
 | [experimentos/janela_tematica](experimentos/janela_tematica) | O primeiro desenho da janela, feito antes de construí-la |
 

@@ -44,11 +44,11 @@ test "ingles: datas, com horas de 12" {
 test "cada prazo da janela nos dois idiomas" {
     let fim = em("2027-01-02T14:00:00Z").ns
     let casos: Vec<(Linha, str, str)> = [
-        (linha(.Ate, fim), "até 02/01 às 11:00", "until Jan 2, 11:00 AM"),
+        (linha(.Ate, fim), "até 02/01 às 11:00", "until Jan 2 at 11:00 AM"),
         (linha(.NoDia("2027-01-02"), 0), "até 02/01", "until Jan 2"),
         (linha(.SemPrazo, 0), "prazo não informado", "no end date given"),
         (linha(.Disponivel, 0), "já disponível", "available now"),
-        (linha(.Desde(29, 12), 0), "a partir de 29/12", "from Dec 29"),
+        (linha(.Desde(8, 1), 0), "a partir de 08/01", "from Jan 8"),
         (linha(.Lembrete, 0), "lembrete semanal", "weekly reminder"),
         (linha(.Avisado("2026-12-30"), 0), "30/12/2026", "Dec 30, 2026"),
     ]
@@ -63,7 +63,7 @@ test "cada prazo da janela nos dois idiomas" {
 test "ingles: relatorio inteiro, sem sobra de portugues" {
     provide { LinguaInglesa, std.sys.Clock.Fixed } {
         let texto = relatorio(ler_epic(GRAVADA, as_22h()?)?, false)?
-        assert texto.contains("Free now, confirmed by the store:")
+        assert texto.contains("Free now, confirmed at the store:")
         assert texto.contains("Epic, game, until Dec 31, 2026 at 4:00 PM")
         assert texto.contains("from Dec 31, 2026 at 4:00 PM until Jan 7, 2027 at 4:00 PM")
         assert texto.contains("No pending news.")
@@ -87,7 +87,7 @@ test "ingles: aviso, falha e situacao" {
         assert um.titulo == "Free on GOG"
         let lembrete = Linha { titulo: "", loja: "Luna", tipo: .None, quando: .Lembrete, link: PAGINA_LUNA, vence: 0 }
         let .Some(luna) = montar_aviso([], [lembrete.clone()])? else { assert false; return }
-        assert luna.texto == "Weekly reminder: time to check this week's Prime games."
+        assert luna.texto == "Weekly reminder: time to check the Prime games."
         assert titulo_da_linha(lembrete) == "Check the Prime games"
     }
 }
@@ -96,12 +96,12 @@ test "falha: o nome da loja nao muda com o idioma, e a memoria muda" {
     let epic = Falha { fonte: "Epic", motivo: .FormatoInesperado(.None) }
     let memoria = Falha { fonte: MEMORIA.clone(), motivo: .MemoriaRecomecada(.NaoLi("seen.json")) }
     provide { LinguaPortuguesa } {
-        assert texto_da_falha(epic) == "Epic: a resposta veio em um formato inesperado (campo: nenhum)"
-        assert texto_da_falha(memoria) == "Memória: não consegui ler seen.json. Comecei uma nova, e avisos antigos podem se repetir."
+        assert texto_da_falha(epic) == "Epic: a resposta veio em um formato inesperado"
+        assert texto_da_falha(memoria) == "Memória: não consegui ler seen.json. Comecei uma memória nova, e avisos antigos podem se repetir."
     }
     provide { LinguaInglesa } {
-        assert texto_da_falha(epic) == "Epic: the reply has an unexpected format (field: none)"
-        assert texto_da_falha(memoria) == "Memory: could not read seen.json. Started a new one, so old alerts may repeat."
+        assert texto_da_falha(epic) == "Epic: the reply has an unexpected format"
+        assert texto_da_falha(memoria) == "Memory: could not read seen.json. I started with an empty memory, so old alerts may repeat."
     }
 }
 
