@@ -50,7 +50,7 @@ pub fn ler_gamerpower(texto: str, agora: std.time.Timestamp) -> Vec<Oferta> fail
         }
         ofertas.push(Oferta {
             loja: lojas_de(n.platforms),
-            titulo: sem_final(n.title.trim(), " Giveaway"),
+            titulo: nome_limpo(sem_final(n.title.trim(), " Giveaway")),
             tipo: if n.tipo == "Game" { .Jogo } else if n.tipo == "DLC" { .Dlc } else { .NaoInformado },
             link: if n.gamerpower_url.starts_with(SITE_GAMERPOWER) && link_seguro(n.gamerpower_url) { n.gamerpower_url.clone() } else { "${SITE_GAMERPOWER}giveaways" },
             inicio: .None,

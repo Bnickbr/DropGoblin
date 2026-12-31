@@ -3,7 +3,7 @@
 [Setup]
 AppId={{6B0B1C59-3C0E-4C57-9C39-0E7E6D5B2F41}
 AppName=DropGoblin
-AppVersion=0.11.1
+AppVersion=0.12.0
 AppPublisher=Bnickbr
 PrivilegesRequired=lowest
 DefaultDirName={localappdata}\Programs\DropGoblin
@@ -68,6 +68,8 @@ Name: "atalho"; Description: "{cm:Atalho}"; Flags: unchecked
 
 [Files]
 Source: "..\aplicativo\DropGoblin.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\aplicativo\vcruntime140.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\aplicativo\vcruntime140_1.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\aplicativo\icone.png"; DestDir: "{app}"; DestName: "DropGoblin.png"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 

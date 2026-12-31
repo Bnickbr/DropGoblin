@@ -46,12 +46,12 @@ Na aba **Promoções**, o goblin pega uma lupa e vigia o preço dos jogos que vo
 2. Se houver mais de um jogo com esse nome, escolha na lista que se abre.
 3. Pronto. Ele avisa quando o desconto chegar a 50%.
 
-**Quer outro desconto?** Clique na etiqueta do jogo e escolha de 25% a 90%. É também ali que você para de vigiar.
+**Quer outro desconto?** Clique no jogo e escolha de 25% a 90%. É também ali que você para de vigiar.
 
 - **A etiqueta fica vermelha** quando o desconto chega ao que você pediu. Os bons negócios sobem para o começo da lista.
 - **O aviso vem uma vez por promoção,** com notificação e a janela aberta nessa aba. Se o desconto aumentar, ele avisa de novo.
 - **O preço** é o da Steam no país configurado no Windows. O programa olha junto com a ronda diária. Uma promoção que comece e acabe entre duas rondas passa sem aviso.
-- **O menor preço já visto** vem do [CheapShark](https://www.cheapshark.com), em dólar, e considera várias lojas de PC. Serve para comparar, porque o recorde em reais pode ser outro.
+- **O menor preço já visto** vem do [CheapShark](https://www.cheapshark.com) e considera várias lojas de PC nos Estados Unidos. O programa mostra quanto ele foi menor que o preço de hoje lá. No Brasil, a diferença pode ser outra.
 - **O botão Ver** abre a oferta pelo endereço do CheapShark quando há desconto. É a condição deles para fornecer os dados.
 - **Cabem 50 jogos.** Por enquanto, só da Steam.
 
@@ -71,11 +71,13 @@ Na aba **Promoções**, o goblin pega uma lupa e vigia o preço dos jogos que vo
 
 **Quando ele verifica:** uma vez por dia. No modo automático, às 14:00 de Brasília (17:00 UTC), porque a Epic troca os jogos pouco antes. Em **Ajustes** você escolhe outra hora, pelo relógio do PC. Se ela for antes da troca, os jogos novos da Epic só aparecem na ronda do dia seguinte. Se o PC estiver desligado na hora marcada, o programa verifica quando você ligar. Se uma loja não responde, tenta de novo a cada 15 minutos e avisa na terceira falha seguida.
 
-**Teclado:** Tab passa de um botão a outro. As setas, Page Up, Page Down, Home e End andam pelas listas. Enter ou espaço aperta o botão.
+**Teclado:** Tab passa de um botão a outro. As setas, Page Up, Page Down, Home e End andam pelas listas. Enter ou espaço aperta o botão. Ctrl+Tab troca de aba, F5 procura na hora e Esc fecha a janela.
 
 **Alto contraste:** se ele estiver ligado no Windows, a janela deixa o desenho de lado e usa a aparência comum.
 
 **Peso:** cerca de 12 MB de memória perto do relógio e 28 MB com a janela aberta. Não usa o processador enquanto espera. Medido neste PC.
+
+**Segurança:** ele só abre links `https` que passaram por uma conferência, corta nomes estranhos vindos das lojas e não pede senha, conta nem permissão de administrador.
 
 O programa não usa suas contas. Os dados ficam em `%LOCALAPPDATA%\DropGoblin`, e a desinstalação pergunta se você quer apagá-los.
 

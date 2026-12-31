@@ -1,0 +1,35 @@
+// O que uma loja mandar de estranho não pode derrubar o programa nem enganar quem lê.
+namespace radar
+
+test "um preço enorme não estoura a conta" {
+    assert centavos("99999999999999999.00").is_none()
+    assert centavos("9999999.99") is .Some(999_999_999)
+}
+
+test "um número de jogo grande demais fica de fora da busca" {
+    assert ler_busca_steam("{\"success\":1,\"results_html\":\"<a data-ds-appid=\\\"99999999999\\\">\",\"total_count\":0}")?.is_empty()
+}
+
+test "o desconto da Steam fica entre 0 e 100" {
+    let casos: Vec<(str, i64)> = [("-9223372036854775807", 0), ("250", 100), ("75", 75)]
+    for (veio, fica) in casos {
+        let p = ler_precos("{\"response\":{\"store_items\":[{\"id\":1,\"success\":1,\"name\":\"X\",\"type\":0,\"best_purchase_option\":{\"formatted_final_price\":\"R$$ 1,00\",\"discount_pct\":$veio}}]}}")?
+        assert p[0].desconto == fica
+    }
+}
+
+test "o nome perde quebras de linha e letras que invertem o texto" {
+    assert nome_limpo("  Hades\n\tII\u{202E}gpj\u{200B}\u{2069} ") == "Hades IIgpj"
+    assert nome_limpo("Pokémon 日本 – “Édition”") == "Pokémon 日本 – “Édition”"
+}
+
+test "um nome sem fim é cortado sem partir uma letra" {
+    let n = nome_limpo(std.text.join(["é" for _ in 0..500], ""))
+    assert n.ends_with("…")
+    assert n.len() == 119 * 2 + 3
+}
+
+test "o nome que vem da loja chega limpo" {
+    let p = ler_precos("{\"response\":{\"store_items\":[{\"id\":1,\"success\":1,\"name\":\"A\\nB\",\"type\":0}]}}")?
+    assert p[0].nome == "A B"
+}

@@ -520,6 +520,25 @@ Pronta em 31/12/2026, na versão 0.11.0. São 206 testes sem acesso às lojas, t
 - **Conferido no programa de verdade, com a Steam:** busca, escolha no menu, mudança do desconto, parar de vigiar, janela e notificação de um bom negócio e a falta de repetição.
 - **Para depois:** GOG e Epic, e o recorde em reais. O [pedido ao Open-SteamDB](https://github.com/LOVAHE/Open-SteamDB/issues/3) foi publicado em 31/12/2026.
 
+## Revisão de design e de segurança: resultado
+
+Pronta em 31/12/2026, na versão 0.12.0. São 216 testes sem acesso às lojas, todos passando.
+
+**Design.** A crítica deu nota 26 de 40 e achou 31 problemas, todos corrigidos. O goblin, o mapa e as cores ficaram.
+
+- **Leitura:** letras maiores e mais nítidas, e frases que cabem no balão nos cinco idiomas.
+- **Retorno:** todo clique responde na hora, e as falhas dizem em palavras comuns o que houve.
+- **Teclado e leitor de tela:** Ctrl+Tab, F5 e Esc, foco mais visível e balão marcado para ser lido quando muda. Não foi conferido com um leitor de tela de verdade.
+- **Segundo monitor:** a janela muda de tamanho ao ir para um monitor com outra escala. Foi conferido com uma mensagem de teste, não com dois monitores.
+- **Menor preço já visto:** virou comparação em porcentagem, em vez de um valor em dólar ao lado de um em reais.
+
+**Segurança.** Foi uma revisão dirigida, não uma auditoria completa. Nenhuma falha grave foi achada.
+
+- **Funciona em mais computadores:** o instalador leva a biblioteca do Visual C++, e o programa não exige mais processador com AVX2. Falta provar em outro PC.
+- **Dados estranhos das lojas** não derrubam o programa: preços, descontos e números absurdos são recusados ou limitados.
+- **Nomes de jogos** perdem letras invisíveis e as que invertem o texto, e são cortados em 120 letras.
+- **Para depois:** publicar o código SHA-256 junto de cada instalador.
+
 ## Projetos de referência
 
 | | [spin311/epic-free-games-claim](https://github.com/spin311/epic-free-games-claim) | [vogler/free-games-claimer](https://github.com/vogler/free-games-claimer) |

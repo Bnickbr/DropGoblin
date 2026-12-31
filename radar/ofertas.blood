@@ -1,6 +1,8 @@
 // O que é comum a todas as lojas.
 namespace radar
 
+const LETRAS_NO_NOME: u64 = 120
+
 @derive(Copy, std.Json)
 pub enum Tipo { Jogo, Dlc, NaoInformado }
 
@@ -24,6 +26,23 @@ pub struct Promocoes {
 }
 
 pub struct FalhaConsulta { pub motivo: Frase }
+
+// O nome do jogo como a loja escreveu, sem o que atrapalharia a leitura: quebras de linha,
+// letras invisíveis e as que invertem a ordem do texto. Um nome sem fim é cortado.
+pub fn nome_limpo(s: str) -> str {
+    let r = ""
+    let i: u64 = 0
+    while i < s.len() {
+        let d = std.text.decode_char(s, i)
+        let c: u32 = d.c
+        let invisivel = (c >= 0x200B && c <= 0x200F) || (c >= 0x202A && c <= 0x202E) || (c >= 0x2060 && c <= 0x206F) || c == 0xFEFF || c == 0x061C
+        if c <= 0x20 || (c >= 0x7F && c <= 0xA0) || c == 0x2028 || c == 0x2029 {
+            if !r.is_empty() && !r.ends_with(" ") { r.push(" ") }
+        } else if !invisivel { r.push(s[i..i + d.len]) }
+        i = i + d.len
+    }
+    encurtar(r.trim(), LETRAS_NO_NOME)
+}
 
 pub fn nome_do_tipo(tipo: Tipo) -> str needs { Lingua } {
     match tipo {

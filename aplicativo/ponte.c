@@ -310,7 +310,9 @@ void resgate_marcar(int id, int sim) { CheckDlgButton(janela, id, sim ? BST_CHEC
 void resgate_focar(int id) {
     SendMessageW(janela, WM_CHANGEUISTATE, MAKEWPARAM(UIS_CLEAR, UISF_HIDEFOCUS), 0);
     HWND h = GetDlgItem(janela, id);
-    SetFocus(h);
+    // Atrás de outra janela, o foco espera. Pedido agora, o Windows daria o programa como ativo, e
+    // o aviso de que você voltou nunca chegaria.
+    if (GetForegroundWindow() == janela) SetFocus(h); else ultimo_foco = h;
     if (h == campo) SendMessageW(h, EM_SETSEL, 0, -1);
 }
 
@@ -500,13 +502,19 @@ unsigned long long resgate_esperar(void) {
     }
 }
 
+// O endereço do programa. Um caminho comprido demais viria cortado, e apontaria para outro arquivo.
+static int onde_estou(wchar_t eu[MAX_PATH]) {
+    DWORD n = GetModuleFileNameW(NULL, eu, MAX_PATH);
+    return n > 0 && n < MAX_PATH;
+}
+
 // O que usa a internet roda em outro processo: a janela não trava e a memória da consulta é
 // devolvida. 0: checa as lojas. 1: procura um jogo. 2: olha os preços.
 int resgate_trabalhar(int qual) {
     static const wchar_t *modos[] = {L"--check", L"--search", L"--prices"};
     HANDLE *vaga = &trabalhos[qual > 0];
     wchar_t eu[MAX_PATH], linha[MAX_PATH + 32];
-    if (*vaga || !GetModuleFileNameW(NULL, eu, MAX_PATH)) return 0;
+    if (*vaga || !onde_estou(eu)) return 0;
     wsprintfW(linha, L"\"%s\" %s", eu, modos[qual]);
     STARTUPINFOW s = {sizeof s};
     PROCESS_INFORMATION p;
@@ -527,7 +535,10 @@ int resgate_chamar_aberto(int pedido) {
     int sair = pedido == 2;
     HWND h = FindWindowW(CLASSE, NULL);
     if (!h) return 0;
-    AllowSetForegroundWindow(ASFW_ANY);
+    // Só a janela do programa pode vir para a frente.
+    DWORD dono = 0;
+    GetWindowThreadProcessId(h, &dono);
+    AllowSetForegroundWindow(dono);
     PostMessageW(h, sair ? MSG_SAIR : MSG_MOSTRAR, pedido, 0);
     for (int i = 0; sair && i < 50 && FindWindowW(CLASSE, NULL); i++) Sleep(100);
     return 1;
@@ -544,7 +555,7 @@ static LSTATUS gravar(const wchar_t *chave, const wchar_t *valor, const wchar_t 
 int resgate_iniciar_com_windows(int sim) {
     wchar_t eu[MAX_PATH], linha[MAX_PATH + 32];
     if (!sim) return RegDeleteKeyValueW(HKEY_CURRENT_USER, CHAVE_INICIO, VALOR_INICIO) == ERROR_SUCCESS;
-    if (!GetModuleFileNameW(NULL, eu, MAX_PATH)) return 0;
+    if (!onde_estou(eu)) return 0;
     wsprintfW(linha, L"\"%s\" --minimized", eu);
     return gravar(CHAVE_INICIO, VALOR_INICIO, linha) == ERROR_SUCCESS;
 }
@@ -553,7 +564,7 @@ int resgate_iniciar_com_windows(int sim) {
 // dropgoblin: é o que o clique na notificação abre. Tudo na conta do usuário.
 int resgate_registrar(void) {
     wchar_t eu[MAX_PATH], linha[MAX_PATH + 32];
-    if (!GetModuleFileNameW(NULL, eu, MAX_PATH)) return 0;
+    if (!onde_estou(eu)) return 0;
     wsprintfW(linha, L"\"%s\" \"%%1\"", eu);
     // O desenho da notificação fica ao lado do programa, com o mesmo nome.
     lstrcpyW(eu + lstrlenW(eu) - 3, L"png");

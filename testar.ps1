@@ -323,10 +323,12 @@ try {
         $p = Abrir 'dropgoblin:deals'
         [void](Esperar { [J]::Visivel -and [J]::Situacao } 10)
         $outra = New-Object Windows.Forms.Form -Property @{ Text = 'outra janela'; Width = 300; Height = 200 }
-        $outra.Show(); $outra.Activate(); [void][J]::SetForegroundWindow($outra.Handle)
-        if (-not (Esperar { [J]::GetForegroundWindow() -eq $outra.Handle } 2)) { $script:ocupado = (Get-Process -Id ([J]::DonoDaFrente) -ErrorAction SilentlyContinue).Name }
+        # O clique vem antes: com a janela atrás, ele a deixaria ativa sem ninguém ter voltado.
         [IO.File]::WriteAllText("$dados\found.json", '')
         [J]::Escrever(114, 'hades'); [J]::Apertar(115)
+        [void](Esperar { [J]::Situacao -match 'olhando na Steam' } 2)
+        $outra.Show(); $outra.Activate(); [void][J]::SetForegroundWindow($outra.Handle)
+        if (-not (Esperar { [J]::GetForegroundWindow() -eq $outra.Handle } 2)) { $script:ocupado = (Get-Process -Id ([J]::DonoDaFrente) -ErrorAction SilentlyContinue).Name }
         # O programa pode estar gravando o arquivo neste instante.
         $achou = Esperar { try { [IO.File]::ReadAllText("$dados\found.json").Length -gt 9 } catch { $false } } 20
         $esperou = -not (Esperar { [J]::MenuAberto } 0.6)

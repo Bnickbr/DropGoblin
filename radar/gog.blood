@@ -53,7 +53,7 @@ pub fn ler_giveaway_gog(texto: str, agora: std.time.Timestamp) -> Option<Oferta>
     if fim <= agora { return .None }
     .Some(Oferta {
         loja: "GOG",
-        titulo: dados.product.title.clone(),
+        titulo: nome_limpo(dados.product.title),
         tipo: match dados.product.product_type ?? "" {
             "game" => .Jogo,
             "dlc" => .Dlc,

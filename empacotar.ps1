@@ -7,6 +7,8 @@ $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $exe = Join-Path $PSScriptRoot 'aplicativo\DropGoblin.exe'
 
+# Sem isto, o programa só abriria em processadores com AVX2, de 2013 para cá.
+$env:BLOOD_CPU = 'generic'
 blood build --release aplicativo.main -o aplicativo/DropGoblin.exe
 if ($LASTEXITCODE -ne 0) { throw 'A compilação falhou.' }
 
@@ -49,6 +51,17 @@ Get-ChildItem "$PSScriptRoot\aplicativo\som\*.wav" | ForEach-Object { Add-Recurs
 if (-not [Win.Recursos]::EndUpdateResourceW($h, $false)) { throw 'Não consegui gravar os recursos.' }
 Copy-Item aplicativo\icone.png aplicativo\DropGoblin.png
 if ($SoPrograma) { return }
+
+# O programa usa a biblioteca do Visual C++, que nem todo Windows tem. Ela vai ao lado dele.
+$visual = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -products * -latest -property installationPath
+$pasta = Get-ChildItem "$visual\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory | Sort-Object FullName | Select-Object -Last 1
+if (-not $pasta) { throw 'Falta a biblioteca do Visual C++ (Build Tools do Visual Studio).' }
+foreach ($nome in 'vcruntime140.dll', 'vcruntime140_1.dll') {
+    $dll = Join-Path $pasta.FullName $nome
+    $assinatura = Get-AuthenticodeSignature $dll
+    if ($assinatura.Status -ne 'Valid' -or $assinatura.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { throw "$nome sem a assinatura da Microsoft." }
+    Copy-Item $dll aplicativo -Force
+}
 
 $iscc = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) { throw 'Falta o Inno Setup 6: winget install JRSoftware.InnoSetup' }

@@ -130,7 +130,7 @@ pub fn ler_precos(texto: str) -> Vec<PrecoDoJogo> fails { FalhaConsulta } {
     if itens.is_empty() { fail FalhaConsulta { motivo: .SteamInesperada } }
     let r: Vec<PrecoDoJogo> = []
     for j in itens {
-        let p = PrecoDoJogo { id: j.id, nome: (j.name ?? "").clone(), situacao: .Sumiu, atual: "", cheio: "", desconto: 0, fim: 0, dlc: false }
+        let p = PrecoDoJogo { id: j.id, nome: nome_limpo(j.name ?? ""), situacao: .Sumiu, atual: "", cheio: "", desconto: 0, fim: 0, dlc: false }
         if j.success == 1 && !p.nome.is_empty() {
             let tipo = tipo_da_steam(j.tipo)
             if tipo is .NaoInformado { continue }
@@ -140,7 +140,8 @@ pub fn ler_precos(texto: str) -> Vec<PrecoDoJogo> fails { FalhaConsulta } {
                 p.situacao = .AVenda
                 p.atual = com_espaco(atual)
                 p.cheio = com_espaco(o.formatted_original_price ?? atual)
-                p.desconto = o.discount_pct ?? 0
+                let d = o.discount_pct ?? 0
+                p.desconto = if d < 0 { 0 } else if d > 100 { 100 } else { d }
                 if p.desconto > 0 && o.active_discounts is .Some(d) && !d.is_empty() && d[0].discount_end_date is .Some(fim) { p.fim = de_segundos(fim)?.ns }
             }
         }
@@ -205,6 +206,8 @@ pub fn centavos(s: str) -> Option<i64> {
     if p.len() > 2 || (p.len() == 2 && (p[1].is_empty() || p[1].len() > 2)) { return .None }
     try {
         let inteiro = std.num.parse_u64(p[0])?
+        // Nenhum jogo custa dez milhões: é mudança de formato.
+        if inteiro > 9_999_999 { return .None }
         let resto = if p.len() == 1 { 0 } else { std.num.parse_u64(p[1])? }
         if p.len() == 2 && p[1].len() == 1 { resto = resto * 10 }
         .Some((inteiro * 100 + resto).to_i64())

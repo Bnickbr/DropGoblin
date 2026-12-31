@@ -42,7 +42,7 @@ pub fn ler_ubisoft(pagina: str, agora: std.time.Timestamp) -> Vec<Oferta> fails 
             }
             ofertas.push(Oferta {
                 loja: "Ubisoft",
-                titulo: o.title.trim().clone(),
+                titulo: nome_limpo(o.title),
                 tipo: .Jogo,
                 link: if !o.links.is_empty() && da_ubisoft(o.links[0].param) { o.links[0].param.clone() } else { PAGINA_UBISOFT.clone() },
                 inicio: .None,

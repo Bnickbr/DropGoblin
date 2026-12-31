@@ -51,8 +51,8 @@ pub fn ler_busca_steam(texto: str) -> Vec<u32> fails { FalhaConsulta } {
         let fim = pedacos[i].find("\"") ?? 0
         // Pacotes trazem vários números separados por vírgula.
         for n in pedacos[i][0..fim].clone().split(",") {
-            let id = (std.num.parse_u64(n) ?? 0).to_u32()
-            if id != 0 && !ids.contains(id) { ids.push(id) }
+            let id = std.num.parse_u64(n) ?? 0
+            if id != 0 && id <= 0xFFFF_FFFF && !ids.contains(id.to_u32()) { ids.push(id.to_u32()) }
         }
     }
     if busca.success != 1 || (busca.total_count > 0 && ids.is_empty()) {
@@ -78,7 +78,7 @@ pub fn ler_itens_steam(texto: str, agora: std.time.Timestamp) -> Vec<Oferta> fai
             }
             ofertas.push(Oferta {
                 loja: "Steam",
-                titulo: nome.clone(),
+                titulo: nome_limpo(nome),
                 tipo: tipo_da_steam(item.tipo),
                 link: "https://store.steampowered.com/app/$appid",
                 inicio: .None,

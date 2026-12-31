@@ -42,7 +42,7 @@ pub fn ler_jogo_itch(texto: str, agora: std.time.Timestamp) -> Option<Oferta> fa
     let .Some(p) = j.sale else { return .None }
     let fim = ler_data(em_utc(p.end_date))?
     if p.rate != 100 || fim <= agora { return .None }
-    .Some(Oferta { loja: "itch.io", titulo: j.title.trim().clone(), tipo: .NaoInformado, link: "", inicio: .None, prazo: .Exato(fim) })
+    .Some(Oferta { loja: "itch.io", titulo: nome_limpo(j.title), tipo: .NaoInformado, link: "", inicio: .None, prazo: .Exato(fim) })
 }
 
 // "https://autor.itch.io/jogo", sem nada depois, ou nada se não for a página de um jogo.

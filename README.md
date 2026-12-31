@@ -46,12 +46,12 @@ In the **Deals** tab, the goblin grabs a magnifying glass and watches the price 
 2. If more than one game matches, choose from the list that opens.
 3. Done. It tells you when the discount reaches 50%.
 
-**Want a different discount?** Click the game's tag and pick from 25% to 90%. That is also where you stop watching it.
+**Want a different discount?** Click the game and pick from 25% to 90%. That is also where you stop watching it.
 
 - **The tag turns red** when the discount reaches what you asked for. Good deals move to the top of the list.
 - **You get one alert per sale,** with a notification and the window open on this tab. If the discount grows, it alerts you again.
 - **The price** is Steam's, for the country set in Windows. The app looks at it during the daily hunt. A sale that starts and ends between two hunts goes unnoticed.
-- **The lowest price ever seen** comes from [CheapShark](https://www.cheapshark.com), in US dollars, and covers several PC stores. Use it as a guide: the record in your currency may be different.
+- **The lowest price ever seen** comes from [CheapShark](https://www.cheapshark.com) and covers several PC stores in the United States. The app shows how much lower it was than today's price there. The difference in your country may not be the same.
 - **The View button** opens the offer through CheapShark's address when there is a discount. That is their condition for providing the data.
 - **There is room for 50 games.** For now, only from Steam.
 
@@ -71,11 +71,13 @@ In the **Deals** tab, the goblin grabs a magnifying glass and watches the price 
 
 **When it checks:** once a day. In automatic mode this is 17:00 UTC, because Epic changes its games shortly before that. In **Settings** you can pick another time, on your PC clock. If it is before the change, new Epic games only show up on the next day's hunt. If the PC is off at the chosen time, it checks when you turn it on. If a store does not answer, it tries again every 15 minutes and tells you after the third failure in a row.
 
-**Keyboard:** Tab moves between buttons. The arrow keys, Page Up, Page Down, Home and End move through the lists. Enter or Space presses the button.
+**Keyboard:** Tab moves between buttons. The arrow keys, Page Up, Page Down, Home and End move through the lists. Enter or Space presses the button. Ctrl+Tab switches tabs, F5 checks right away and Esc closes the window.
 
 **High contrast:** when it is on in Windows, the window drops the artwork and uses the standard Windows look.
 
 **Memory use:** about 12 MB of memory next to the clock and 28 MB with the window open. It uses no CPU while waiting. Measured on one PC.
+
+**Security:** it only opens `https` links that passed a check, trims odd names coming from the stores, and never asks for a password, an account or administrator rights.
 
 The app does not use your accounts. Its data stays in `%LOCALAPPDATA%\DropGoblin`, and the uninstaller asks whether you want to delete it.
 

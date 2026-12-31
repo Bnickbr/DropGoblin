@@ -57,7 +57,7 @@ priv fn sem_html(html: str) -> str {
     for troca in [("&#8211;", "–"), ("&#8217;", "’"), ("&#038;", "&"), ("&nbsp;", " "), ("&amp;", "&")] {
         s = s.replace(troca.0, troca.1)
     }
-    s.trim().clone()
+    nome_limpo(s)
 }
 
 // Os jogos da lista nova ou, na falta dela, o lembrete semanal. Quem chama grava a memória.
