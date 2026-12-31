@@ -1,0 +1,96 @@
+// O último aviso: um jogo que você ainda não abriu e que acaba em menos de um dia.
+namespace radar
+
+fn acaba(titulo: str, quando: str) -> Linha {
+    let l = achado(titulo, "Epic")
+    l.quando = .Ate
+    l.vence = em(quando).ns
+    l
+}
+
+fn no_historico(l: Linha, dia: str) -> Linha {
+    let h = l.clone()
+    h.quando = .Avisado(dia.clone())
+    h
+}
+
+// Os nomes que pedem aviso às 14:00 de 31/12 em Brasília.
+fn pedem(linhas: Vec<Linha>, historico: Vec<Linha>) -> Vec<str> needs { std.sys.Fs } fails { std.sys.IoError } {
+    provide { RelogioEm("2026-12-31T17:00:00Z", -3) } {
+        [l.titulo.clone() for l in para_o_ultimo_aviso(PASTA, linhas, historico)?]
+    }
+}
+
+test "ultimo: so o que acaba em menos de um dia" {
+    provide { std.sys.MemFs } {
+        let linhas = [acaba("A", "2027-01-01T17:00:00Z"), acaba("B", "2027-01-01T17:00:01Z"), acaba("C", "2026-12-31T17:00:00Z"), achado("D", "GOG"), lembrete()].to_vec()
+        assert pedem(linhas, [])? == ["A"].to_vec()
+    }
+}
+
+test "ultimo: jogo aberto ou ja avisado nao pede de novo" {
+    provide { std.sys.MemFs } {
+        let a = acaba("A", "2027-01-01T16:00:00Z")
+        let b = acaba("B", "2027-01-01T16:00:00Z")
+        marcar_aberta(PASTA, a)?
+        assert pedem([a.clone(), b.clone()], [])? == ["B"].to_vec()
+        marcar_avisadas(PASTA, [b.clone()])?
+        assert pedem([a.clone(), b.clone()], [])?.is_empty()
+        // Avisar não marca o jogo como aberto, e abrir depois não apaga o aviso.
+        assert !foi_aberta(PASTA, b)
+        marcar_aberta(PASTA, acaba("C", "2027-01-01T16:00:00Z"))?
+        assert pedem([b.clone()], [])?.is_empty()
+        // Uma promoção nova do mesmo jogo avisa outra vez.
+        assert pedem([acaba("B", "2027-01-01T15:00:00Z")], [])? == ["B"].to_vec()
+    }
+}
+
+test "ultimo: o que apareceu hoje espera ate amanha" {
+    provide { std.sys.MemFs } {
+        let a = acaba("A", "2027-01-01T16:00:00Z")
+        assert pedem([a.clone()], [no_historico(a, "2026-12-31")])?.is_empty()
+        assert pedem([a.clone()], [no_historico(a, "2026-12-30")])?.len() == 1
+    }
+}
+
+test "ultimo: arquivo da versao anterior continua valendo" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all(PASTA)?
+        std.sys.write_text("$PASTA\\opened.json", "{\"chaves\":[\"Epic|A\"]}")?
+        assert pedem([acaba("A", "2027-01-01T16:00:00Z")], [])?.is_empty()
+    }
+}
+
+test "ultimo: um jogo aparece com a hora, nos cinco idiomas" {
+    let a = [acaba("Anna's Quest", "2027-01-01T16:00:00Z")].to_vec()
+    provide { RelogioEm("2026-12-31T17:00:00Z", -3) } {
+        provide { LinguaPortuguesa } {
+            assert ultimo_aviso(a)?.titulo == "Último aviso!"
+            assert ultimo_aviso(a)?.texto == "Anna's Quest some amanhã às 13:00."
+            assert fala_do_ultimo(a)?.texto == "Anna's Quest some amanhã às 13:00."
+            assert !ultimo_aviso(a)?.tesouro
+        }
+        provide { LinguaInglesa } { assert ultimo_aviso(a)?.texto == "Anna's Quest vanishes tomorrow at 1:00 PM." }
+        provide { LinguaEspanhola } { assert ultimo_aviso(a)?.texto == "Anna's Quest desaparece mañana a las 13:00." }
+        provide { LinguaItaliana } { assert ultimo_aviso(a)?.texto == "Anna's Quest sparisce domani alle 13:00." }
+        provide { LinguaFrancesa } { assert ultimo_aviso(a)?.texto == "Anna's Quest disparaît demain à 13h00." }
+    }
+}
+
+test "ultimo: varios jogos viram um aviso so" {
+    let a = acaba("A", "2027-01-01T16:00:00Z")
+    provide { LinguaPortuguesa, RelogioEm("2026-12-31T17:00:00Z", -3) } {
+        let dois = [a.clone(), acaba("B", "2027-01-01T16:00:00Z")].to_vec()
+        assert ultimo_aviso(dois)?.texto == "A (Epic) e B (Epic)"
+        assert fala_do_ultimo(dois)?.texto == "2 jogos somem em menos de um dia."
+        let seis = [a.clone(), a.clone(), a.clone(), a.clone(), a.clone(), a.clone()].to_vec()
+        assert ultimo_aviso(seis)?.texto == "A (Epic), A (Epic), A (Epic) e mais 3 jogos"
+    }
+}
+
+test "ultimo: nome comprido encolhe no balao para a hora caber" {
+    let a = [acaba("Train Sim World® 7: Metrolink Holiday Train Pack (DLC)", "2027-01-01T16:00:00Z")].to_vec()
+    provide { LinguaPortuguesa, RelogioEm("2026-12-31T17:00:00Z", -3) } {
+        assert fala_do_ultimo(a)?.texto == "Train Sim World® 7: Metrolink Hol… some amanhã às 13:00."
+    }
+}

@@ -483,6 +483,18 @@ Pronto em 31/12/2026, na versão 0.8.0. São 159 testes sem acesso às lojas, to
 - **Muitos jogos de uma vez:** a notificação cita três e diz quantos mais há.
 - **Tempo da busca:** cerca de 7 segundos com todas as lojas marcadas.
 
+## Último aviso: resultado
+
+Pronto em 31/12/2026, na versão 0.9.0. São 166 testes sem acesso às lojas, todos passando.
+
+- **Quando avisa:** falta menos de um dia, a página do jogo não foi aberta pelo programa e o jogo não apareceu hoje. Só vale para prazo com hora exata, informado pela loja.
+- **Quem olha o prazo é a janela, a cada minuto.** A checagem diária não serve: ela roda às 14:00 de Brasília, e o jogo da Epic acaba às 13:00.
+- **O que acontece:** a janela abre por cima, sem tirar o teclado, e sai uma notificação. O baú não toca. Em tela cheia ou com a tela bloqueada, espera. Com "Não perturbe", abre em silêncio.
+- **Uma vez só:** o aviso fica anotado em `opened.json`, junto com o prazo. Se o jogo voltar em outra promoção, avisa de novo, a não ser que você já tenha aberto a página dele antes.
+- **Vários jogos no mesmo momento** viram um aviso só.
+- **Conferido no programa de verdade:** a janela, a notificação e a falta de repetição. O som não foi medido.
+- **Limite:** se o PC ficar desligado no último dia inteiro, não há aviso.
+
 ## Projetos de referência
 
 | | [spin311/epic-free-games-claim](https://github.com/spin311/epic-free-games-claim) | [vogler/free-games-claimer](https://github.com/vogler/free-games-claimer) |

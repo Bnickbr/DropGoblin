@@ -21,6 +21,8 @@ It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new
 
 **It stays out of your way.** When Windows starts, only the goblin shows up, next to the clock. The window opens when you click it or when a new game appears, with the sound of a treasure chest opening. It comes up on top of other windows but does not interrupt your typing. If something is full screen or the PC is locked, it waits until you are back.
 
+**Last call.** If a game ends in less than a day and you have not opened its page from the app, the window comes up one more time, with a notification. This happens only once per promotion. The app cannot tell whether you already claimed the game some other way. Luna games have no last call, because the app does not know when they end.
+
 | You want to | Do this |
 |---|---|
 | See the list | Click the goblin or the notification |

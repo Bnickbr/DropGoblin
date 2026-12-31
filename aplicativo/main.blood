@@ -188,6 +188,7 @@ fn ficar_aberto(escondido: bool, escala: i32, minuto: i32) -> u8 needs { Ponte, 
             if Ponte.visivel() != 0 { ler(mut t); pintar(mut t) }
             checar_se_for_hora(mut t)
             aparecer(mut t)
+            ultimo_aviso(mut t)
             olhar_em_volta(mut t)
         }
         if evento == EV_CHECOU {
@@ -279,6 +280,27 @@ fn aparecer(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock
     Ponte.aparecer()
     if radar.faz_barulho(quem) { Ponte.som(SOM_DO_BAU) }
     t.sorrindo = false
+}
+
+// No último dia de um jogo que você não abriu, a janela aparece mais uma vez. O baú não
+// toca, porque não é tesouro novo: o som é o da notificação.
+fn ultimo_aviso(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    // Um jogo novo tem a vez. No meio de uma busca, a lista ainda pode mudar.
+    if t.sorrindo || t.verificando { return }
+    try {
+        let quais = radar.para_o_ultimo_aviso(t.pasta, t.estado.agora, t.estado.historico)?
+        if quais.is_empty() || Ponte.atencao() > 1 { return }
+        // Primeiro anota: sem isso, uma falha ao gravar repetiria o aviso a cada minuto.
+        radar.marcar_avisadas(t.pasta, quais)?
+        t.recado = .Some(radar.fala_do_ultimo(quais)?)
+        t.minutos_do_recado = PAUSA
+        ler(mut t)
+        // Quem acaba antes fica no alto da lista.
+        t.mapa = 0
+        desenhar_janela(mut t)
+        Ponte.aparecer()
+        let _ = Ponte.notificar(radar.utf16z(radar.xml_do_aviso(radar.ultimo_aviso(quais)?)))
+    } catch { std.sys.IoError { .. } => return }
 }
 
 fn olhar_em_volta(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {

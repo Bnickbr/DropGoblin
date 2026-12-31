@@ -21,6 +21,8 @@ Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma l
 
 **Ele não atrapalha.** Quando o Windows liga, só o goblin aparece, perto do relógio. A janela abre quando você clica nele ou quando surge um jogo novo, com um som de baú abrindo. Ela fica por cima das outras, mas não interrompe o que você está digitando. Em tela cheia ou com a tela bloqueada, espera você voltar.
 
+**Último aviso.** Se um jogo acaba em menos de um dia e você ainda não abriu a página dele pelo programa, a janela aparece mais uma vez, com uma notificação. É uma vez só por promoção. O programa não sabe se você já resgatou o jogo por outro caminho. Jogos da Luna não têm último aviso, porque o programa não sabe quando eles acabam.
+
 | Você quer | Faça |
 |---|---|
 | Ver a lista | Clique no goblin ou na notificação |

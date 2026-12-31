@@ -462,8 +462,8 @@ static HRESULT fabrica(const wchar_t *classe, REFIID id, void **out) {
     return r;
 }
 
-// Notificação do Windows. Devolve 0 se deu certo, ou o código do erro. O programa que
-// chama termina logo depois, então não há o que liberar.
+// Notificação do Windows. Devolve 0 se deu certo, ou o código do erro. Nada é liberado: a
+// checagem termina logo depois, e a janela só chama no último aviso, poucas vezes por mês.
 int resgate_notificar(const wchar_t *xml) {
     HSTRING classe = NULL, texto = NULL, app = NULL;
     IInspectable *base = NULL;
@@ -474,6 +474,7 @@ int resgate_notificar(const wchar_t *xml) {
     Notificacao *n = NULL;
     Notificador *quem = NULL;
     HRESULT r = RoInitialize(RO_INIT_MULTITHREADED);
+    if (r == RPC_E_CHANGED_MODE) r = S_OK;  // a janela já iniciou o seu
     if (SUCCEEDED(r)) r = WindowsCreateString(RuntimeClass_Windows_Data_Xml_Dom_XmlDocument, lstrlenW(RuntimeClass_Windows_Data_Xml_Dom_XmlDocument), &classe);
     if (SUCCEEDED(r)) r = WindowsCreateString(xml, lstrlenW(xml), &texto);
     if (SUCCEEDED(r)) r = WindowsCreateString(ID_APP, lstrlenW(ID_APP), &app);

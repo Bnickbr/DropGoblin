@@ -40,6 +40,8 @@ pub fn em_portugues(f: Frase) -> str {
         .MaisJogos(n) => "mais $n jogos",
         .NaoConseguiVerTudo => "Não consegui ver tudo",
 
+        .UltimoAviso => "Último aviso!",
+        .VariosSomem(n) => "$n jogos somem em menos de um dia.",
         .DicaDoIcone(n) => if n == 0 { "DropGoblin: nenhum jogo grátis agora" } else if n == 1 { "DropGoblin: 1 jogo grátis agora" } else { "DropGoblin: $n jogos grátis agora" },
         .Abrir => "Abrir",
         .Sair => "Sair",

@@ -1,0 +1,58 @@
+// O último aviso: um jogo que você ainda não abriu e que acaba em menos de um dia. Quem
+// olha o prazo é a janela, a cada minuto. A checagem diária pode acontecer depois do fim.
+namespace radar
+
+const LETRAS_NO_BALAO: u64 = 34
+
+// "linhas" é o que está na janela.
+pub fn para_o_ultimo_aviso(pasta: str, linhas: Vec<Linha>, historico: Vec<Linha>) -> Vec<Linha> needs { std.sys.Clock, std.sys.Fs } fails { std.sys.IoError } {
+    let agora = std.sys.Clock.wall()
+    let r: Vec<Linha> = []
+    for l in linhas {
+        if l.quando is .Ate && l.vence > agora.ns && l.vence - agora.ns <= NS_POR_DIA { r.push(l.clone()) }
+    }
+    if r.is_empty() { return r }
+    // O que apareceu hoje já foi avisado hoje.
+    let hoje = std.time.format_date(std.time.local(agora)?.date)
+    let de_hoje: Vec<str> = []
+    for h in historico {
+        if h.quando is .Avisado(dia) && dia == hoje { de_hoje.push(chave_da_linha(h)) }
+    }
+    let a = abertas(pasta)
+    r.retain({ l => !a.chaves.contains(chave_da_linha(l)) && !a.avisadas.contains(chave_do_fim(l)) && !de_hoje.contains(chave_da_linha(l)) })
+    r
+}
+
+pub fn marcar_avisadas(pasta: str, linhas: Vec<Linha>) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let a = abertas(pasta)
+    for l in linhas { a.avisadas.push(chave_do_fim(l)) }
+    salvar_abertas(pasta, a)?
+}
+
+priv fn chave_do_fim(l: Linha) -> str { "${chave_da_linha(l)}|${l.vence}" }
+
+pub fn ultimo_aviso(linhas: Vec<Linha>) -> Aviso needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
+    let texto = if linhas.len() == 1 { "${linhas[0].titulo} ${prazo(linhas[0])?}." } else {
+        let partes = nomes_dos_jogos(linhas)
+        let ultimo = partes.pop() ?? ""
+        "${std.text.join(partes, ", ")} ${dizer(.E(ultimo))}"
+    }
+    Aviso { titulo: dizer(.UltimoAviso), texto, tesouro: false }
+}
+
+pub fn fala_do_ultimo(linhas: Vec<Linha>) -> Fala needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
+    let texto = if linhas.len() == 1 { "${encurtar(linhas[0].titulo, LETRAS_NO_BALAO)} ${prazo(linhas[0])?}." } else { dizer(.VariosSomem(linhas.len())) }
+    Fala { titulo: dizer(.UltimoAviso), texto }
+}
+
+priv fn encurtar(s: str, letras: u64) -> str {
+    let i: u64 = 0
+    let n: u64 = 0
+    let corte: u64 = 0
+    while i < s.len() {
+        n = n + 1
+        i = i + std.text.decode_char(s, i).len
+        if n == letras - 1 { corte = i }
+    }
+    if n <= letras { s.clone() } else { "${s[0..corte].trim()}…" }
+}

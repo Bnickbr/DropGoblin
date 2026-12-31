@@ -188,6 +188,24 @@ try {
     $agora = ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) * 1000000
     $hora = 3600000000000
 
+    # Um jogo achado ontem e não aberto acaba em 10 horas: a janela abre uma vez só.
+    $perto = @{ titulo = 'Quase no fim'; loja = 'GOG'; tipo = 'Jogo'; quando = 'Ate'; link = 'ftp://exemplo'; vence = [long]($agora + 10 * $hora) }
+    $ontem = $perto.Clone(); $ontem.quando = @{ Avisado = @{ '0' = (Get-Date).AddDays(-1).ToString('yyyy-MM-dd') } }
+    Gravar @($perto) $agora @($ontem)
+    Remove-Item "$dados\opened.json" -ErrorAction SilentlyContinue
+    $p = Abrir '--minute 200'
+    $abriu = Esperar { [J]::Visivel } 5
+    $disse = [J]::Situacao
+    if ($Fotos) { [J]::Foto("$album\ultimo-aviso.png") }
+    Conferir 'último aviso abre a janela' ($abriu -and $disse -match 'Quase no fim' -and -not [J]::NaFrente -and -not [J]::PresaNoTopo) "- $disse"
+    # As notificações que o Windows guardou deste programa.
+    $textos = { try { @([Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]::History.GetHistory('Bnickbr.DropGoblin') | ForEach-Object { $_.Content.InnerText }) -join '|' } catch { "erro: $_" } }
+    Conferir 'último aviso vira notificação' (Esperar { (& $textos) -match 'Quase no fim' } 3)
+    Fechar $p
+    $p = Abrir '--minute 200'
+    Conferir 'último aviso não se repete' (-not (Esperar { [J]::Visivel } 1.5))
+    Fechar $p; $p = $null
+
     # Desmarca a primeira loja, a Epic, pelo menu, e confere que o jogo dela some da janela.
     $um = { param($t, $l) @{ titulo = $t; loja = $l; tipo = 'Jogo'; quando = 'Ate'; link = 'ftp://exemplo'; vence = [long]($agora + 80 * $hora) } }
     Gravar @((& $um 'Da Epic' 'Epic'), (& $um 'Da GOG' 'GOG')) $agora
@@ -250,6 +268,8 @@ try {
     }
 } finally {
     if ($p -and -not $p.HasExited) { $p.Kill() }
+    # Limpa a central, inclusive de avisos antigos do DropGoblin.
+    try { [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]::History.Clear('Bnickbr.DropGoblin') } catch { 'As notificações de teste ficaram na central do Windows.' }
     if ($tela -and -not $tela.IsDisposed) { $tela.Close() }
     foreach ($c in $chaves) {
         if (Test-Path "HKCU:\$c") { Remove-Item -Recurse -Force "HKCU:\$c" }

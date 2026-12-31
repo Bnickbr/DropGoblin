@@ -51,6 +51,11 @@ pub enum Frase {
     MaisJogos(u64),
     NaoConseguiVerTudo,
 
+    // O prazo vem depois do nome do jogo: "Anna's Quest some hoje às 13:00."
+    UltimoAviso,
+    // Sempre dois ou mais.
+    VariosSomem(u64),
+
     // Ícone perto do relógio e o menu dele.
     DicaDoIcone(u64),
     Abrir,

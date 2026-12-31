@@ -1,5 +1,5 @@
 // O que a janela do aplicativo mostra. Quem consulta as lojas grava em state.json, e
-// a janela só lê. O que você abriu fica em outro arquivo, opened.json, gravado só pela
+// a janela só lê. O que você abriu e os últimos avisos ficam em outro arquivo, opened.json, gravado só pela
 // janela: assim os dois podem trabalhar ao mesmo tempo sem apagar nada um do outro.
 namespace radar
 
@@ -8,6 +8,7 @@ namespace radar
 const HORA_DA_CHECAGEM: i64 = 17
 const TENTATIVAS_ATE_AVISAR: u64 = 3
 const MAIOR_HISTORICO: u64 = 500
+const CABEM_NO_AVISO: u64 = 4
 const NS_POR_DIA: i64 = 86_400_000_000_000
 
 // Dias em texto são "2026-12-30". Desde guarda dia e mês. Os dois últimos são do histórico.
@@ -32,7 +33,7 @@ pub struct Estado {
 }
 
 @derive(std.Json)
-struct Abertas { chaves: Vec<str> }
+struct Abertas { chaves: Vec<str>, avisadas: Vec<str> = [] }
 
 // "tesouro" é se há jogo novo. Falha e lembrete também viram aviso.
 pub struct Aviso { pub titulo: str, pub texto: str, pub tesouro: bool }
@@ -197,13 +198,8 @@ pub fn montar_aviso(novas: Vec<Linha>, da_luna: Vec<Linha>) -> Option<Aviso> nee
     }
     let jogos = novas.len()
     let ultimo = ""
-    let partes: Vec<str> = []
-    let cabem = if novas.len() > 4 { 3 } else { novas.len() }
-    for i in 0..cabem { partes.push("${novas[i].titulo} (${novas[i].loja})") }
-    let resto = novas.len() - cabem
-    if resto > 0 {
-        if da_luna.is_empty() { ultimo = dizer(.MaisJogos(resto)) } else { partes.push(dizer(.MaisJogos(resto))) }
-    }
+    let partes = nomes_dos_jogos(novas)
+    if novas.len() > CABEM_NO_AVISO && da_luna.is_empty() { ultimo = partes.pop() ?? "" }
     if !da_luna.is_empty() {
         if da_luna[0].quando is .Lembrete {
             if partes.is_empty() {
@@ -228,6 +224,15 @@ pub fn montar_aviso(novas: Vec<Linha>, da_luna: Vec<Linha>) -> Option<Aviso> nee
     let texto = std.text.join(partes, ", ")
     if !ultimo.is_empty() { texto = "$texto ${dizer(.E(ultimo))}" }
     .Some(Aviso { titulo: if jogos == 1 { dizer(.NovoJogoGratis) } else { dizer(.NovosJogosGratis) }, texto, tesouro: true })
+}
+
+// Com jogos demais, cita três e conta o resto.
+priv fn nomes_dos_jogos(linhas: Vec<Linha>) -> Vec<str> needs { Lingua } {
+    let citados = if linhas.len() > CABEM_NO_AVISO { 3 } else { linhas.len() }
+    let partes: Vec<str> = []
+    for i in 0..citados { partes.push("${linhas[i].titulo} (${linhas[i].loja})") }
+    if citados < linhas.len() { partes.push(dizer(.MaisJogos(linhas.len() - citados))) }
+    partes
 }
 
 // Uma checagem por dia, depois da troca da Epic. Com o PC desligado nessa hora, ela
@@ -259,6 +264,10 @@ pub fn marcar_aberta(pasta: str, l: Linha) needs { std.sys.Fs } fails { std.sys.
     let c = chave_da_linha(l)
     if a.chaves.contains(c) { return }
     a.chaves.push(move c)
+    salvar_abertas(pasta, a)?
+}
+
+priv fn salvar_abertas(pasta: str, a: Abertas) needs { std.sys.Fs } fails { std.sys.IoError } {
     std.sys.Fs.make_dir_all(pasta)?
     std.sys.Fs.write_atomic("$pasta\\opened.json", std.json.encode(a))?
 }

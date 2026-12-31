@@ -41,6 +41,8 @@ pub fn em_frances(f: Frase) -> str {
         .MaisJogos(n) => "$n autres jeux",
         .NaoConseguiVerTudo => "Je n'ai pas pu tout vérifier",
 
+        .UltimoAviso => "Dernier rappel\u{A0}!",
+        .VariosSomem(n) => "$n jeux disparaissent dans moins d'un jour.",
         .DicaDoIcone(n) => if n == 0 { "DropGoblin\u{A0}: aucun jeu gratuit" } else if n == 1 { "DropGoblin\u{A0}: 1 jeu gratuit" } else { "DropGoblin\u{A0}: $n jeux gratuits" },
         .Abrir => "Ouvrir",
         .Sair => "Quitter",
