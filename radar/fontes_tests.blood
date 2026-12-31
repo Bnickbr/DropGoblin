@@ -36,7 +36,7 @@ test "steam: busca sem resultados e normal" {
 
 test "steam: busca com resultados que nao sei ler e falha" {
     let texto = r#"{"success":1,"results_html":"<div>novo</div>","total_count":3}"#
-    let motivo = try { let _ = ler_busca_steam(texto)?; "não falhou" } catch { FalhaConsulta { motivo } => motivo.pt }
+    let motivo = try { let _ = ler_busca_steam(texto)?; "não falhou" } catch { FalhaConsulta { motivo } => em_portugues(motivo) }
     assert motivo.contains("formato")
 }
 
@@ -58,7 +58,7 @@ test "steam: promocao vencida nao entra" {
 
 test "steam: resposta sem itens e falha" {
     let agora = as_22h()?
-    let motivo = try { let _ = ler_itens_steam(r#"{"response":{}}"#, agora)?; "não falhou" } catch { FalhaConsulta { motivo } => motivo.pt }
+    let motivo = try { let _ = ler_itens_steam(r#"{"response":{}}"#, agora)?; "não falhou" } catch { FalhaConsulta { motivo } => em_portugues(motivo) }
     assert motivo.contains("formato")
 }
 
@@ -119,7 +119,7 @@ test "tudo junto: uma fonte fora do ar nao derruba as outras" {
         http.ClientStubCtrl.on_get("/api/filter", 201, "{\"status\":0}")
         let c = consultar_tudo(as_22h()?)
         assert c.falhas.len() == 1
-        assert c.falhas[0].pt.starts_with("Epic: ")
+        assert c.falhas[0].fonte == "Epic"
         assert c.promocoes.agora.len() == 1
         assert c.promocoes.nao_confirmadas.len() == 0
     }

@@ -147,7 +147,7 @@ O teste de conexão roda com `blood run`, na pasta `experimentos\ola_https`.
 |---|---|
 | [PLANO.md](PLANO.md) | Decisões, riscos, arquitetura e etapas |
 | [BLOOD.md](BLOOD.md) | O que é a linguagem, para que serve e onde ainda falha |
-| [radar](radar) | A lógica e os testes. Os textos nos dois idiomas ficam junto do código, em pares |
+| [radar](radar) | A lógica e os testes. Tudo que o programa diz está listado em `textos.blood`, com um arquivo por idioma: `textos_pt.blood` e `textos_en.blood` |
 | [terminal](terminal) | O programa que você abre no terminal |
 | [aplicativo](aplicativo) | A janela, o ícone e as notificações. A janela é desenhada em `desenho.blood`. `ponte.c` é a única parte que não é em Blood |
 | [instalador](instalador) | A receita do instalador |

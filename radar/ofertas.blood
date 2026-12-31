@@ -23,33 +23,25 @@ pub struct Promocoes {
     pub nao_confirmadas: Vec<Oferta>,
 }
 
-pub struct FalhaConsulta { pub motivo: Texto }
+pub struct FalhaConsulta { pub motivo: Frase }
 
 pub fn nome_do_tipo(tipo: Tipo) -> str needs { Lingua } {
     match tipo {
-        .Jogo => dizer("jogo", "game"),
+        .Jogo => dizer(.Jogo),
         .Dlc => "DLC",
-        .NaoInformado => dizer("tipo não informado", "type not given"),
+        .NaoInformado => dizer(.TipoNaoInformado),
     }
 }
 
 pub fn texto_do_prazo(p: Prazo) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
     match p {
-        .Exato(fim) => {
-            let d = data(fim)?
-            dizer("até $d", "until $d")
-        },
-        .Dia(d) => {
-            let dia = data_curta(std.time.format_date(d), true)
-            dizer("até $dia, hora não informada", "until $dia, time not given")
-        },
-        .NaoInformado => dizer("prazo não informado", "no end date given"),
+        .Exato(fim) => dizer(.Ate(data(fim)?)),
+        .Dia(d) => dizer(.AteSemHora(data_curta(std.time.format_date(d), true))),
+        .NaoInformado => dizer(.PrazoNaoInformado),
     }
 }
 
 pub fn data(quando: std.time.Timestamp) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
     let local = std.time.local(quando)?
-    let dia = data_curta(std.time.format_date(local.date), true)
-    let h = hora(local)
-    dizer("$dia às $h", "$dia at $h")
+    dizer(.DiaEHora { dia: data_curta(std.time.format_date(local.date), true), hora: hora(local) })
 }

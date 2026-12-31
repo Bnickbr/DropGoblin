@@ -109,7 +109,7 @@ test "toca: falha de loja aparece na fala, com ou sem jogo" {
     provide { LinguaPortuguesa, RelogioEm(NOITE_30, -3) } {
         let e = estado_vazio()
         e.ultima_tentativa = em(NOITE_30).ns
-        e.falhas = [t("Epic: a consulta não funcionou: x", "Epic: x"), t("Adrenaline: y", "Adrenaline: y")]
+        e.problemas = ["Epic", "Adrenaline"]
         let f = fala([], e, false)?
         assert f.titulo == "Não farejei tudo..."
         assert f.texto == "Tive problema com: Epic, Adrenaline."
@@ -206,7 +206,7 @@ test "toca: o goblin dorme sem nada, procura na duvida e sorri com tesouro" {
     assert animo([], e, false) is .Dorme
     assert animo([], e, true) is .Procura
     assert animo([linha(.SemPrazo, 0)], e, false) is .Sorri
-    e.falhas = [t("Epic: x", "Epic: x")]
+    e.problemas = ["Epic"]
     assert animo([], e, false) is .Procura
 }
 

@@ -65,7 +65,7 @@ priv struct Periodo { start_date: str, end_date: str, discount_setting: Desconto
 priv struct Desconto { discount_percentage: i64 }
 
 pub fn consultar_epic(agora: std.time.Timestamp) -> Promocoes needs { http.Client, Lingua } fails { FalhaConsulta } {
-    let local = dizer("pt-BR", "en-US")
+    let local = idioma_na_epic(Lingua.idioma())
     let p = ler_epic(texto_de(baixar(url_epic(Lingua.pais(), local))?)?, agora)?
     // ler_epic monta os links em português. A página é a mesma nos dois idiomas.
     for i in 0..p.agora.len() { p.agora[i].link = p.agora[i].link.replace("/pt-BR/", "/$local/") }
@@ -81,7 +81,7 @@ pub fn ler_epic(texto: str, agora: std.time.Timestamp) -> Promocoes fails { Falh
     let resposta = decodificar<Resposta>(texto)?
     let itens = resposta.data.catalogo.busca.elements
     // A Epic sempre lista alguma coisa. Lista vazia indica problema, não falta de jogos.
-    if itens.is_empty() { fail FalhaConsulta { motivo: t("a resposta veio com a lista vazia", "the reply came with an empty list") } }
+    if itens.is_empty() { fail FalhaConsulta { motivo: .ListaVazia } }
 
     let p = Promocoes { agora: [], em_breve: [], nao_confirmadas: [] }
     for item in itens {
@@ -112,7 +112,7 @@ priv fn separar(mut p: Promocoes, item: Item, grupo: Grupo, agora: std.time.Time
 
 pub fn ler_data(s: str) -> std.time.Timestamp fails { FalhaConsulta } {
     try { std.time.parse_rfc3339(s)? } catch {
-        std.Malformed { .. } => fail FalhaConsulta { motivo: t("não entendi a data \"$s\"", "could not read the date \"$s\"") },
+        std.Malformed { .. } => fail FalhaConsulta { motivo: .DataEstranha(s.clone()) },
     }
 }
 

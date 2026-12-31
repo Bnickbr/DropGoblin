@@ -1,0 +1,143 @@
+// Tudo que o programa diz. Aqui fica a lista de frases, e cada idioma tem um arquivo com
+// uma linha por frase: textos_pt.blood e textos_en.blood. Se faltar a tradução de alguma,
+// o programa não compila.
+//
+// Para somar um idioma: um arquivo novo desses, e os lugares de lingua.blood em que o
+// compilador reclamar.
+namespace radar
+
+pub enum Frase {
+    // Datas e horas.
+    Data { ano: str, mes: i64, dia: i64 },
+    DiaDoMes { mes: i64, dia: i64 },
+    Hora { hora: i64, minuto: i64 },
+    Ontem,
+    Hoje,
+    Amanha,
+    // Dia e hora juntos: numa frase comum, e depois de "some hoje".
+    DiaEHora { dia: str, hora: str },
+    SomeNaHora { some: str, hora: str },
+
+    // Tipo e prazo de um jogo.
+    Jogo,
+    TipoNaoInformado,
+    PrazoNaoInformado,
+    Ate(str),
+    AteODiaEHora { dia: str, hora: str },
+    AteSemHora(str),
+    APartirDe(str),
+    De,
+    JaDisponivel,
+    SomeHoje,
+    SomeAmanha,
+
+    // Prime Gaming, na Luna.
+    OlharJogosDoPrime,
+    ListaDoMes,
+    LembreteSemanal,
+
+    // Notificações do Windows.
+    GratisNa(str),
+    NovosJogosGratis,
+    JogosNaLuna,
+    DiaDeOlharOPrime,
+    EOLembreteDaLuna,
+    QuantosNaLuna(u64),
+    NaoConseguiVerTudo,
+
+    // Ícone perto do relógio e o menu dele.
+    DicaDoIcone(u64),
+    Abrir,
+    Sair,
+
+    // A janela. Os botões são estreitos: "Pegar" e "Olhar" têm 100 pontos de largura.
+    FarejarAgora,
+    BotaoFarejando,
+    IniciarComOWindows,
+    TesourosDeAgora,
+    JaFarejados,
+    Pegar,
+    Olhar,
+    MarcaDeAberta,
+    LidaComoAberta,
+    Subir,
+    Descer,
+    ComoPegar,
+    HistoricoVazio,
+    NenhumJogoAgora,
+    PodeFechar,
+    MapaEmBranco,
+    JogosAparecemAqui,
+
+    // O que o goblin diz no balão: um título curto e uma ou duas linhas embaixo.
+    Farejando,
+    UmInstante,
+    FarejeiUm,
+    Farejei(u64),
+    EstaNoMapa,
+    // Estas quatro recebem um prazo, como "some hoje às 13:00" ou "até 02/01 às 11:00".
+    EleSome(str),
+    OPrimeiroSome(str),
+    DaParaPegar(str),
+    OPrimeiroVai(str),
+    NaoFarejeiTudo,
+    TiveProblemaCom(str),
+    AindaNaoFarejei,
+    CliqueEmFarejar,
+    JaOlhouALuna,
+    EOLembreteDoPrime,
+    NadaPorAqui,
+    FarejoDeNovo(str),
+    UltimaRonda(str),
+    AbriAPagina,
+    AgoraEComVoce,
+    MarketingDaGog,
+    EsseEuNaoAbro,
+    LinkInseguro(str),
+    NaoDeuCerto,
+    NaoAbriAPagina(str),
+    AChecagemFalhou,
+    NaoConseguiComecar,
+    TentoDeNovo(u64),
+    SemRelogio,
+
+    // Por que algo falhou. Aparece na lista completa, no terminal e na notificação.
+    Memoria,
+    ConsultaFalhou(str),
+    RespostaIlegivel(str),
+    FormatoInesperado(Option<str>),
+    ListaVazia,
+    DataEstranha(str),
+    PrazoEstranho(i64),
+    GogVazia,
+    GogInesperada,
+    SteamInesperada,
+    LunaInesperada,
+    SemPastaDeDados,
+    NaoLi(str),
+    NaoGravei(str),
+    MemoriaRecomecada(Frase),
+    WindowsNaoMostrou,
+    NaoAbri(str),
+    LinkInseguroDe { nome: str, link: str },
+
+    // A lista completa, no arquivo last-check.txt e no terminal.
+    ChecagemDe,
+    FalhaNaConsulta,
+    GratisConfirmado,
+    NenhumaGratis,
+    EmBreve,
+    NenhumaAnunciada,
+    NaoConfirmado,
+    NenhumaPendente,
+    LojaNaoInformada,
+
+    // Só no terminal.
+    PerguntaDoAviso { nome: str, tipo: str, prazo: str, condicao: str },
+    PodeFaltarOferta,
+    NadaDeNovo,
+    AvisoDeMemoriaNova(Frase),
+    FalhaNaMemoria(Frase),
+    FalhaNoAviso(Frase),
+    FalhaDeEscrita(str),
+}

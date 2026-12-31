@@ -1,0 +1,139 @@
+// Tudo que o programa diz em inglês. O que é cada frase está em textos.blood.
+namespace radar
+
+pub fn em_ingles(f: Frase) -> str {
+    match f {
+        .Data { ano, mes, dia } => "${mes_en(mes)} $dia, $ano",
+        .DiaDoMes { mes, dia } => "${mes_en(mes)} $dia",
+        .Hora { hora, minuto } => hora_em_ingles(hora, minuto),
+        .Ontem => "yesterday",
+        .Hoje => "today",
+        .Amanha => "tomorrow",
+        .DiaEHora { dia, hora } => "$dia at $hora",
+        .SomeNaHora { some, hora } => "$some, $hora",
+
+        .Jogo => "game",
+        .TipoNaoInformado => "type not given",
+        .PrazoNaoInformado => "no end date given",
+        .Ate(quando) => "until $quando",
+        .AteODiaEHora { dia, hora } => "until $dia, $hora",
+        .AteSemHora(dia) => "until $dia, time not given",
+        .APartirDe(dia) => "from $dia",
+        .De => "from",
+        .JaDisponivel => "available now",
+        .SomeHoje => "gone today",
+        .SomeAmanha => "gone tomorrow",
+
+        .OlharJogosDoPrime => "Check the Prime games",
+        .ListaDoMes => "This month's list on Luna",
+        .LembreteSemanal => "weekly reminder",
+
+        .GratisNa(loja) => "Free on $loja",
+        .NovosJogosGratis => "New free games",
+        .JogosNaLuna => "Games on Luna",
+        .DiaDeOlharOPrime => "Weekly reminder: time to check this week's Prime games.",
+        .EOLembreteDaLuna => "plus the weekly Luna reminder",
+        .QuantosNaLuna(n) => "$n games on Luna",
+        .NaoConseguiVerTudo => "Could not check everything",
+
+        .DicaDoIcone(n) => "DropGoblin: $n free now",
+        .Abrir => "Open",
+        .Sair => "Exit",
+
+        .FarejarAgora => "Sniff now",
+        .BotaoFarejando => "Sniffing...",
+        .IniciarComOWindows => "Start with Windows",
+        .TesourosDeAgora => "Treasures right now",
+        .JaFarejados => "Past finds",
+        .Pegar => "Grab it",
+        .Olhar => "Look",
+        .MarcaDeAberta => "✓ opened",
+        .LidaComoAberta => ", opened",
+        .Subir => "Up",
+        .Descer => "Down",
+        .ComoPegar => "You claim it on the store page, with your own account.",
+        .HistoricoVazio => "Whatever I find gets written down here.",
+        .NenhumJogoAgora => "No free games right now",
+        .PodeFechar => "You can close this. I will tell you when one shows up.",
+        .MapaEmBranco => "The map is still blank",
+        .JogosAparecemAqui => "Games show up here once I find them.",
+
+        .Farejando => "Sniffing around...",
+        .UmInstante => "One moment, I am checking the stores.",
+        .FarejeiUm => "I sniffed out 1 treasure!",
+        .Farejei(n) => "I sniffed out $n treasures!",
+        .EstaNoMapa => "It is marked on the map.",
+        .EleSome(prazo) => "It is $prazo.",
+        .OPrimeiroSome(prazo) => "The first one is $prazo.",
+        .DaParaPegar(prazo) => "You can grab it $prazo.",
+        .OPrimeiroVai(prazo) => "The first one lasts $prazo.",
+        .NaoFarejeiTudo => "I missed a spot...",
+        .TiveProblemaCom(nomes) => "I had trouble with: $nomes.",
+        .AindaNaoFarejei => "I have not sniffed yet.",
+        .CliqueEmFarejar => "Click Sniff now.",
+        .JaOlhouALuna => "Checked Luna yet?",
+        .EOLembreteDoPrime => "This is your weekly Prime games reminder.",
+        .NadaPorAqui => "Nothing here right now...",
+        .FarejoDeNovo(quando) => "I will sniff again $quando.",
+        .UltimaRonda(quando) => "Last hunt: $quando",
+        .AbriAPagina => "The page is open!",
+        .AgoraEComVoce => "Now it is up to you, over at the store.",
+        .MarketingDaGog => "On GOG, claiming signs you up for marketing emails.",
+        .EsseEuNaoAbro => "I will not open that.",
+        .LinkInseguro(nome) => "The link for $nome does not look safe.",
+        .NaoDeuCerto => "That did not work.",
+        .NaoAbriAPagina(nome) => "I could not open the page for $nome.",
+        .AChecagemFalhou => "The check failed.",
+        .NaoConseguiComecar => "I could not get started.",
+        .TentoDeNovo(minutos) => "I will try again in $minutos minutes.",
+        .SemRelogio => "I could not read the Windows clock.",
+
+        .Memoria => "Memory",
+        .ConsultaFalhou(detalhe) => "the request failed: $detalhe",
+        .RespostaIlegivel(detalhe) => "the reply is not valid text: $detalhe",
+        .FormatoInesperado(campo) => "the reply has an unexpected format (field: ${campo ?? "none"})",
+        .ListaVazia => "the reply came with an empty list",
+        .DataEstranha(data) => "could not read the date \"$data\"",
+        .PrazoEstranho(numero) => "could not read the end date $numero",
+        .GogVazia => "the home page came empty",
+        .GogInesperada => "the giveaway section has an unexpected format",
+        .SteamInesperada => "the search has an unexpected format",
+        .LunaInesperada => "the feed has an unexpected format",
+        .SemPastaDeDados => "the LOCALAPPDATA variable is missing",
+        .NaoLi(arquivo) => "could not read $arquivo",
+        .NaoGravei(arquivo) => "could not write $arquivo",
+        .MemoriaRecomecada(motivo) => "${em_ingles(motivo)}. Started a new one, so old alerts may repeat.",
+        .WindowsNaoMostrou => "Windows did not show the window",
+        .NaoAbri(link) => "could not open $link",
+        .LinkInseguroDe { nome, link } => "the link for $nome does not look safe: $link",
+
+        .ChecagemDe => "Checked on",
+        .FalhaNaConsulta => "CHECK FAILED.",
+        .GratisConfirmado => "Free now, confirmed by the store:",
+        .NenhumaGratis => "Nothing free right now.",
+        .EmBreve => "Coming soon:",
+        .NenhumaAnunciada => "Nothing announced.",
+        .NaoConfirmado => "Not confirmed, according to GamerPower (https://www.gamerpower.com):",
+        .NenhumaPendente => "No pending news.",
+        .LojaNaoInformada => "store not given",
+
+        .PerguntaDoAviso { nome, tipo, prazo, condicao } => "$nome\n\nType: $tipo\nEnds: $prazo$condicao\n\nOpen the page to claim it?\n\nIf you choose No, this alert will not come back.",
+        .PodeFaltarOferta => "Some offers may be missing here.\n",
+        .NadaDeNovo => "Nothing new since last time. Use --all to see everything.\n",
+        .AvisoDeMemoriaNova(motivo) => "Warning: ${em_ingles(motivo)}. Starting a new memory.",
+        .FalhaNaMemoria(motivo) => "MEMORY FAILED: ${em_ingles(motivo)}",
+        .FalhaNoAviso(motivo) => "ALERT FAILED: ${em_ingles(motivo)}",
+        .FalhaDeEscrita(arquivo) => "FAILED to write to the terminal or read the clock: $arquivo",
+    }
+}
+
+priv fn mes_en(m: i64) -> str {
+    let nomes = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    if m < 1 || m > 12 { "?" } else { nomes[(m - 1).to_u64()].clone() }
+}
+
+priv fn hora_em_ingles(h: i64, minuto: i64) -> str {
+    let metade = if h < 12 { "AM" } else { "PM" }
+    let h12 = if h % 12 == 0 { 12 } else { h % 12 }
+    "$h12:${dois(minuto)} $metade"
+}

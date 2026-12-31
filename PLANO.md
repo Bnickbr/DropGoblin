@@ -117,7 +117,7 @@ Cada etapa só começa quando a anterior passar no teste.
 | 9 | GOG e Luna automáticas | Só depois de lermos os termos |
 | 10 | Linux, Telegram e abertura do repositório | Um item por vez |
 | 11 | Janela temática, a toca do goblin | **Concluída**, com uma ressalva abaixo. Funciona em 100%, 125% e 150%, e só com o teclado |
-| 12 | Italiano, francês, espanhol, japonês, chinês e coreano | **Planejada.** É a próxima |
+| 12 | Italiano, francês, espanhol, japonês, chinês e coreano | **Em andamento.** A preparação está pronta. Faltam as traduções |
 
 As etapas 1 a 7 devem ter testes com respostas gravadas, sem internet. Se uma loja mudar o formato, o programa deve avisar que falhou, e não dizer que não há jogos.
 
@@ -301,7 +301,7 @@ Decisões:
 
 - **Nome DropGoblin**, escolhido por você. Em 30/12/2026, a busca no GitHub e na web não achou outro programa com esse nome. Não foi uma pesquisa de marca registrada.
 - **Ícone desenhado ponto a ponto em 16, 20 e 24 pixels**, os tamanhos usados perto do relógio. Reduzir o desenho grande deixava o rosto borrado.
-- **O que fica gravado não depende do idioma.** As datas vão em formato neutro, e os textos, em pares. A escolha só acontece na hora de mostrar.
+- **O que fica gravado não depende do idioma.** As datas vão em formato neutro, e das falhas fica só o nome da loja. A escolha só acontece na hora de mostrar.
 - **O país vem do Windows** e vai nas consultas da Epic, Steam e GOG.
 - **A checagem passou de 14:00 locais para 17:00 em UTC.** Em Brasília dá no mesmo, e nos outros países ela também fica depois da troca da Epic.
 
@@ -366,14 +366,22 @@ Decisões:
 | Desenho das letras | O experimento desenhou francês, japonês, chinês e coreano, com fontes que já vêm neste Windows |
 | Consulta à Epic e à Steam | As duas aceitaram os seis idiomas |
 | Instalador | O Inno Setup daqui traz cinco dos seis. O chinês está no [repositório oficial](https://github.com/jrsoftware/issrc/tree/main/Files/Languages) |
-| Textos do programa | São cerca de 105, hoje escritos em pares de português e inglês. Precisam virar uma tabela por idioma |
-| Datas e horas | Precisam de um formato por idioma |
+| Textos do programa | São 112 frases, em uma tabela por idioma |
+| Datas e horas | O formato fica na tabela de cada idioma |
 
 Ordem sugerida:
 
-1. Trocar os pares por uma tabela, sem mudar nada na tela.
+1. ~~Trocar os pares por uma tabela, sem mudar nada na tela.~~ Pronto em 30/12/2026, veja abaixo.
 2. Espanhol, italiano e francês.
 3. Japonês, chinês simplificado e coreano.
+
+### Passo 1, a tabela de textos: resultado
+
+- **Onde ficam os textos.** `radar/textos.blood` lista as 112 frases. `radar/textos_pt.blood` e `radar/textos_en.blood` têm uma linha para cada uma.
+- **Não dá para esquecer uma tradução.** Tirei uma linha do inglês de propósito, e o programa não compilou, dizendo qual frase faltava.
+- **O arquivo de dados guarda menos.** Antes, cada falha ficava gravada em português e em inglês. Agora fica só o nome da loja. Um arquivo da versão 0.5.0 continua sendo lido, sem perder o histórico.
+- **Nada mudou na tela.** Comparei o programa antigo e o novo em 12 situações e nos dois idiomas: 36 imagens ponto a ponto e 24 listas de textos, sem nenhuma diferença. A saída do terminal, com consulta real às lojas, também saiu igual.
+- São 110 testes, todos passando.
 
 Limites:
 

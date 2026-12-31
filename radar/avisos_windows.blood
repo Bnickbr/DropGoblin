@@ -17,7 +17,7 @@ const JANELA_NORMAL: i32 = 1
 pub layer JanelaWindows: Janela needs { User32, Shell32 } {
     fn perguntar(titulo: str, texto: str) -> bool fails { FalhaAviso } {
         let r = User32.message_box(0, utf16z(texto), utf16z(titulo), TIPO_DA_JANELA)
-        if r == 0 { fail FalhaAviso { motivo: t("o Windows não mostrou a janela", "Windows did not show the window") } }
+        if r == 0 { fail FalhaAviso { motivo: .WindowsNaoMostrou } }
         r == RESPOSTA_SIM
     }
 
@@ -28,6 +28,6 @@ pub layer JanelaWindows: Janela needs { User32, Shell32 } {
         let url = utf16z(link)
         if Shell32.executar(0, abrir, utf16z("chrome.exe"), .Some(url), 0, JANELA_NORMAL) > 32 { return }
         if Shell32.executar(0, abrir, url, .None, 0, JANELA_NORMAL) > 32 { return }
-        fail FalhaAviso { motivo: t("não consegui abrir $link", "could not open $link") }
+        fail FalhaAviso { motivo: .NaoAbri(link.clone()) }
     }
 }

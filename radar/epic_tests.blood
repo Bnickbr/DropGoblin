@@ -46,7 +46,7 @@ fn motivo_de(texto: str) -> str fails { std.Malformed } {
         let _ = ler_epic(texto, agora)?
         "não falhou"
     } catch {
-        FalhaConsulta { motivo } => motivo.pt,
+        FalhaConsulta { motivo } => em_portugues(motivo),
     }
 }
 
@@ -139,7 +139,7 @@ test "loja fora do ar e falha com o status" {
             let _ = consultar_epic(agora)?
             "não falhou"
         } catch {
-            FalhaConsulta { motivo } => motivo.pt,
+            FalhaConsulta { motivo } => em_portugues(motivo),
         }
         assert motivo.contains("503")
     }

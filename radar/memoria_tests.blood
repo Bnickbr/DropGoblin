@@ -52,7 +52,7 @@ test "arquivo estragado e falha com o caminho" {
     provide { std.sys.MemFs } {
         std.sys.Fs.make_dir_all("dados/DropGoblin")?
         std.sys.write_text(ARQUIVO, "isto não é json")?
-        let motivo = try { let _ = carregar(ARQUIVO)?; "não falhou" } catch { FalhaMemoria { motivo } => motivo.pt }
+        let motivo = try { let _ = carregar(ARQUIVO)?; "não falhou" } catch { FalhaMemoria { motivo } => em_portugues(motivo) }
         assert motivo.contains(ARQUIVO)
     }
 }

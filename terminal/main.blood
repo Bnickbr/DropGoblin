@@ -8,15 +8,15 @@ pub fn main() -> u8 {
     provide { http.Client.Host, tls.awslc.Sys, tls.awslc.Live, radar.User32, radar.Shell32, radar.JanelaWindows, radar.Regiao, radar.LinguaWindows } {
         try { radar.checar_no_terminal()? } catch {
             radar.FalhaMemoria { motivo } => {
-                std.sys.Stdio.eprintln(radar.dizer("FALHA na memória: ${motivo.pt}", "MEMORY FAILED: ${motivo.en}"))
+                std.sys.Stdio.eprintln(radar.dizer(.FalhaNaMemoria(motivo)))
                 1
             },
             radar.FalhaAviso { motivo } => {
-                std.sys.Stdio.eprintln(radar.dizer("FALHA no aviso: ${motivo.pt}", "ALERT FAILED: ${motivo.en}"))
+                std.sys.Stdio.eprintln(radar.dizer(.FalhaNoAviso(motivo)))
                 1
             },
             std.sys.IoError { path, .. } => {
-                std.sys.Stdio.eprintln(radar.dizer("FALHA ao escrever no terminal ou ler o relógio: $path", "FAILED to write to the terminal or read the clock: $path"))
+                std.sys.Stdio.eprintln(radar.dizer(.FalhaDeEscrita(path.clone())))
                 1
             },
         }

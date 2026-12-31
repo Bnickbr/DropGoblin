@@ -1,7 +1,7 @@
 // Aviso na tela com "Sim" e "Não". "Sim" abre a página da oferta.
 namespace radar
 
-pub struct FalhaAviso { pub motivo: Texto }
+pub struct FalhaAviso { pub motivo: Frase }
 
 pub service Janela {
     fn perguntar(titulo: str, texto: str) -> bool fails { FalhaAviso };
@@ -12,8 +12,8 @@ pub service Janela {
 // no meio, só o que faltou volta a aparecer.
 pub fn avisar(mut m: Memoria, caminho: str, ofertas: Vec<Oferta>) needs { Janela, Lingua, std.sys.Clock, std.sys.Fs } fails { FalhaAviso, FalhaMemoria, std.sys.IoError } {
     for o in ofertas {
-        if Janela.perguntar(dizer("Grátis na ${o.loja}", "Free on ${o.loja}"), texto_do_aviso(o)?)? {
-            if !link_seguro(o.link) { fail FalhaAviso { motivo: t("o link de ${o.titulo} não parece seguro: ${o.link}", "the link for ${o.titulo} does not look safe: ${o.link}") } }
+        if Janela.perguntar(dizer(.GratisNa(o.loja.clone())), texto_do_aviso(o)?)? {
+            if !link_seguro(o.link) { fail FalhaAviso { motivo: .LinkInseguroDe { nome: o.titulo.clone(), link: o.link.clone() } } }
             Janela.abrir(o.link)?
         }
         marcar_uma(mut m, o, "agora")
@@ -24,16 +24,11 @@ pub fn avisar(mut m: Memoria, caminho: str, ofertas: Vec<Oferta>) needs { Janela
 pub fn texto_do_aviso(o: Oferta) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
     // Condição escrita no próprio botão de resgate da GOG.
     let condicao = if o.loja == "GOG" { "\n\n${aviso_da_gog()}" } else { "" }
-    let tipo = nome_do_tipo(o.tipo)
-    let prazo = texto_do_prazo(o.prazo)?
-    dizer(
-        "${o.titulo}\n\nTipo: $tipo\nPrazo: $prazo$condicao\n\nAbrir a página para resgatar?\n\nSe escolher Não, este aviso não volta.",
-        "${o.titulo}\n\nType: $tipo\nEnds: $prazo$condicao\n\nOpen the page to claim it?\n\nIf you choose No, this alert will not come back.",
-    )
+    dizer(.PerguntaDoAviso { nome: o.titulo.clone(), tipo: nome_do_tipo(o.tipo), prazo: texto_do_prazo(o.prazo)?, condicao })
 }
 
 pub fn aviso_da_gog() -> str needs { Lingua } {
-    dizer("Na GOG, resgatar autoriza e-mails de marketing.", "On GOG, claiming signs you up for marketing emails.")
+    dizer(.MarketingDaGog)
 }
 
 // O link vai para o Chrome como argumento: espaço ou aspas poderiam virar outra opção.

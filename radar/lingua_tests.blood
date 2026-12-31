@@ -92,3 +92,24 @@ test "ingles: aviso, falha e situacao" {
         assert titulo_da_linha(lembrete) == "Check the Prime games"
     }
 }
+
+test "falha: o nome da loja nao muda com o idioma, e a memoria muda" {
+    let epic = Falha { fonte: "Epic", motivo: .FormatoInesperado(.None) }
+    let memoria = Falha { fonte: MEMORIA.clone(), motivo: .MemoriaRecomecada(.NaoLi("seen.json")) }
+    provide { LinguaPortuguesa } {
+        assert texto_da_falha(epic) == "Epic: a resposta veio em um formato inesperado (campo: nenhum)"
+        assert texto_da_falha(memoria) == "Memória: não consegui ler seen.json. Comecei uma nova, e avisos antigos podem se repetir."
+    }
+    provide { LinguaInglesa } {
+        assert texto_da_falha(epic) == "Epic: the reply has an unexpected format (field: none)"
+        assert texto_da_falha(memoria) == "Memory: could not read seen.json. Started a new one, so old alerts may repeat."
+    }
+}
+
+test "horas: meia-noite, meio-dia e minutos com zero, nos dois idiomas" {
+    let casos: Vec<(i64, i64, str, str)> = [(0, 5, "00:05", "12:05 AM"), (9, 0, "09:00", "9:00 AM"), (12, 0, "12:00", "12:00 PM"), (23, 59, "23:59", "11:59 PM")]
+    for c in casos {
+        assert em_portugues(.Hora { hora: c.0, minuto: c.1 }) == c.2
+        assert em_ingles(.Hora { hora: c.0, minuto: c.1 }) == c.3
+    }
+}

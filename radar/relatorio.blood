@@ -5,9 +5,9 @@ namespace radar
 // haver ofertas que você já viu.
 pub fn relatorio(p: Promocoes, so_novidades: bool) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
     let s = ""
-    secao(mut s, dizer("Grátis agora, confirmado na loja:", "Free now, confirmed by the store:"), p.agora, dizer("Nenhuma oferta grátis agora.", "Nothing free right now."), so_novidades)?
-    secao(mut s, dizer("Em breve:", "Coming soon:"), p.em_breve, dizer("Nenhuma oferta anunciada.", "Nothing announced."), so_novidades)?
-    secao(mut s, dizer("Não confirmado, segundo o GamerPower (https://www.gamerpower.com):", "Not confirmed, according to GamerPower (https://www.gamerpower.com):"), p.nao_confirmadas, dizer("Nenhuma notícia pendente.", "No pending news."), so_novidades)?
+    secao(mut s, dizer(.GratisConfirmado), p.agora, dizer(.NenhumaGratis), so_novidades)?
+    secao(mut s, dizer(.EmBreve), p.em_breve, dizer(.NenhumaAnunciada), so_novidades)?
+    secao(mut s, dizer(.NaoConfirmado), p.nao_confirmadas, dizer(.NenhumaPendente), so_novidades)?
     s
 }
 
@@ -17,8 +17,8 @@ priv fn secao(mut s: str, titulo: str, ofertas: Vec<Oferta>, vazia: str, so_novi
     s.push("$titulo\n")
     if ofertas.is_empty() { s.push("  $vazia\n") }
     for o in ofertas {
-        let inicio = if o.inicio is .Some(i) { "${dizer("de", "from")} ${data(i)?} " } else { "" }
-        let loja = if o.loja.is_empty() { dizer("loja não informada", "store not given") } else { o.loja.clone() }
+        let inicio = if o.inicio is .Some(i) { "${dizer(.De)} ${data(i)?} " } else { "" }
+        let loja = if o.loja.is_empty() { dizer(.LojaNaoInformada) } else { o.loja.clone() }
         s.push("  ${o.titulo}\n    $loja, ${nome_do_tipo(o.tipo)}, $inicio${texto_do_prazo(o.prazo)?}\n    ${o.link}\n")
     }
 }

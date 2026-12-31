@@ -14,7 +14,7 @@ pub fn consultar_lista_luna() -> Option<ListaLuna> needs { http.Client } fails {
 // O feed traz só as notícias dos últimos dias. Não achar a lista é o normal.
 pub fn ler_lista_luna(feed: str) -> Option<ListaLuna> fails { FalhaConsulta } {
     let itens = feed.split("<item>")
-    if itens.len() < 2 { fail FalhaConsulta { motivo: t("o feed veio em um formato inesperado", "the feed has an unexpected format") } }
+    if itens.len() < 2 { fail FalhaConsulta { motivo: .LunaInesperada } }
     for i in 1..itens.len() {
         let titulo = sem_html(entre(itens[i], "<title>", "</title>"))
         if !titulo.starts_with("Amazon Luna") || !titulo.contains(" traz ") || !titulo.contains(" jogos") { continue }

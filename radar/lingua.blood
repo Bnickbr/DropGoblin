@@ -1,12 +1,9 @@
-// Os dois idiomas do programa. O que fica gravado não depende de idioma: os textos vão
-// em pares, e a escolha só acontece na hora de mostrar.
+// Os idiomas do programa. O que fica gravado não depende de idioma: a escolha só acontece
+// na hora de mostrar. As frases estão em textos.blood.
 namespace radar
 
 @derive(Copy)
 pub enum Idioma { Pt, En }
-
-@derive(std.Json)
-pub struct Texto { pub pt: str, pub en: str }
 
 pub service Lingua {
     fn idioma() -> Idioma;
@@ -14,16 +11,27 @@ pub service Lingua {
     fn pais() -> str;
 }
 
-pub fn t(pt: str, en: str) -> Texto { Texto { pt: pt.clone(), en: en.clone() } }
-
-pub fn tr(x: Texto) -> str needs { Lingua } {
+pub fn dizer(f: Frase) -> str needs { Lingua } {
     match Lingua.idioma() {
-        .Pt => x.pt.clone(),
-        .En => x.en.clone(),
+        .Pt => em_portugues(f),
+        .En => em_ingles(f),
     }
 }
 
-pub fn dizer(pt: str, en: str) -> str needs { Lingua } { tr(t(pt, en)) }
+// Como a Epic e a Steam chamam cada idioma.
+pub fn idioma_na_epic(i: Idioma) -> str {
+    match i {
+        .Pt => "pt-BR",
+        .En => "en-US",
+    }
+}
+
+pub fn idioma_na_steam(i: Idioma) -> str {
+    match i {
+        .Pt => "brazilian",
+        .En => "english",
+    }
+}
 
 // O instalador grava "pt" ou "en". Sem isso, vale o idioma do Windows, em que os dez
 // primeiros bits dizem a língua, e 0x16 é português.
@@ -46,21 +54,15 @@ pub fn pais_de(regiao: str) -> str {
 pub fn data_curta(iso: str, com_ano: bool) -> str needs { Lingua } {
     let p = iso.split("-")
     if p.len() != 3 { return iso.clone() }
-    let ano = p[0].clone()
-    let dia_en = std.num.parse_u64(p[2]) ?? 0
-    let mes = mes_en((std.num.parse_u64(p[1]) ?? 0).to_i64())
-    if com_ano { dizer("${p[2]}/${p[1]}/$ano", "$mes $dia_en, $ano") } else { dizer("${p[2]}/${p[1]}", "$mes $dia_en") }
+    let mes = (std.num.parse_u64(p[1]) ?? 0).to_i64()
+    let dia = (std.num.parse_u64(p[2]) ?? 0).to_i64()
+    dizer(if com_ano { .Data { ano: p[0].clone(), mes, dia } } else { .DiaDoMes { mes, dia } })
 }
 
 pub fn hora(quando: std.time.DateTime) -> str needs { Lingua } {
-    let minutos = std.time.format_civil(quando, "%M")
-    let h = std.num.parse_u64(std.time.format_civil(quando, "%H")) ?? 0
-    let metade = if h < 12 { "AM" } else { "PM" }
-    let h12 = if h % 12 == 0 { 12 } else { h % 12 }
-    dizer(std.time.format_civil(quando, "%H:%M"), "$h12:$minutos $metade")
+    let hora = (std.num.parse_u64(std.time.format_civil(quando, "%H")) ?? 0).to_i64()
+    let minuto = (std.num.parse_u64(std.time.format_civil(quando, "%M")) ?? 0).to_i64()
+    dizer(.Hora { hora, minuto })
 }
 
-priv fn mes_en(m: i64) -> str {
-    let nomes = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-    if m < 1 || m > 12 { "?" } else { nomes[(m - 1).to_u64()].clone() }
-}
+pub fn dois(n: i64) -> str { if n < 10 { "0$n" } else { "$n" } }

@@ -100,7 +100,7 @@ test "lista da luna: se o texto mudar, avisa mesmo sem os nomes" {
 
 test "lista da luna: feed sem a noticia e normal, mas pagina estranha e falha" {
     assert ler_lista_luna(FEED.replace(" traz 6 jogos", " em promoção"))?.is_none()
-    let motivo = try { let _ = ler_lista_luna("<html>manutenção</html>")?; "não falhou" } catch { FalhaConsulta { motivo } => motivo.pt }
+    let motivo = try { let _ = ler_lista_luna("<html>manutenção</html>")?; "não falhou" } catch { FalhaConsulta { motivo } => em_portugues(motivo) }
     assert motivo.contains("formato")
 }
 

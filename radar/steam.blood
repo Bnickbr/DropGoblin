@@ -35,7 +35,7 @@ pub fn consultar_steam(agora: std.time.Timestamp) -> Vec<Oferta> needs { http.Cl
     if ids.is_empty() { return [] }
     let lista = std.text.join(["{\"appid\":$id}" for id in ids], ",")
     let url = URL_ITENS_STEAM.clone()
-    std.url.encode_component(mut url, "{\"ids\":[$lista],\"context\":{\"language\":\"${dizer("brazilian", "english")}\",\"country_code\":\"$pais\"},\"data_request\":{\"include_all_purchase_options\":true}}")
+    std.url.encode_component(mut url, "{\"ids\":[$lista],\"context\":{\"language\":\"${idioma_na_steam(Lingua.idioma())}\",\"country_code\":\"$pais\"},\"data_request\":{\"include_all_purchase_options\":true}}")
     ler_itens_steam(texto_de(baixar(url)?)?, agora)?
 }
 
@@ -56,7 +56,7 @@ pub fn ler_busca_steam(texto: str) -> Vec<u32> fails { FalhaConsulta } {
         }
     }
     if busca.success != 1 || (busca.total_count > 0 && ids.is_empty()) {
-        fail FalhaConsulta { motivo: t("a busca veio em um formato inesperado", "the search has an unexpected format") }
+        fail FalhaConsulta { motivo: .SteamInesperada }
     }
     ids
 }
@@ -100,6 +100,6 @@ priv fn tipo_da_steam(numero: Option<i64>) -> Tipo {
 
 priv fn de_segundos(s: i64) -> std.time.Timestamp fails { FalhaConsulta } {
     // Até o ano 2100: um número maior indica mudança de formato e estouraria a conta.
-    if s < 0 || s > 4_102_444_800 { fail FalhaConsulta { motivo: t("não entendi o prazo $s", "could not read the end date $s") } }
+    if s < 0 || s > 4_102_444_800 { fail FalhaConsulta { motivo: .PrazoEstranho(s) } }
     std.time.Timestamp { ns: s * 1_000_000_000 }
 }

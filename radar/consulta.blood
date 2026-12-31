@@ -1,29 +1,35 @@
 // Junta as fontes. Uma que falhe não impede as outras.
 namespace radar
 
-// "Epic: motivo". O nome antes dos dois pontos é o que a janela mostra.
-pub fn falha_de(fonte: str, motivo: Texto) -> Texto { t("$fonte: ${motivo.pt}", "$fonte: ${motivo.en}") }
+// "fonte" é o nome da loja ou do site, igual em todos os idiomas, ou MEMORIA.
+pub struct Falha { pub fonte: str, pub motivo: Frase }
 
-pub struct Consulta { pub promocoes: Promocoes, pub falhas: Vec<Texto> }
+pub const MEMORIA: str = "memoria"
+
+pub fn nome_da_fonte(fonte: str) -> str needs { Lingua } { if fonte == MEMORIA { dizer(.Memoria) } else { fonte.clone() } }
+
+pub fn texto_da_falha(f: Falha) -> str needs { Lingua } { "${nome_da_fonte(f.fonte)}: ${dizer(f.motivo)}" }
+
+pub struct Consulta { pub promocoes: Promocoes, pub falhas: Vec<Falha> }
 
 pub fn consultar_tudo(agora: std.time.Timestamp) -> Consulta needs { http.Client, Lingua } {
-    let falhas: Vec<Texto> = []
+    let falhas: Vec<Falha> = []
     let p = try { consultar_epic(agora)? } catch {
         FalhaConsulta { motivo } => {
-            falhas.push(falha_de("Epic", motivo))
+            falhas.push(Falha { fonte: "Epic", motivo })
             Promocoes { agora: [], em_breve: [], nao_confirmadas: [] }
         },
     }
     let steam = try { consultar_steam(agora)? } catch {
-        FalhaConsulta { motivo } => { falhas.push(falha_de("Steam", motivo)); [] },
+        FalhaConsulta { motivo } => { falhas.push(Falha { fonte: "Steam", motivo }); [] },
     }
     for o in move steam { p.agora.push(move o) }
     let gog = try { consultar_gog(agora)? } catch {
-        FalhaConsulta { motivo } => { falhas.push(falha_de("GOG", motivo)); [] },
+        FalhaConsulta { motivo } => { falhas.push(Falha { fonte: "GOG", motivo }); [] },
     }
     for o in move gog { p.agora.push(move o) }
     let noticias = try { consultar_gamerpower(agora)? } catch {
-        FalhaConsulta { motivo } => { falhas.push(falha_de("GamerPower", motivo)); [] },
+        FalhaConsulta { motivo } => { falhas.push(Falha { fonte: "GamerPower", motivo }); [] },
     }
     p.nao_confirmadas = sem_confirmacao(move noticias, p.agora)
     Consulta { promocoes: move p, falhas: move falhas }
@@ -32,18 +38,18 @@ pub fn consultar_tudo(agora: std.time.Timestamp) -> Consulta needs { http.Client
 pub fn baixar(url: str) -> http.ClientResponse needs { http.Client } fails { FalhaConsulta } {
     let req = http.ClientRequest.get(url).with_timeout(http.ClientTimeout { total_ms: 20_000 })
     try { http.Client.execute(req)?.filter_status_ok()? } catch {
-        e => fail FalhaConsulta { motivo: t("a consulta não funcionou: ${e.describe()}", "the request failed: ${e.describe()}") },
+        e => fail FalhaConsulta { motivo: .ConsultaFalhou(e.describe()) },
     }
 }
 
 pub fn texto_de(r: http.ClientResponse) -> str fails { FalhaConsulta } {
     try { r.text()? } catch {
-        e => fail FalhaConsulta { motivo: t("a resposta não é um texto válido: ${e.describe()}", "the reply is not valid text: ${e.describe()}") },
+        e => fail FalhaConsulta { motivo: .RespostaIlegivel(e.describe()) },
     }
 }
 
 pub fn decodificar<T: std.Json>(texto: str) -> T fails { FalhaConsulta } {
     try { std.json.decode<T>(texto)? } catch {
-        std.json.Bad { field, .. } => fail FalhaConsulta { motivo: t("a resposta veio em um formato inesperado (campo: ${field ?? "nenhum"})", "the reply has an unexpected format (field: ${field ?? "none"})") },
+        std.json.Bad { field, .. } => fail FalhaConsulta { motivo: .FormatoInesperado(field) },
     }
 }

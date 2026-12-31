@@ -38,7 +38,7 @@ pub fn tesouro(l: Linha) -> Tesouro needs { Lingua, std.sys.Clock } fails { std.
         nome: if dlc { l.titulo[0..l.titulo.len() - 6].clone() } else { titulo_da_linha(l) },
         detalhe: std.text.join(partes, " · "),
         pressa: dias_que_faltam(l)? is .Some(0 | 1),
-        botao: if so_para_olhar(l) { dizer("Olhar", "Look") } else { dizer("Pegar", "Grab it") },
+        botao: if so_para_olhar(l) { dizer(.Olhar) } else { dizer(.Pegar) },
     }
 }
 
@@ -69,13 +69,12 @@ priv fn dias_que_faltam(l: Linha) -> Option<i64> needs { std.sys.Clock } fails {
 
 priv fn prazo(l: Linha) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
     let dia = match dias_que_faltam(l)? {
-        .Some(0) => dizer("some hoje", "gone today"),
-        .Some(1) => dizer("some amanhã", "gone tomorrow"),
+        .Some(0) => dizer(.SomeHoje),
+        .Some(1) => dizer(.SomeAmanha),
         _ => return texto_do_quando(l)?,
     }
     if !(l.quando is .Ate) { return dia }
-    let h = hora(std.time.local(std.time.Timestamp { ns: l.vence })?)
-    dizer("$dia às $h", "$dia, $h")
+    dizer(.SomeNaHora { some: dia, hora: hora(std.time.local(std.time.Timestamp { ns: l.vence })?) })
 }
 
 // "hoje às 21:42", "amanhã às 14:00" ou, mais longe, a data.
@@ -83,50 +82,48 @@ priv fn perto(quando: std.time.Timestamp) -> str needs { Lingua, std.sys.Clock }
     let q = std.time.local(quando)?
     let hoje = std.time.days_from_civil(std.time.local(std.sys.Clock.wall())?.date)
     let dia = match std.time.days_from_civil(q.date) - hoje {
-        -1 => dizer("ontem", "yesterday"),
-        0 => dizer("hoje", "today"),
-        1 => dizer("amanhã", "tomorrow"),
+        -1 => dizer(.Ontem),
+        0 => dizer(.Hoje),
+        1 => dizer(.Amanha),
         _ => data_curta(std.time.format_date(q.date), false),
     }
-    let h = hora(q)
-    dizer("$dia às $h", "$dia at $h")
+    dizer(.DiaEHora { dia, hora: hora(q) })
 }
 
 // O que o goblin diz no balão. "linhas" é a lista de agora.
 pub fn fala(linhas: Vec<Linha>, e: Estado, verificando: bool) -> Fala needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
     if verificando {
-        return Fala { titulo: dizer("Farejando...", "Sniffing around..."), texto: dizer("Um instante, estou olhando as lojas.", "One moment, I am checking the stores.") }
+        return Fala { titulo: dizer(.Farejando), texto: dizer(.UmInstante) }
     }
     let n = quantos_tesouros(linhas)
     let problema = ""
-    if !e.falhas.is_empty() {
-        let nomes = std.text.join([tr(f).split(": ")[0].clone() for f in e.falhas], ", ")
-        problema = dizer("Tive problema com: $nomes.", "I had trouble with: $nomes.")
+    if !e.problemas.is_empty() {
+        problema = dizer(.TiveProblemaCom(std.text.join([nome_da_fonte(f) for f in e.problemas], ", ")))
     }
     if n > 0 {
         return Fala {
-            titulo: if n == 1 { dizer("Farejei 1 tesouro!", "I sniffed out 1 treasure!") } else { dizer("Farejei $n tesouros!", "I sniffed out $n treasures!") },
+            titulo: if n == 1 { dizer(.FarejeiUm) } else { dizer(.Farejei(n)) },
             texto: if problema.is_empty() { sobre_o_primeiro(por_pressa(linhas)[0], n)? } else { problema },
         }
     }
-    if !problema.is_empty() { return Fala { titulo: dizer("Não farejei tudo...", "I missed a spot..."), texto: problema } }
+    if !problema.is_empty() { return Fala { titulo: dizer(.NaoFarejeiTudo), texto: problema } }
     if e.ultima_tentativa == 0 {
-        return Fala { titulo: dizer("Ainda não farejei nada.", "I have not sniffed yet."), texto: dizer("Clique em Farejar agora.", "Click Sniff now.") }
+        return Fala { titulo: dizer(.AindaNaoFarejei), texto: dizer(.CliqueEmFarejar) }
     }
     if !linhas.is_empty() {
-        return Fala { titulo: dizer("Já olhou a Luna?", "Checked Luna yet?"), texto: dizer("É o lembrete semanal dos jogos do Prime.", "This is your weekly Prime games reminder.") }
+        return Fala { titulo: dizer(.JaOlhouALuna), texto: dizer(.EOLembreteDoPrime) }
     }
     let proxima = perto(proxima_checagem(e.ultima, std.sys.Clock.wall()))?
-    Fala { titulo: dizer("Nada por aqui agora...", "Nothing here right now..."), texto: dizer("Farejo de novo $proxima.", "I will sniff again $proxima.") }
+    Fala { titulo: dizer(.NadaPorAqui), texto: dizer(.FarejoDeNovo(proxima)) }
 }
 
 priv fn sobre_o_primeiro(l: Linha, quantos: u64) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
-    let .Some(dias) = dias_que_faltam(l)? else { return dizer("Está marcado no mapa.", "It is marked on the map.") }
+    let .Some(dias) = dias_que_faltam(l)? else { return dizer(.EstaNoMapa) }
     let p = prazo(l)?
     if dias == 0 || dias == 1 {
-        return if quantos == 1 { dizer("Ele $p.", "It is $p.") } else { dizer("O primeiro $p.", "The first one is $p.") }
+        return if quantos == 1 { dizer(.EleSome(p)) } else { dizer(.OPrimeiroSome(p)) }
     }
-    if quantos == 1 { dizer("Dá para pegar $p.", "You can grab it $p.") } else { dizer("O primeiro vai $p.", "The first one lasts $p.") }
+    if quantos == 1 { dizer(.DaParaPegar(p)) } else { dizer(.OPrimeiroVai(p)) }
 }
 
 // A próxima troca de dia da checagem que ainda não foi cumprida.
@@ -139,7 +136,7 @@ pub fn proxima_checagem(ultima: i64, agora: std.time.Timestamp) -> std.time.Time
 pub fn ronda(e: Estado) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
     if e.ultima_tentativa == 0 { return "" }
     let p = perto(std.time.Timestamp { ns: e.ultima_tentativa })?
-    dizer("Última ronda: $p", "Last hunt: $p")
+    dizer(.UltimaRonda(p))
 }
 
 @derive(Copy)
@@ -148,15 +145,15 @@ pub enum Animo { Dorme, Procura, Sorri }
 pub fn animo(linhas: Vec<Linha>, e: Estado, verificando: bool) -> Animo {
     if verificando { return .Procura }
     if !linhas.is_empty() { return .Sorri }
-    if e.ultima_tentativa == 0 || !e.falhas.is_empty() { .Procura } else { .Dorme }
+    if e.ultima_tentativa == 0 || !e.problemas.is_empty() { .Procura } else { .Dorme }
 }
 
 // O que o mapa diz sem nenhum jogo. Só afirma que não há depois de ver todas as lojas.
 pub fn mapa_vazio(a: Animo) -> Fala needs { Lingua } {
     if a is .Dorme {
-        return Fala { titulo: dizer("Nenhum jogo grátis agora", "No free games right now"), texto: dizer("Pode fechar. Eu aviso quando aparecer.", "You can close this. I will tell you when one shows up.") }
+        return Fala { titulo: dizer(.NenhumJogoAgora), texto: dizer(.PodeFechar) }
     }
-    Fala { titulo: dizer("O mapa ainda está em branco", "The map is still blank"), texto: dizer("Os jogos aparecem aqui quando eu achar.", "Games show up here once I find them.") }
+    Fala { titulo: dizer(.MapaEmBranco), texto: dizer(.JogosAparecemAqui) }
 }
 
 // "quadro" é o desenho da animação em curso, ou 0. As expressões sorrindo têm os números

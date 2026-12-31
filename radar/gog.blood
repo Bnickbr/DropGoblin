@@ -37,11 +37,11 @@ pub fn opcoes_gog(pais: str) -> str { "?countryCode=$pais&locale=en-US&currencyC
 pub fn secoes_de_giveaway(texto: str) -> Vec<str> fails { FalhaConsulta } {
     let secoes = decodificar<PaginaGog>(texto)?.sections
     // A página inicial sempre tem seções. Nenhuma indica problema, não falta de giveaway.
-    if secoes.is_empty() { fail FalhaConsulta { motivo: t("a página inicial veio vazia", "the home page came empty") } }
+    if secoes.is_empty() { fail FalhaConsulta { motivo: .GogVazia } }
     let ids: Vec<str> = []
     for s in secoes {
         if s.section_type != "GIVEAWAY_SECTION" { continue }
-        if !slug_valido(s.section_id) { fail FalhaConsulta { motivo: t("a seção do giveaway veio em um formato inesperado", "the giveaway section has an unexpected format") } }
+        if !slug_valido(s.section_id) { fail FalhaConsulta { motivo: .GogInesperada } }
         ids.push(s.section_id.clone())
     }
     ids

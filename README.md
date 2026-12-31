@@ -149,7 +149,7 @@ The code comments and the two documents below are in Portuguese.
 |---|---|
 | [PLANO.md](PLANO.md) | Decisions, risks, architecture and stages |
 | [BLOOD.md](BLOOD.md) | What the language is, what it is for and where it still fails |
-| [radar](radar) | The logic and the tests. The texts in both languages sit next to the code, in pairs |
+| [radar](radar) | The logic and the tests. Every sentence the program says is listed in `textos.blood`, with one file per language: `textos_pt.blood` and `textos_en.blood` |
 | [terminal](terminal) | The program you open in the terminal |
 | [aplicativo](aplicativo) | The window, the icon and the notifications. The window is drawn in `desenho.blood`. `ponte.c` is the only part not written in Blood |
 | [instalador](instalador) | The installer recipe |

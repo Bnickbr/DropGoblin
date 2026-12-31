@@ -4,7 +4,7 @@ namespace radar
 layer JanelaFalsa(sim: bool, abre: bool): Janela needs { std.sys.Fs } {
     fn perguntar(titulo: str, texto: str) -> bool { sim }
     fn abrir(link: str) fails { FalhaAviso } {
-        if !abre { fail FalhaAviso { motivo: t("não abriu", "did not open") } }
+        if !abre { fail FalhaAviso { motivo: .WindowsNaoMostrou } }
         let antes = std.sys.Fs.read_text("aberto.txt") ?? ""
         std.sys.write_text("aberto.txt", "$antes$link\n") ?? ()
     }

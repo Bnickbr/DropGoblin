@@ -85,7 +85,7 @@ fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro
     mapa(mut d, p, c)
     prancha(mut d, p, c)
     caixa_de_marcar(p, c.iniciar, false)
-    let _ = texto(p, radar.dizer("Iniciar com o Windows", "Start with Windows"), em(44, 576, 330, 23), .Comum, 135, CREME, ESQUERDA, false)
+    let _ = texto(p, radar.dizer(.IniciarComOWindows), em(44, 576, 330, 23), .Comum, 135, CREME, ESQUERDA, false)
     let _ = texto(p, c.ronda, em(44, 597, 340, 19), .Comum, 118, CREME_APAGADO, ESQUERDA, false)
     botao_farejar(p, c.verificando, false)
     let _ = Gdi.fechar_tela(p.g)
@@ -122,7 +122,7 @@ fn balao(p: Papel, f: radar.Fala) needs { Gdi } {
 }
 
 fn mapa(mut d: Desenho, p: Papel, c: Cena) needs { Gdi, Dentro, radar.Lingua } {
-    let _ = texto(p, radar.dizer("Tesouros de agora", "Treasures right now"), em(266, 163, 226, 26), .Titulo, 185, TINTA, ESQUERDA, false)
+    let _ = texto(p, radar.dizer(.TesourosDeAgora), em(266, 163, 226, 26), .Titulo, 185, TINTA, ESQUERDA, false)
     if c.tesouros.is_empty() { sem_tesouro(p, c); return }
     let rola = c.mapa.total > radar.CABEM_NO_MAPA
     trilha(p, c.tesouros.len())
@@ -137,7 +137,7 @@ fn mapa(mut d: Desenho, p: Papel, c: Cena) needs { Gdi, Dentro, radar.Lingua } {
         i = i + 1
     }
     setas(p, .Mapa, c.mapa, false)
-    let _ = texto(p, radar.dizer("Você pega na página da loja, com a sua conta.", "You claim it on the store page, with your own account."), em(98, 429, 390, 20), .Inclinada, 120, TINTA_CLARA, ESQUERDA, false)
+    let _ = texto(p, radar.dizer(.ComoPegar), em(98, 429, 390, 20), .Inclinada, 120, TINTA_CLARA, ESQUERDA, false)
 }
 
 // O caminho sai da mão do goblin e passa por cada tesouro.
@@ -167,18 +167,18 @@ fn largura_do_achado(c: Cena) -> i32 {
 }
 
 fn prancha(mut d: Desenho, p: Papel, c: Cena) needs { Gdi, Dentro, radar.Lingua } {
-    let _ = texto(p, radar.dizer("Já farejados", "Past finds"), em(50, 471, 300, 24), .Titulo, 160, CREME, ESQUERDA, false)
+    let _ = texto(p, radar.dizer(.JaFarejados), em(50, 471, 300, 24), .Titulo, 160, CREME, ESQUERDA, false)
     let i: u64 = 0
     for x in c.achados {
         let y = radar.lugar_do_achado(i).y
         por_figura(mut d, p, MOEDA, em(36, y + 2, 20, 20))
         let _ = texto(p, x.nome, em(62, y, 236, 23), .Comum, 130, CREME, ESQUERDA, false)
         let _ = texto(p, x.detalhe, em(300, y, 130, 23), .Comum, 125, CREME_APAGADO, ESQUERDA, false)
-        if x.aberta { let _ = texto(p, radar.dizer("✓ aberta", "✓ opened"), em(424, y, 66, 23), .Comum, 125, VERDE, ESQUERDA, false) }
+        if x.aberta { let _ = texto(p, radar.dizer(.MarcaDeAberta), em(424, y, 66, 23), .Comum, 125, VERDE, ESQUERDA, false) }
         i = i + 1
     }
     if c.achados.is_empty() {
-        let _ = texto(p, radar.dizer("O que eu achar fica anotado aqui.", "Whatever I find gets written down here."), em(50, 508, 440, 24), .Inclinada, 130, CREME_APAGADO, ESQUERDA, false)
+        let _ = texto(p, radar.dizer(.HistoricoVazio), em(50, 508, 440, 24), .Inclinada, 130, CREME_APAGADO, ESQUERDA, false)
     }
     setas(p, .Historico, c.historico, false)
 }
@@ -217,7 +217,7 @@ fn botao_pegar(p: Papel, nome: str, l: radar.Lugar, aceso: bool) needs { Gdi } {
 priv fn botao_farejar(p: Papel, parado: bool, aceso: bool) needs { Gdi, radar.Lingua } {
     let l = radar.lugar_do_farejar()
     placa(p, em(l.x + 3, l.y + 3, l.l - 6, l.a - 7), 9, if aceso { 0xFF6B4C34 } else { 0xFF4A3526 }, if aceso { 0xFF4A3322 } else { 0xFF2E1F16 }, if aceso { LUZ } else if parado { 0xFF7D6236 } else { 0xFFE0A63A }, if aceso { 22 } else { 16 })
-    let nome = if parado { radar.dizer("Farejando...", "Sniffing...") } else { radar.dizer("Farejar agora", "Sniff now") }
+    let nome = if parado { radar.dizer(.BotaoFarejando) } else { radar.dizer(.FarejarAgora) }
     let _ = texto(p, nome, em(l.x + 6, l.y + 3, l.l - 12, l.a - 8), .Forte, 140, if parado { CREME_APAGADO } else { 0xFFFFD98A }, CENTRO, false)
 }
 
