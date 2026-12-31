@@ -50,3 +50,22 @@ test "goblin: so sorri para jogo que nao estava na lista" {
     // O lembrete da Luna não é um jogo.
     assert !tem_jogo_novo([], [lembrete.clone()])
 }
+
+test "janela: abre sozinha com jogo novo, e espera quem esta ocupado" {
+    let jogo = linha(.SemPrazo, 0)
+    let lembrete = linha(.Lembrete, 0)
+    assert hora_de_aparecer(true, .Livre, [jogo.clone()])
+    assert hora_de_aparecer(true, .Quieto, [jogo.clone()])
+    // Em tela cheia ou com a tela bloqueada, fica para depois.
+    assert !hora_de_aparecer(true, .Ocupado, [jogo.clone()])
+    assert !hora_de_aparecer(false, .Livre, [jogo.clone()])
+    // O jogo venceu enquanto a janela esperava.
+    assert !hora_de_aparecer(true, .Livre, [])
+    assert !hora_de_aparecer(true, .Livre, [lembrete.clone()])
+}
+
+test "janela: no nao perturbe, abre sem som" {
+    assert faz_barulho(.Livre)
+    assert !faz_barulho(.Quieto)
+    assert !faz_barulho(.Ocupado)
+}

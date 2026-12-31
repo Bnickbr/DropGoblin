@@ -7,6 +7,7 @@
 #include <windows.h>
 #include <commctrl.h>
 #include <dwmapi.h>
+#include <mmsystem.h>
 #include <shellapi.h>
 #include <roapi.h>
 #include <winstring.h>
@@ -253,6 +254,19 @@ void resgate_mostrar(void) {
     SetForegroundWindow(janela);
 }
 
+// Abre por cima das outras janelas sem tirar o teclado de quem está digitando.
+void resgate_aparecer(void) {
+    ShowWindow(janela, SW_SHOWNOACTIVATE);
+    SetWindowPos(janela, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    SetWindowPos(janela, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+}
+
+// Toca um som guardado no programa, sem esperar ele acabar.
+void resgate_som(int n) {
+    HRSRC r = FindResourceW(NULL, MAKEINTRESOURCEW(n), RT_RCDATA);
+    if (r) PlaySoundW(LockResource(LoadResource(NULL, r)), NULL, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);
+}
+
 int resgate_visivel(void) { return IsWindowVisible(janela) && !IsIconic(janela); }
 
 // Os desenhos do goblin estão no programa, numerados a partir de 1.
@@ -456,4 +470,34 @@ int resgate_notificar(const wchar_t *xml) {
     if (SUCCEEDED(r)) r = gerente->lpVtbl->CreateToastNotifierWithId(gerente, app, &quem);
     if (SUCCEEDED(r)) r = quem->lpVtbl->Show(quem, n);
     return FAILED(r) ? r : 0;
+}
+
+typedef __x_ABI_CWindows_CUI_CNotifications_CIToastNotificationManagerStatics5 Gerente5;
+typedef __x_ABI_CWindows_CUI_CNotifications_CIToastNotificationManagerForUser DoUsuario;
+typedef __x_ABI_CWindows_CUI_CNotifications_CIToastNotificationManagerForUser3 DoUsuario3;
+static const GUID ID_GERENTE5 = {0xd6f5f569, 0xd40d, 0x407c, {0x89, 0x89, 0x88, 0xca, 0xb4, 0x2c, 0xfd, 0x14}};
+static const GUID ID_USUARIO3 = {0x3efcb176, 0x6cc1, 0x56dc, {0x97, 0x3b, 0x25, 0x1f, 0x7a, 0xac, 0xb1, 0xc5}};
+
+// O Windows 10 não informa o Não perturbe. Lá, conta como desligado.
+static int nao_perturbe(void) {
+    Gerente5 *g = NULL;
+    DoUsuario *u = NULL;
+    DoUsuario3 *u3 = NULL;
+    enum __x_ABI_CWindows_CUI_CNotifications_CToastNotificationMode modo = ToastNotificationMode_Unrestricted;
+    RoInitialize(RO_INIT_SINGLETHREADED);
+    HRESULT r = fabrica(RuntimeClass_Windows_UI_Notifications_ToastNotificationManager, &ID_GERENTE5, (void **)&g);
+    if (SUCCEEDED(r)) r = g->lpVtbl->GetDefault(g, &u);
+    if (SUCCEEDED(r)) r = u->lpVtbl->QueryInterface(u, &ID_USUARIO3, (void **)&u3);
+    if (SUCCEEDED(r)) r = u3->lpVtbl->get_NotificationMode(u3, &modo);
+    if (u3) u3->lpVtbl->Release(u3);
+    if (u) u->lpVtbl->Release(u);
+    if (g) g->lpVtbl->Release(g);
+    return SUCCEEDED(r) && modo != ToastNotificationMode_Unrestricted;
+}
+
+// 0: livre. 1: Não perturbe. 2: tela cheia, apresentação ou tela bloqueada.
+int resgate_atencao(void) {
+    QUERY_USER_NOTIFICATION_STATE e;
+    if (SUCCEEDED(SHQueryUserNotificationState(&e)) && e != QUNS_ACCEPTS_NOTIFICATIONS && e != QUNS_APP) return 2;
+    return nao_perturbe();
 }

@@ -43,8 +43,9 @@ function Add-Icone([int]$Numero, [string]$Arquivo) {
 Add-Icone 1 "$PSScriptRoot\aplicativo\icone.ico"
 # As outras expressões do goblin. O número no nome do arquivo é o que o programa usa.
 Get-ChildItem "$PSScriptRoot\aplicativo\rostos\*.ico" | ForEach-Object { Add-Icone ([int]$_.Name.Split('-')[0]) $_.FullName }
-# As figuras da janela. O número também é o que o programa usa.
+# As figuras da janela e os sons. O número também é o que o programa usa.
 Get-ChildItem "$PSScriptRoot\aplicativo\arte\*.png" | ForEach-Object { Add-Recurso 10 ([int]$_.Name.Split('-')[0]) ([IO.File]::ReadAllBytes($_.FullName)) }
+Get-ChildItem "$PSScriptRoot\aplicativo\som\*.wav" | ForEach-Object { Add-Recurso 10 ([int]$_.Name.Split('-')[0]) ([IO.File]::ReadAllBytes($_.FullName)) }
 if (-not [Win.Recursos]::EndUpdateResourceW($h, $false)) { throw 'Não consegui gravar os recursos.' }
 Copy-Item aplicativo\icone.png aplicativo\DropGoblin.png
 if ($SoPrograma) { return }

@@ -19,6 +19,8 @@ Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma l
 3. Escolha o idioma: português, inglês, espanhol, francês ou italiano. Ele vale para o instalador e para o programa.
 4. Pronto. O programa verifica as lojas uma vez por dia e manda uma notificação quando há novidade.
 
+**Ele não atrapalha.** Quando o Windows liga, só o goblin aparece, perto do relógio. A janela abre quando você clica nele ou quando surge um jogo novo, com um som de baú abrindo. Ela fica por cima das outras, mas não interrompe o que você está digitando. Em tela cheia ou com a tela bloqueada, espera você voltar.
+
 | Você quer | Faça |
 |---|---|
 | Ver a lista | Clique no goblin ou na notificação |
@@ -32,13 +34,15 @@ Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma l
 
 ![O goblin olha em volta e sorri quando aparece um jogo](aplicativo/goblin.gif)
 
-**O goblin reage.** Ele olha em volta uma vez por minuto. Quando aparece um jogo novo, ele abre um sorriso esperto e continua sorrindo até você abrir a janela. Se os efeitos de animação do Windows estiverem desligados, ele fica parado.
+**O goblin reage.** Ele olha em volta uma vez por minuto. Quando aparece um jogo novo, ele abre um sorriso esperto e continua sorrindo até a janela abrir. Se os efeitos de animação do Windows estiverem desligados, ele fica parado.
 
 **Achou uma tradução estranha?** Os textos em espanhol, francês e italiano foram escritos por IA e ainda não passaram por quem fala essas línguas. Correções são bem-vindas.
 
 **Não achou o ícone?** O Windows 11 guarda ícones novos atrás da setinha `^`. Arraste o goblin para perto do relógio.
 
-**Com "Não perturbe" ligado,** a notificação não salta na tela. Ela fica na central de notificações, que abre com um clique no relógio.
+**Com "Não perturbe" ligado,** a notificação não salta na tela. Ela fica na central de notificações, que abre com um clique no relógio. A janela abre do mesmo jeito, mas sem som.
+
+**Quer tirar o som?** Abra o misturador de volume do Windows enquanto o som toca e silencie o DropGoblin.
 
 **Quando ele verifica:** uma vez por dia, depois das 14:00 de Brasília (17:00 UTC). A Epic troca os jogos pouco antes. Se o PC estiver desligado nessa hora, o programa verifica quando você ligar. Se uma loja não responde, tenta de novo a cada 15 minutos e avisa na terceira falha seguida.
 
@@ -151,7 +155,7 @@ O teste de conexão roda com `blood run`, na pasta `experimentos\ola_https`.
 | [BLOOD.md](BLOOD.md) | O que é a linguagem, para que serve e onde ainda falha |
 | [radar](radar) | A lógica e os testes. Tudo que o programa diz está listado em `textos.blood`, com um arquivo por idioma, como `textos_es.blood` |
 | [terminal](terminal) | O programa que você abre no terminal |
-| [aplicativo](aplicativo) | A janela, o ícone e as notificações. A janela é desenhada em `desenho.blood`. `ponte.c` é a única parte que não é em Blood |
+| [aplicativo](aplicativo) | A janela, o ícone e as notificações. A janela é desenhada em `desenho.blood`. `ponte.c` é a única parte do programa que não é em Blood. O som do baú é calculado por `som/bau.py` |
 | [instalador](instalador) | A receita do instalador |
 | [empacotar.ps1](empacotar.ps1) | Compila o programa e gera o instalador |
 | [experimentos/ola_https](experimentos/ola_https) | O teste de compilação e HTTPS |

@@ -34,7 +34,8 @@ pub struct Estado {
 @derive(std.Json)
 struct Abertas { chaves: Vec<str> }
 
-pub struct Aviso { pub titulo: str, pub texto: str }
+// "tesouro" é se há jogo novo. Falha e lembrete também viram aviso.
+pub struct Aviso { pub titulo: str, pub texto: str, pub tesouro: bool }
 
 pub fn pasta_dos_dados() -> str needs { std.sys.Env } fails { FalhaMemoria } {
     std.path.parent_in(std.path.host_flavor(), caminho_da_memoria()?) ?? "."
@@ -92,7 +93,7 @@ pub fn checar_painel() -> Option<Aviso> needs { http.Client, Lingua, std.sys.Clo
 
     let tentativas = if consultas_ok { 0 } else { e.tentativas + 1 }
     if aviso.is_none() && tentativas == TENTATIVAS_ATE_AVISAR {
-        aviso = .Some(Aviso { titulo: dizer(.NaoConseguiVerTudo), texto: std.text.join([texto_da_falha(f) for f in falhas], "\n") })
+        aviso = .Some(Aviso { titulo: dizer(.NaoConseguiVerTudo), texto: std.text.join([texto_da_falha(f) for f in falhas], "\n"), tesouro: false })
     }
     salvar_estado(pasta, Estado {
         agora: move validas,
@@ -178,7 +179,7 @@ pub fn so_validas(linhas: Vec<Linha>, agora: std.time.Timestamp) -> Vec<Linha> {
 pub fn montar_aviso(novas: Vec<Linha>, da_luna: Vec<Linha>) -> Option<Aviso> needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
     if novas.len() == 1 && da_luna.is_empty() {
         let l = novas[0]
-        return .Some(Aviso { titulo: dizer(.GratisNa(l.loja.clone())), texto: "${l.titulo}, ${texto_do_quando(l)?}" })
+        return .Some(Aviso { titulo: dizer(.GratisNa(l.loja.clone())), texto: "${l.titulo}, ${texto_do_quando(l)?}", tesouro: true })
     }
     let jogos = novas.len()
     let ultimo = ""
@@ -190,6 +191,7 @@ pub fn montar_aviso(novas: Vec<Linha>, da_luna: Vec<Linha>) -> Option<Aviso> nee
                 return .Some(Aviso {
                     titulo: dizer(.JogosNaLuna),
                     texto: dizer(.DiaDeOlharOPrime),
+                    tesouro: false,
                 })
             }
             ultimo = dizer(.OLembreteDaLuna)
@@ -206,7 +208,7 @@ pub fn montar_aviso(novas: Vec<Linha>, da_luna: Vec<Linha>) -> Option<Aviso> nee
     if partes.is_empty() { return .None }
     let texto = std.text.join(partes, ", ")
     if !ultimo.is_empty() { texto = "$texto ${dizer(.E(ultimo))}" }
-    .Some(Aviso { titulo: if jogos == 1 { dizer(.NovoJogoGratis) } else { dizer(.NovosJogosGratis) }, texto })
+    .Some(Aviso { titulo: if jogos == 1 { dizer(.NovoJogoGratis) } else { dizer(.NovosJogosGratis) }, texto, tesouro: true })
 }
 
 // Uma checagem por dia, depois da troca da Epic. Com o PC desligado nessa hora, ela
@@ -264,9 +266,11 @@ priv fn gravar_lista(pasta: str, c: Consulta) needs { Lingua, std.sys.Clock, std
     std.sys.Fs.write_atomic("$pasta\\last-check.txt", s)?
 }
 
-// Clicar na notificação abre o endereço dropgoblin:, que mostra a janela.
+// Clicar na notificação abre o endereço dropgoblin:, que mostra a janela. Com jogo novo,
+// quem faz barulho é o baú, e a notificação fica muda.
 pub fn xml_do_aviso(a: Aviso) -> str {
-    "<toast activationType=\"protocol\" launch=\"dropgoblin:open\"><visual><binding template=\"ToastGeneric\"><text>${para_xml(a.titulo)}</text><text>${para_xml(a.texto)}</text></binding></visual></toast>"
+    let audio = if a.tesouro { "<audio silent=\"true\"/>" } else { "" }
+    "<toast activationType=\"protocol\" launch=\"dropgoblin:open\"><visual><binding template=\"ToastGeneric\"><text>${para_xml(a.titulo)}</text><text>${para_xml(a.texto)}</text></binding></visual>$audio</toast>"
 }
 
 priv fn para_xml(s: str) -> str {

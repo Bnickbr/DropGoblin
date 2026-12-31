@@ -436,6 +436,25 @@ Limites:
 - **A lista da Luna vem de um site brasileiro.** Nos outros países, o lembrete semanal funciona, mas a lista de jogos pode não valer.
 - **Cada texto novo custa cinco versões.** O programa não compila se faltar uma.
 
+## Abertura sozinha, som e moedas: resultado
+
+Pronto em 30/12/2026, na versão 0.7.0. São 135 testes sem acesso às lojas, todos passando.
+
+| Situação | Janela | Som |
+|---|---|---|
+| O Windows liga | Fica escondida, só com o ícone | Não |
+| Apareceu jogo novo | Abre por cima, sem tirar o teclado de quem digita | Baú abrindo |
+| Jogo novo com "Não perturbe" ligado | Abre | Não |
+| Jogo novo em tela cheia, apresentação ou tela bloqueada | Tenta a cada minuto, até você voltar | Quando a janela abrir |
+| Só os jogos de ontem, ou só o lembrete da Luna | Não abre | Não |
+
+- **Conferido no programa de verdade:** início escondido, abertura com jogo novo, lista repetida, tela cheia e volta. A tela bloqueada e a reinicialização do PC não foram testadas.
+- **O som foi medido, não ouvido.** Neste PC, o "Não perturbe" está ligado; o teste do som usou uma cópia do programa que ignora esse ajuste.
+- **O som é calculado** por `aplicativo/som/bau.py`, sem gravação de ninguém. Pode ir com a licença MIT.
+- **A notificação de jogo novo ficou muda,** para não tocar dois sons. A de falha e a do lembrete continuam com o som do Windows.
+- **O Windows 10 não informa o "Não perturbe".** Lá, o som toca mesmo com ele ligado.
+- **O monte de moedas** foi redesenhado em fileiras, sem buraco, com uma taça de duas alças.
+
 ## Projetos de referência
 
 | | [spin311/epic-free-games-claim](https://github.com/spin311/epic-free-games-claim) | [vogler/free-games-claimer](https://github.com/vogler/free-games-claimer) |

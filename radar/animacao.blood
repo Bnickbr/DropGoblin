@@ -42,6 +42,17 @@ pub fn comemorar() -> Vec<Quadro> {
     ]
 }
 
+// Quieto é o Não perturbe. Ocupado é tela cheia, apresentação ou tela bloqueada.
+@derive(Copy)
+pub enum Atencao { Livre, Quieto, Ocupado }
+
+pub fn faz_barulho(quem: Atencao) -> bool { quem is .Livre }
+
+// A janela só abre sozinha se dá para você ver e se ainda há jogo para pegar.
+pub fn hora_de_aparecer(novidade: bool, quem: Atencao, agora: Vec<Linha>) -> bool {
+    novidade && !(quem is .Ocupado) && quantos_tesouros(agora) > 0
+}
+
 pub fn tem_jogo_novo(antes: Vec<Linha>, depois: Vec<Linha>) -> bool {
     let conhecidas: Vec<str> = [chave_da_linha(l) for l in antes]
     for l in depois {

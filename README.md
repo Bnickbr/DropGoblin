@@ -19,6 +19,8 @@ It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new
 3. Choose the language: English, Spanish, French, Italian or Portuguese. It applies to both the installer and the app.
 4. Done. The app checks the stores once a day and sends a notification when there is something new.
 
+**It stays out of your way.** When Windows starts, only the goblin shows up, next to the clock. The window opens when you click it or when a new game appears, with the sound of a treasure chest opening. It comes up on top of other windows but does not interrupt your typing. If something is full screen or the PC is locked, it waits until you are back.
+
 | You want to | Do this |
 |---|---|
 | See the list | Click the goblin or the notification |
@@ -32,13 +34,15 @@ It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new
 
 ![The goblin looks around, then grins when a game shows up](aplicativo/goblin.gif)
 
-**The goblin reacts.** It looks around once a minute. When a new game shows up, it grins and keeps grinning until you open the window. It stays still if animation effects are off in Windows.
+**The goblin reacts.** It looks around once a minute. When a new game shows up, it grins and keeps grinning until the window opens. It stays still if animation effects are off in Windows.
 
 **Is a translation off?** The Spanish, French and Italian texts were written by AI and have not been checked by native speakers yet. Corrections are welcome.
 
 **Can't find the icon?** Windows 11 hides new icons behind the `^` arrow. Drag the goblin next to the clock.
 
-**With "Do not disturb" on,** the notification does not pop up. It waits in the notification center, which opens when you click the clock.
+**With "Do not disturb" on,** the notification does not pop up. It waits in the notification center, which opens when you click the clock. The window still opens, but without sound.
+
+**Want it silent?** Open the Windows volume mixer while the sound is playing and mute DropGoblin.
 
 **When it checks:** once a day, after 17:00 UTC. Epic changes its games shortly before that. If the PC was off, it checks when you turn it on. If a store does not answer, it tries again every 15 minutes and tells you after the third failure in a row.
 
@@ -153,7 +157,7 @@ The code comments and the two documents below are in Portuguese.
 | [BLOOD.md](BLOOD.md) | What the language is, what it is for and where it still fails |
 | [radar](radar) | The logic and the tests. Every sentence the app says is listed in `textos.blood`, with one file per language, such as `textos_es.blood` |
 | [terminal](terminal) | The version you open in the terminal |
-| [aplicativo](aplicativo) | The window, the icon and the notifications. The window is drawn in `desenho.blood`. `ponte.c` is the only part not written in Blood |
+| [aplicativo](aplicativo) | The window, the icon and the notifications. The window is drawn in `desenho.blood`. `ponte.c` is the only part of the app not written in Blood. The chest sound is computed by `som/bau.py` |
 | [instalador](instalador) | The installer script |
 | [empacotar.ps1](empacotar.ps1) | Builds the app and the installer |
 | [experimentos/ola_https](experimentos/ola_https) | The build and HTTPS test |

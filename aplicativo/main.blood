@@ -20,6 +20,9 @@ extern service Ponte {
     fn pintar(sim: i32) = "resgate_pintar"
     fn soltar_telas() = "resgate_soltar_telas"
     fn mostrar() = "resgate_mostrar"
+    fn aparecer() = "resgate_aparecer"
+    fn atencao() -> i32 = "resgate_atencao"
+    fn som(n: i32) = "resgate_som"
     fn icone(@ptr dica: [u16]) -> i32 = "resgate_icone"
     fn rosto(n: i32) = "resgate_rosto"
     fn proximo_quadro(ms: i32) = "resgate_proximo_quadro"
@@ -35,6 +38,9 @@ extern service Ponte {
     fn registrar() -> i32 = "resgate_registrar"
     fn notificar(@ptr xml: [u16]) -> i32 = "resgate_notificar"
 }
+
+// O número do arquivo em aplicativo/som.
+const SOM_DO_BAU: i32 = 301
 
 const TEXTO: i32 = 0
 const BOTAO: i32 = 1
@@ -76,7 +82,7 @@ struct Tela {
     estado: radar.Estado,
     verificando: bool,
     espera: u64,
-    // O goblin sorri quando aparece um jogo, até você abrir a janela.
+    // O goblin sorri quando aparece um jogo, até a janela abrir.
     sorrindo: bool,
     quadros: Vec<radar.Quadro>,
     quadro: i32,
@@ -162,6 +168,7 @@ fn ficar_aberto(escondido: bool, escala: i32) -> u8 needs { Ponte, Gdi, Dentro, 
             // À meia-noite, "amanhã" vira "hoje".
             if Ponte.visivel() != 0 { ler(mut t); pintar(mut t) }
             checar_se_for_hora(mut t)
+            aparecer(mut t)
             olhar_em_volta(mut t)
         }
         if evento == EV_CHECOU {
@@ -171,7 +178,11 @@ fn ficar_aberto(escondido: bool, escala: i32) -> u8 needs { Ponte, Gdi, Dentro, 
             t.recado = .None
             ler(mut t)
             if baixo != 0 { tento_de_novo(mut t, radar.dizer(.AChecagemFalhou)) }
-            if radar.tem_jogo_novo(antes, t.agora) { comemorar(mut t) } else { t.quadros = []; proximo_quadro(mut t) }
+            if radar.tem_jogo_novo(antes, t.agora) {
+                t.sorrindo = true
+                animar(mut t, radar.comemorar())
+                aparecer(mut t)
+            } else { t.quadros = []; proximo_quadro(mut t) }
             pintar(mut t)
         }
     }
@@ -236,10 +247,17 @@ fn mostrar(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock,
     if t.quadros.is_empty() { Ponte.rosto(radar.repouso(false)) }
 }
 
-fn comemorar(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
-    // Com a janela aberta, você já viu: ele sorri e volta ao normal.
-    t.sorrindo = Ponte.visivel() == 0
-    animar(mut t, radar.comemorar())
+// Com jogo novo, a janela abre sozinha e o baú faz barulho. Se você está ocupado, tenta
+// de novo a cada minuto. O teclado continua onde estava.
+fn aparecer(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    if !t.sorrindo { return }
+    ler(mut t)
+    let quem: radar.Atencao = match Ponte.atencao() { 0 => .Livre, 1 => .Quieto, _ => .Ocupado }
+    if !radar.hora_de_aparecer(t.sorrindo, quem, t.agora) { return }
+    desenhar_janela(mut t)
+    Ponte.aparecer()
+    if radar.faz_barulho(quem) { Ponte.som(SOM_DO_BAU) }
+    t.sorrindo = false
 }
 
 fn olhar_em_volta(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
