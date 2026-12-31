@@ -69,3 +69,35 @@ test "janela: no nao perturbe, abre sem som" {
     assert !faz_barulho(.Quieto)
     assert !faz_barulho(.Ocupado)
 }
+
+test "goblin: parado, ele inventa gestos curtos, sem repetir o ultimo" {
+    for sorrindo in [false, true] {
+        for anterior in 0..GESTOS {
+            for sorte in 0..40 {
+                let g = proximo_gesto(sorte, anterior)
+                assert g < GESTOS && g != anterior
+            }
+        }
+        for g in 0..GESTOS {
+            let q = gesto(g, sorrindo)
+            assert !q.is_empty() && duracao(q) < 3000
+            // Quem já sorri não fecha a cara no meio do gesto.
+            for x in q { assert x.ms >= 100 && x.rosto <= PISCADELA && x.rosto >= (if sorrindo { SORRISO } else { CALMO }) }
+        }
+    }
+    let todos: Vec<u64> = []
+    for sorte in 0..40 { let g = proximo_gesto(sorte, 0); if !todos.contains(g) { todos.push(g) } }
+    assert todos.len() == GESTOS - 1
+}
+
+test "goblin: descansa entre meio minuto e um minuto e meio" {
+    let menor: i32 = 999999
+    let maior: i32 = 0
+    for i in 0..500 {
+        let d = descanso(i * 7919)
+        assert d >= 30000 && d <= 90000
+        if d < menor { menor = d }
+        if d > maior { maior = d }
+    }
+    assert menor < 35000 && maior > 85000
+}

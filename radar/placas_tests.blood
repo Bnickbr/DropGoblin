@@ -14,7 +14,7 @@ fn separados(v: Vec<Lugar>) -> bool {
 }
 
 test "placas: tudo cabe, e nada encosta em nada" {
-    let lojas: Vec<Lugar> = [lugar_da_ronda_na_placa(), lugar_do_pronto()]
+    let lojas: Vec<Lugar> = [lugar_da_ronda_na_placa(), lugar_do_sobre(), pronto_dos_ajustes()]
     for i in 0..TODAS_AS_LOJAS.len() { lojas.push(lugar_da_loja(i)) }
     assert separados(lojas)
     let alvos: Vec<Lugar> = [lugar_do_parar(), lugar_do_desistir()]

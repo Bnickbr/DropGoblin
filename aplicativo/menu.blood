@@ -38,6 +38,7 @@ fn linha_do_menu(mut d: Desenho, p: Papel, x: radar.LinhaDoMenu, l: radar.Lugar)
         .Abrir => por_figura(mut d, p, FIGURA_DO_BAU, em(cx - 13, cy - 13, 26, 26)),
         .Farejar => lupa(p, cx, cy, cor),
         .Ajustes => regua(p, cx, cy, cor),
+        .Sobre => informacao(p, cx, cy, cor),
         .Sair => porta(p, cx, cy, cor),
     }
     let _ = texto(p, x.nome, em(l.x + 44, l.y, l.l - 50, l.a - 1), .Forte, 150, cor, ESQUERDA, false)
@@ -56,6 +57,13 @@ fn regua(p: Papel, x: i32, y: i32, cor: u32) needs { Gdi } {
         placa(p, em(x + onde - 3, alto - 3, 6, 6), 3, 0xFFFFD25A, 0xFFE8A020, cor, 13)
         alto = alto + 7
     }
+}
+
+// A letra "i" em uma moeda.
+fn informacao(p: Papel, x: i32, y: i32, cor: u32) needs { Gdi } {
+    placa(p, em(x - 10, y - 10, 20, 20), 10, 0xFFFFD25A, 0xFFE8A020, cor, 16)
+    risco(p, [x, y - 1, x, y + 5], cor, 24)
+    risco(p, [x, y - 5, x, y - 5 + 1], cor, 24)
 }
 
 // Uma porta aberta e a seta de quem sai.

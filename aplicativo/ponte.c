@@ -39,6 +39,8 @@ enum { EV_MOSTRAR = 1, EV_MENU, EV_COMANDO, EV_RELOGIO, EV_CHECOU, EV_SAIR, EV_E
 static struct { unsigned evento, dado; } fila[32];
 static int primeiro, quantos;
 static HWND janela;
+// O item do menu em que a pessoa está.
+static int item_aceso;
 static HFONT fonte;
 // Os trabalhos em segundo plano: a checagem das lojas e, na aba das promoções, a busca de
 // um jogo ou dos preços.
@@ -179,6 +181,7 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
         if (((DRAWITEMSTRUCT *)l)->CtlType == ODT_MENU) pintar_faixa((DRAWITEMSTRUCT *)l); else pintar_texto((DRAWITEMSTRUCT *)l);
         return TRUE;
     case WM_MEASUREITEM: medir_faixa((MEASUREITEMSTRUCT *)l); return TRUE;
+    case WM_MENUSELECT: item_aceso = HIWORD(w) == 0xFFFF ? 0 : LOWORD(w); return 0;
     case WM_MENUCHAR: return letra_do_menu(LOWORD(w));
     case WM_ENTERIDLE: if (w == MSGF_MENU) contornar_menu((HWND)l); return 0;
     case WM_ERASEBKGND: if (tematica) return 1; break;
@@ -577,9 +580,16 @@ static void contornar_menu(HWND h) {
 
 // A letra que a pessoa apertou escolhe o item que começa com ela, como nos menus comuns.
 static LRESULT letra_do_menu(wchar_t letra) {
-    for (int i = 0; i < quantas_faixas; i++)
-        if (GetMenuItemID(menu, i) && CompareStringOrdinal(faixas[i].texto, 1, &letra, 1, TRUE) == CSTR_EQUAL) return MAKELRESULT(i, MNC_EXECUTE);
-    return MAKELRESULT(0, MNC_IGNORE);
+    int quantos_com_ela = 0, proximo = 0;
+    // O número do item é também a posição dele. Começa depois do aceso, e dá a volta.
+    for (int n = quantas_faixas; n > 0; n--) {
+        int i = (item_aceso + n) % quantas_faixas;
+        if (!GetMenuItemID(menu, i) || CompareStringOrdinal(faixas[i].texto, 1, &letra, 1, TRUE) != CSTR_EQUAL) continue;
+        quantos_com_ela++;
+        proximo = i;
+    }
+    // Com mais de um, a letra só anda entre eles, e o Enter escolhe.
+    return MAKELRESULT(proximo, !quantos_com_ela ? MNC_IGNORE : quantos_com_ela > 1 ? MNC_SELECT : MNC_EXECUTE);
 }
 
 static void soltar_menu(void) {

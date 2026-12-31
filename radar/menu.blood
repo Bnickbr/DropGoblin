@@ -2,12 +2,12 @@
 namespace radar
 
 @derive(Copy)
-pub enum AcaoDoMenu { Abrir, Farejar, Ajustes, Sair }
+pub enum AcaoDoMenu { Abrir, Farejar, Ajustes, Sobre, Sair }
 
 // "parada" aparece apagada, e não dá para escolher.
 pub struct LinhaDoMenu { acao: AcaoDoMenu, nome: str, parada: bool }
 
-pub const LINHAS_DO_MENU: u64 = 4
+pub const LINHAS_DO_MENU: u64 = 5
 pub const LARGURA_DO_MENU: i32 = 304
 pub const TOPO_DO_MENU: Lugar = Lugar { x: 0, y: 0, l: 304, a: 66 }
 const ALTURA_DA_LINHA: i32 = 38
@@ -19,6 +19,7 @@ pub fn linhas_do_menu(verificando: bool) -> Vec<LinhaDoMenu> needs { Lingua } {
         LinhaDoMenu { acao: .Abrir, nome: dizer(.Abrir), parada: false },
         LinhaDoMenu { acao: .Farejar, nome: dizer(if verificando { .BotaoFarejando } else { .FarejarAgora }), parada: verificando },
         LinhaDoMenu { acao: .Ajustes, nome: dizer(.Ajustes), parada: false },
+        LinhaDoMenu { acao: .Sobre, nome: dizer(.Sobre), parada: false },
         LinhaDoMenu { acao: .Sair, nome: dizer(.Sair), parada: false },
     ]
 }

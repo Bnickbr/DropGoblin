@@ -44,6 +44,7 @@ struct Cena {
     relogio: Option<PlacaDaHora>,
     opcoes: Option<PlacaDeOpcoes>,
     busca: Option<PlacaDaBusca>,
+    sobre: bool,
     aba: radar.Aba,
     fala: radar.Fala,
     rosto: i32,
@@ -141,6 +142,7 @@ fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro
         if c.relogio is .Some(h) { placa_da_hora_comum(p, h) }
         if c.opcoes is .Some(o) { opcoes_comuns(p, o) }
         if c.busca is .Some(b) { achados_comuns(p, b) }
+        if c.sobre { sobre_comum(p) }
         por_figura(mut d, p, GOBLIN + radar.CALMO, LUGAR_DO_GOBLIN)
         balao(p, c.fala)
     }
@@ -152,6 +154,7 @@ fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro
         if c.relogio is .Some(h) { placa_da_hora_acesa(q, h) }
         if c.opcoes is .Some(o) { opcoes_acesas(q, o) }
         if c.busca is .Some(b) { achados_acesos(q, b) }
+        if c.sobre { sobre_aceso(q) }
         let _ = Gdi.fechar_tela(q.g)
         return
     }
@@ -189,7 +192,7 @@ fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro
     let _ = Gdi.fechar_tela(q.g)
 }
 
-fn com_placa(c: Cena) -> bool { !c.relogio.is_none() || !c.opcoes.is_none() || !c.busca.is_none() }
+fn com_placa(c: Cena) -> bool { !c.relogio.is_none() || !c.opcoes.is_none() || !c.busca.is_none() || c.sobre }
 
 fn moldura(p: Papel) needs { Gdi } {
     let l = radar.PLACA
@@ -244,14 +247,15 @@ priv fn marca(p: Papel, x: i32, y: i32, sim: bool, acesa: bool) needs { Gdi } {
 
 fn lugar_do_extra(o: PlacaDeOpcoes) -> radar.Lugar { if o.lojas { radar.lugar_da_ronda_na_placa() } else { radar.lugar_do_parar() } }
 
-fn lugar_do_fechar(o: PlacaDeOpcoes) -> radar.Lugar { if o.lojas { radar.lugar_do_pronto() } else { radar.lugar_do_desistir() } }
+fn lugar_do_fechar(o: PlacaDeOpcoes) -> radar.Lugar { if o.lojas { radar.pronto_dos_ajustes() } else { radar.lugar_do_desistir() } }
 
-fn opcoes_comuns(p: Papel, o: PlacaDeOpcoes) needs { Gdi } {
+fn opcoes_comuns(p: Papel, o: PlacaDeOpcoes) needs { Gdi, radar.Lingua } {
     for i in 0..o.opcoes.len() {
         if !o.lojas { etiqueta_de_escolha(p, o.opcoes[i], i, false); continue }
         let l = radar.lugar_da_loja(i)
         loja(p, o.opcoes[i], l, false)
     }
+    if o.lojas { botao_pegar(p, radar.dizer(.Sobre), radar.lugar_do_sobre(), .Discreto) }
     if o.lojas { tracejado(p, [104, 320, 456, 320], COBRE, 14) } else {
         let _ = texto(p, o.recorde, radar.lugar_do_recorde(), .Comum, 135, TINTA, CENTRO, false)
         let _ = texto(p, o.rotulo, radar.rotulo_do_pedido(), .Forte, 140, TINTA, A_DIREITA, false)
@@ -263,14 +267,14 @@ fn opcoes_comuns(p: Papel, o: PlacaDeOpcoes) needs { Gdi } {
     botao_pegar(p, o.fechar, lugar_do_fechar(o), if o.lojas { .Ouro } else { .Discreto })
 }
 
-fn opcoes_acesas(p: Papel, o: PlacaDeOpcoes) needs { Gdi } {
+fn opcoes_acesas(p: Papel, o: PlacaDeOpcoes) needs { Gdi, radar.Lingua } {
     for i in 0..o.opcoes.len() {
         if !o.lojas { etiqueta_de_escolha(p, o.opcoes[i], i, true); continue }
         let l = radar.lugar_da_loja(i)
         placa(p, em(l.x + 1, l.y + 2, l.l - 2, l.a - 4), 7, 0xFFFFF8E6, 0xFFF7E9C6, COBRE, 12)
         loja(p, o.opcoes[i], l, true)
     }
-    if !o.lojas {
+    if o.lojas { botao_pegar(p, radar.dizer(.Sobre), radar.lugar_do_sobre(), .Aceso) } else {
         botao_pegar(p, o.avisar, radar.lugar_do_avisar(), .Aceso)
         botao_pegar(p, o.colar, radar.lugar_do_colar(), .Aceso)
     }
@@ -281,6 +285,23 @@ fn opcoes_acesas(p: Papel, o: PlacaDeOpcoes) needs { Gdi } {
 priv fn loja(p: Papel, o: Opcao, l: radar.Lugar, acesa: bool) needs { Gdi } {
     marca(p, l.x + 4, l.y + 10, o.marcada, acesa)
     let _ = texto(p, o.nome, em(l.x + 30, l.y, l.l - 30, l.a), .Forte, 150, TINTA, ESQUERDA, false)
+}
+
+fn sobre_comum(p: Papel) needs { Gdi, radar.Lingua } {
+    let linhas = radar.linhas_do_sobre()
+    for i in 0..linhas.len() {
+        let l = radar.linha_do_sobre(i)
+        let _ = texto(p, linhas[i].rotulo, em(l.x, l.y, 136, l.a), .Comum, 140, TINTA_CLARA, A_DIREITA, false)
+        let _ = texto(p, linhas[i].valor, em(l.x + 148, l.y, l.l - 148, l.a), .Forte, 145, TINTA, ESQUERDA, false)
+        if i + 1 < linhas.len() { risco(p, [l.x + 8, l.y + l.a + 1, l.x + l.l - 8, l.y + l.a + 1], 0x407A4A12, 10) }
+    }
+    botao_pegar(p, radar.dizer(.Fechar), radar.lugar_do_fechar_sobre(), .Discreto)
+    botao_pegar(p, radar.dizer(.VerNoGitHub), radar.lugar_do_github(), .Ouro)
+}
+
+fn sobre_aceso(p: Papel) needs { Gdi, radar.Lingua } {
+    botao_pegar(p, radar.dizer(.Fechar), radar.lugar_do_fechar_sobre(), .Aceso)
+    botao_pegar(p, radar.dizer(.VerNoGitHub), radar.lugar_do_github(), .Aceso)
 }
 
 fn achados_comuns(p: Papel, b: PlacaDaBusca) needs { Gdi } {

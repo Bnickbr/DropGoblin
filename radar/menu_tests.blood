@@ -17,10 +17,10 @@ test "menu: as linhas se encostam, e cada botão fica dentro da sua" {
 test "menu: enquanto o goblin fareja, não dá para pedir de novo" {
     provide { LinguaPortuguesa } {
         let livre = linhas_do_menu(false)
-        assert [x.nome.clone() for x in livre] == ["Abrir", "Farejar agora", "Ajustes", "Sair"]
+        assert [x.nome.clone() for x in livre] == ["Abrir", "Farejar agora", "Ajustes", "Sobre", "Sair"]
         assert !livre[1].parada
         let ocupado = linhas_do_menu(true)
         assert ocupado[1].nome == "Farejando..." && ocupado[1].parada
-        assert !ocupado[0].parada && !ocupado[2].parada && !ocupado[3].parada
+        assert !ocupado[0].parada && !ocupado[2].parada && !ocupado[3].parada && !ocupado[4].parada
     }
 }

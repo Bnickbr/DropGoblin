@@ -752,3 +752,13 @@ Feito em 31/12/2026, na versão 0.21.0.
 - **Alto contraste:** volta o menu comum do Windows. O caminho existe, mas não foi testado.
 - **Testado:** os cinco idiomas, 100% e 150% de escala, setas, Enter, Esc, primeira letra e os nomes que o leitor de telas recebe.
 - **Não testado:** dois monitores com escalas diferentes, Windows 10 e um leitor de telas de verdade.
+
+## Sobre e gestos do goblin: resultado
+
+Feito em 31/12/2026, na versão 0.22.0.
+
+- **Sobre:** uma plaquinha com a versão, quem fez, a linguagem, a licença e o endereço, e o botão "Ver no GitHub". Abre pelo menu do ícone e pelos Ajustes.
+- **Gestos:** antes, o goblin perto do relógio olhava para os dois lados a cada minuto, sempre do mesmo jeito. Agora sorteia um de sete gestos, sem repetir o último, e descansa de 30 a 90 segundos entre eles. Quem desliga as animações no Windows não vê nenhum.
+- **Menu:** quando dois itens começam com a mesma letra, como Sobre e Sair, a letra passa de um para o outro, e o Enter escolhe.
+- **Não testado:** o clique em "Ver no GitHub", para não abrir o navegador durante os testes. Enquanto o repositório for privado, só o dono vê a página.
+- **Ideia em aberto:** um balão do goblin perto do relógio, com piadas e perguntas sobre os jogos do baú. Perguntada em 31/12/2026, sem pedido para construir.

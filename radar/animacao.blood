@@ -61,3 +61,33 @@ pub fn tem_jogo_novo(antes: Vec<Linha>, depois: Vec<Linha>) -> bool {
     }
     false
 }
+
+// O que ele faz sozinho, de tempos em tempos.
+pub const GESTOS: u64 = 7
+
+// "sorte" é um número qualquer, que muda a cada vez.
+pub fn proximo_gesto(sorte: u64, anterior: u64) -> u64 { (anterior + 1 + sorte % (GESTOS - 1)) % GESTOS }
+
+// Quantos milissegundos ele fica parado até o próximo gesto.
+pub fn descanso(sorte: u64) -> i32 { 30000 + (sorte % 60001).to_i32() }
+
+pub fn gesto(qual: u64, sorrindo: bool) -> Vec<Quadro> {
+    let parado = repouso(sorrindo)
+    let piscada = if sorrindo { PISCADELA } else { PISCA }
+    match qual {
+        0 | 1 => olhar(sorrindo, qual),
+        // Uma espiada para um lado só.
+        2 => [Quadro { rosto: if sorrindo { SORRISO_ESQUERDA } else { ESQUERDA }, ms: 1100 }],
+        3 => [Quadro { rosto: if sorrindo { SORRISO_DIREITA } else { DIREITA }, ms: 1100 }],
+        4 => [Quadro { rosto: piscada, ms: 140 }, Quadro { rosto: parado, ms: 180 }, Quadro { rosto: piscada, ms: 140 }],
+        // Uma risadinha, balançando os olhos.
+        5 => [
+            Quadro { rosto: SORRISO, ms: 600 },
+            Quadro { rosto: SORRISO_ESQUERDA, ms: 220 },
+            Quadro { rosto: SORRISO_DIREITA, ms: 220 },
+            Quadro { rosto: SORRISO_ESQUERDA, ms: 220 },
+            Quadro { rosto: SORRISO, ms: 700 },
+        ],
+        _ => [Quadro { rosto: SORRISO, ms: 500 }, Quadro { rosto: PISCADELA, ms: 450 }, Quadro { rosto: SORRISO, ms: 600 }],
+    }
+}

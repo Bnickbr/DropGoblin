@@ -1,0 +1,22 @@
+// A plaquinha que conta o que é o programa.
+namespace radar
+
+test "sobre: diz a versao, quem fez e a licenca" {
+    provide { LinguaPortuguesa } {
+        let v = linhas_do_sobre()
+        assert v[0].rotulo == "Versão" && v[0].valor == VERSAO
+        assert v[1].valor.contains("Claude") && v[2].valor.contains("Bnickbr")
+        assert [x.valor.clone() for x in v].contains("MIT, código aberto")
+        assert texto_do_sobre().starts_with("Versão: $VERSAO.")
+    }
+}
+
+test "sobre: tudo cabe na plaquinha, e o link e o do projeto" {
+    provide { LinguaPortuguesa } {
+        let v: Vec<Lugar> = [lugar_do_github(), lugar_do_fechar_sobre()]
+        for i in 0..linhas_do_sobre().len() { v.push(linha_do_sobre(i)) }
+        assert separados(v)
+    }
+    assert separados([lugar_do_sobre(), pronto_dos_ajustes(), lugar_da_ronda_na_placa()])
+    assert link_seguro(PAGINA_DO_PROJETO) && PAGINA_DA_VERSAO.starts_with(PAGINA_DO_PROJETO)
+}

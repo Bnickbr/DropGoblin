@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-6FDB4C?labelColor=3A2A1E" alt="Windows: 10 | 11">
-  <img src="https://img.shields.io/badge/Versão-0.21.0-6FDB4C?labelColor=3A2A1E" alt="Versão: 0.21.0">
+  <img src="https://img.shields.io/badge/Versão-0.22.0-6FDB4C?labelColor=3A2A1E" alt="Versão: 0.22.0">
   <img src="https://img.shields.io/badge/Licença-MIT-6FDB4C?labelColor=3A2A1E" alt="Licença: MIT">
   <img src="https://img.shields.io/badge/Idiomas-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Idiomas: EN | ES | FR | IT | PT">
 </p>
@@ -57,7 +57,8 @@ Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma l
 | Escolher as lojas | Clique em **Ajustes** e marque só as que você usa. Também está no menu do botão direito no ícone |
 | Escolher a hora da ronda diária | Clique em **Ajustes** e depois em **Ronda diária**. Gire os números, arraste ou digite |
 | Guardar a janela | Feche no X. O programa continua perto do relógio |
-| Abrir o menu do goblin | Clique com o botão direito no ícone. Ele tem **Abrir**, **Farejar agora**, **Ajustes** e **Sair**, e mostra quando foi a última ronda |
+| Abrir o menu do goblin | Clique com o botão direito no ícone. Ele tem **Abrir**, **Farejar agora**, **Ajustes**, **Sobre** e **Sair**, e mostra quando foi a última ronda |
+| Ver a versão e quem fez | Clique em **Sobre**, no menu do ícone ou em **Ajustes**. Há um botão para esta página |
 | Encerrar de vez | Clique com o botão direito no ícone e depois em **Sair** |
 | Ligar ou desligar o início automático | Marque ou desmarque **Iniciar com o Windows** na janela |
 | Trocar o idioma | Abra o instalador de novo e escolha outro. A lista e o histórico continuam |

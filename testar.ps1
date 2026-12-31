@@ -120,6 +120,7 @@ public static class J {
     }
     public static int Largura { get { R r; GetWindowRect(H, out r); return r.r - r.l; } }
     public static void MudarEscala(int dpi) { PostMessageW(H, 0x8004, (IntPtr)(dpi << 16 | dpi), IntPtr.Zero); }
+    public static void Mostrar() { PostMessageW(H, 0x8002, IntPtr.Zero, IntPtr.Zero); }
     public static void Trazer() { SetForegroundWindow(H); }
     public static void Sair() { PostMessageW(H, 0x8003, IntPtr.Zero, IntPtr.Zero); }
     public static void Foto(string arquivo) {
@@ -378,9 +379,11 @@ try {
     [J]::AbrirMenu(); [void](Esperar $menuAberto 3)
     [J]::Tecla(0x28); [J]::Tecla(0x0D); $escolheu = Esperar { [J]::Visivel } 3
     [J]::AbrirMenu(); [void](Esperar $menuAberto 3)
-    [J]::Tecla(0x53); $saiu = $p.WaitForExit(5000)
+    # Dois começam com S: a letra passa pelo Sobre e chega ao Sair.
+    foreach ($t in 0x53, 0x53, 0x0D) { [J]::Tecla($t); Start-Sleep -Milliseconds 60 }
+    $saiu = $p.WaitForExit(5000)
     if ($saiu) { $p = $null } else { Fechar $p; $p = $null }
-    Conferir 'menu do ícone' ($abriu -and $lidos -match 'Abrir.*Farejar agora.*Ajustes.*Sair' -and $fechou -and $escolheu -and $saiu) "- $abriu [$lidos] $fechou $escolheu $saiu"
+    Conferir 'menu do ícone' ($abriu -and $lidos -match 'Abrir.*Farejar agora.*Ajustes.*Sobre.*Sair' -and $fechou -and $escolheu -and $saiu) "- $abriu [$lidos] $fechou $escolheu $saiu"
     if ($Fotos) {
         foreach ($lingua in $linguas) {
             Set-ItemProperty HKCU:\Software\DropGoblin Language $lingua
@@ -398,6 +401,42 @@ try {
         }
         Set-ItemProperty HKCU:\Software\DropGoblin Language $linguas[0]
     }
+
+    # A plaquinha Sobre, pelo menu e pelos ajustes. O botão do GitHub não é apertado: abriria o navegador.
+    $p = Abrir '--minimized'
+    [void](Esperar { [J]::Existe } 5)
+    [J]::AbrirMenu(); [void](Esperar $menuAberto 3)
+    # Coladas, o Enter chegaria antes da letra.
+    foreach ($t in 0x53, 0x0D) { [J]::Tecla($t); Start-Sleep -Milliseconds 60 }
+    $noMenu = (Esperar { [J]::Visivel -and [J]::Linhas(651, 1) -eq 1 } 3)
+    $conta = [J]::Escrito(120)
+    [J]::TeclaEm(651, 0x1B); $some = Esperar { [J]::Linhas(651, 1) -eq 0 } 2
+    [J]::Apertar(110); [void](Esperar { [J]::Linhas(650, 1) -eq 1 } 2)
+    if ($Fotos) { Start-Sleep -Milliseconds 300; [J]::Foto("$album\ajustes-sobre.png") }
+    [J]::Apertar(650); $nosAjustes = Esperar { [J]::Linhas(651, 1) -eq 1 -and [J]::Linhas(650, 1) -eq 0 } 2
+    Conferir 'plaquinha Sobre' ($noMenu -and $conta -match 'Versão: [\d.]+\..*Bnickbr' -and $some -and $nosAjustes) "- $noMenu $some $nosAjustes $conta"
+    Fechar $p; $p = $null
+    if ($Fotos) {
+        foreach ($lingua in $linguas) {
+            Set-ItemProperty HKCU:\Software\DropGoblin Language $lingua
+            $p = Abrir ''
+            [void](Esperar { [J]::Visivel } 10)
+            [J]::Apertar(110); [void](Esperar { [J]::Linhas(650, 1) -eq 1 } 2)
+            if ($lingua -ne 'pt') { Start-Sleep -Milliseconds 300; [J]::Foto("$album\$lingua-ajustes.png") }
+            [J]::Apertar(650); [void](Esperar { [J]::Linhas(651, 1) -eq 1 } 2)
+            Start-Sleep -Milliseconds 300; [J]::Foto("$album\$lingua-sobre.png")
+            Fechar $p; $p = $null
+        }
+        Set-ItemProperty HKCU:\Software\DropGoblin Language $linguas[0]
+    }
+
+    # Parado, o goblin se mexe sozinho. Com minutos de 200 ms, em um instante passam vários gestos.
+    $p = Abrir '--minute 200'
+    [void](Esperar { [J]::Existe } 5); [J]::Mostrar(); [void](Esperar { [J]::Visivel } 3)
+    $caras = @{}
+    [void](Esperar { [J]::Foto("$temporaria\cara.png"); $caras[(Get-FileHash "$temporaria\cara.png").Hash] = 1; $caras.Count -ge 4 } 8)
+    Conferir 'o goblin se mexe sozinho' ($caras.Count -ge 4) "- $($caras.Count) caras"
+    Fechar $p; $p = $null
 
     # A aba das promoções, com a Steam de verdade: procura, escolhe na plaquinha e muda o desconto.
     $lista = "$dados\watched.json"; $precos = "$dados\prices.json"
