@@ -826,3 +826,14 @@ Feita em 31/12/2026, na versão 0.28.0. Mostra o que chegou ao Game Pass e à PS
 - **Conferido com os anúncios reais em 31/12/2026:** 23 jogos do Game Pass, todos com capa, e 4 da PS Plus, 3 com capa.
 - **Não testado:** a notificação de um anúncio novo de verdade e a virada do mês do Humble Choice. Esses casos passam nos testes com textos guardados.
 - **Fontes lidas em 31/12/2026.**
+
+## Em breve: resultado
+
+Feito em 31/12/2026, na versão 0.29.0. Foi a última função antes do polimento final.
+
+- **De onde vem:** da mesma resposta da Epic que o programa já lia. Não há consulta nova. Fica em `state.json`, no campo `em_breve`.
+- **Onde aparece:** no fim do mapa da aba Grátis, com um baú fechado e um relógio. Sem jogo grátis agora, o goblin conta a data do próximo.
+- **O que não faz:** não notifica, não abre a janela, não conta como tesouro e não entra no histórico. O aviso vem quando a loja confirma que o jogo está grátis.
+- **Depois da hora marcada,** a linha diz "já deve estar grátis" até a próxima ronda. A ronda continua na hora escolhida pela pessoa.
+- **Some da lista** o que já está no baú, o que venceu e o que é de loja ou tipo desmarcado.
+- **Testado com** uma resposta real guardada da Epic, de quando ela anunciava um "Mystery Game". Em 31/12/2026, depois da troca, a Epic não anunciava nenhum próximo, então a linha ainda não foi vista com dados ao vivo.

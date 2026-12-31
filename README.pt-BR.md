@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-6FDB4C?labelColor=3A2A1E" alt="Windows: 10 | 11">
-  <img src="https://img.shields.io/badge/Versão-0.28.0-6FDB4C?labelColor=3A2A1E" alt="Versão: 0.28.0">
+  <img src="https://img.shields.io/badge/Versão-0.29.0-6FDB4C?labelColor=3A2A1E" alt="Versão: 0.29.0">
   <img src="https://img.shields.io/badge/Licença-MIT-6FDB4C?labelColor=3A2A1E" alt="Licença: MIT">
   <img src="https://img.shields.io/badge/Idiomas-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Idiomas: EN | ES | FR | IT | PT">
 </p>
@@ -64,6 +64,15 @@ Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma l
 | Encerrar de vez | Clique com o botão direito no ícone e depois em **Sair** |
 | Ligar ou desligar o início automático | Marque ou desmarque **Iniciar com o Windows** na janela |
 | Trocar o idioma | Abra o instalador de novo e escolha outro. A lista e o histórico continuam |
+
+## O que sai em breve
+
+Quando a Epic já anunciou o próximo jogo grátis, ele aparece no fim do mapa da aba **Grátis**, com um baú fechado e a data. O botão **Ver** abre a página, mas ainda não dá para resgatar.
+
+- **O goblin só avisa quando o jogo ficar grátis,** na ronda diária. O anúncio não vira notificação nem entra na conta dos tesouros.
+- **"Já deve estar grátis"** quer dizer que a hora marcada passou e o programa ainda não confirmou. Clique em **Farejar agora**.
+- **"Mystery Game"** é o nome que a própria Epic usa quando esconde qual é o jogo.
+- **Só a Epic** informa isso ao programa, e nem sempre há algo anunciado.
 
 ## O baú
 
@@ -166,7 +175,7 @@ O programa só avisa o que confirmou na própria loja. As exceções são a GOG 
 
 **A Ubisoft ainda não foi provada com um jogo de verdade.** Em 31/12/2026 não havia nenhum sendo dado. O programa procura o tipo "Giveaway", que aparece no código da página da loja.
 
-**O que é "não confirmado":** o GamerPower divulgou a oferta, mas o programa não conseguiu confirmar na loja. Não aparece na janela: fica em `%LOCALAPPDATA%\DropGoblin\last-check.txt`, junto com o que vem em breve. Pode ser uma chave distribuída por outro site, um item sempre gratuito ou uma promoção que a loja não lista.
+**O que é "não confirmado":** o GamerPower divulgou a oferta, mas o programa não conseguiu confirmar na loja. Não aparece na janela: fica em `%LOCALAPPDATA%\DropGoblin\last-check.txt`. Pode ser uma chave distribuída por outro site, um item sempre gratuito ou uma promoção que a loja não lista.
 
 **Na GOG, resgatar autoriza e-mails de marketing.** Estava escrito no botão da loja em 30/12/2026, e a janela lembra você disso quando você abre a página.
 

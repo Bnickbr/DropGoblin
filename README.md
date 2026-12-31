@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-6FDB4C?labelColor=3A2A1E" alt="Windows: 10 | 11">
-  <img src="https://img.shields.io/badge/Version-0.28.0-6FDB4C?labelColor=3A2A1E" alt="Version: 0.28.0">
+  <img src="https://img.shields.io/badge/Version-0.29.0-6FDB4C?labelColor=3A2A1E" alt="Version: 0.29.0">
   <img src="https://img.shields.io/badge/License-MIT-6FDB4C?labelColor=3A2A1E" alt="License: MIT">
   <img src="https://img.shields.io/badge/Languages-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Languages: EN | ES | FR | IT | PT">
 </p>
@@ -64,6 +64,15 @@ It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new
 | Quit | Right-click the icon, then **Exit** |
 | Turn automatic start on or off | Use **Start with Windows** in the window |
 | Change the language | Run the installer again and pick another one. Your list and history stay |
+
+## Coming soon
+
+When Epic has already announced the next free game, it appears at the end of the map in the **Free** tab, with a closed chest and the date. The **View** button opens the page, but you can't claim the game yet.
+
+- **The goblin only alerts you once the game is free,** on the daily hunt. The announcement is not a notification and doesn't count as a treasure.
+- **"Should be free by now"** means the announced time has passed and the app hasn't confirmed it yet. Click **Sniff now**.
+- **"Mystery Game"** is the name Epic itself uses when it hides which game it is.
+- **Only Epic** gives the app this information, and there isn't always something announced.
 
 ## The chest
 
@@ -166,7 +175,7 @@ The app only alerts you about what it has confirmed in the store itself. GOG and
 
 **Ubisoft has not been proven with a real giveaway yet.** There was none on December 31, 2026. The app looks for the type "Giveaway", which appears in the code of the store's page.
 
-**What "not confirmed" means:** GamerPower announced it, but the app could not confirm it in the store. It does not appear in the window. It goes to `%LOCALAPPDATA%\DropGoblin\last-check.txt`, together with what is coming soon. It may be a key given away by another site, an item that is always free, or a promotion the store does not list.
+**What "not confirmed" means:** GamerPower announced it, but the app could not confirm it in the store. It does not appear in the window. It goes to `%LOCALAPPDATA%\DropGoblin\last-check.txt`. It may be a key given away by another site, an item that is always free, or a promotion the store does not list.
 
 **On GOG, claiming signs you up for marketing emails.** The store's button said so on December 30, 2026, and the window reminds you when you open the page.
 

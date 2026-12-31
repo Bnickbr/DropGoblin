@@ -6,6 +6,7 @@ namespace radar
 pub const BAU: i32 = 102
 pub const GEMA: i32 = 103
 pub const LUA: i32 = 104
+pub const BAU_FECHADO: i32 = 106
 
 // "valor" é o preço normal, quando se sabe. "guarda" é se já dá para pôr no baú.
 pub struct Tesouro { pub figura: i32, pub nome: str, pub detalhe: str, pub pressa: bool, pub da_para_pegar: bool, pub botao: str, pub valor: str, pub guarda: bool }
@@ -36,7 +37,7 @@ pub fn tesouro(l: Linha) -> Tesouro needs { Lingua, std.sys.Clock } fails { std.
     if !p.is_empty() { partes.push(p) }
     let da = da_para_pegar(l)?
     Tesouro {
-        figura: if l.loja == "Luna" { LUA } else if dlc { GEMA } else { BAU },
+        figura: if l.quando is .Comeca(_) { BAU_FECHADO } else if l.loja == "Luna" { LUA } else if dlc { GEMA } else { BAU },
         nome: if dlc { l.titulo[0..l.titulo.len() - 6].clone() } else { titulo_da_linha(l) },
         detalhe: std.text.join(partes, " · "),
         pressa: dias_que_faltam(l)? is .Some(0 | 1),
@@ -60,6 +61,7 @@ priv fn da_para_pegar(l: Linha) -> bool needs { std.sys.Clock } fails { std.sys.
     match l.quando {
         .Lembrete => false,
         .ListaDoMes => false,
+        .Comeca(_) => false,
         .Desde(dia, mes) => ja_passou(dia, mes)?,
         _ => true,
     }
@@ -123,6 +125,9 @@ pub fn fala(linhas: Vec<Linha>, e: Estado, verificando: bool, hora: Option<i64>)
     }
     if !linhas.is_empty() {
         return Fala { titulo: dizer(.JaOlhouALuna), texto: dizer(.EOLembreteDoPrime) }
+    }
+    for l in e.em_breve {
+        if ainda_vem(l) && l.quando is .Comeca(n) { return Fala { titulo: dizer(.NadaPorAqui), texto: dizer(.DataDoProximo(perto(std.time.Timestamp { ns: n })?)) } }
     }
     Fala { titulo: dizer(.NadaPorAqui), texto: farejo_de_novo(e.ultima, hora)? }
 }

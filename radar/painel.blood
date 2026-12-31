@@ -8,9 +8,10 @@ const MAIOR_HISTORICO: u64 = 500
 const CABEM_NO_AVISO: u64 = 4
 const NS_POR_DIA: i64 = 86_400_000_000_000
 
-// Dias em texto são "2026-12-30". Desde guarda dia e mês. Os dois últimos são do histórico.
+// Dias em texto são "2026-12-30". Desde guarda dia e mês. Avisado e ListaAvisada são do
+// histórico. Comeca é o instante em que um jogo anunciado fica grátis.
 @derive(std.Json)
-pub enum Quando { Ate, NoDia(str), SemPrazo, Disponivel, Desde(i64, i64), Lembrete, ListaDoMes, Avisado(str), ListaAvisada(str) }
+pub enum Quando { Ate, NoDia(str), SemPrazo, Disponivel, Desde(i64, i64), Lembrete, ListaDoMes, Avisado(str), ListaAvisada(str), Comeca(i64) }
 
 // "vence" é o instante em nanossegundos, ou 0 quando a loja não informa. "tipo" só vem
 // quando a loja diz qual é. "valor" é o preço normal, quando se sabe.
@@ -18,7 +19,7 @@ pub enum Quando { Ate, NoDia(str), SemPrazo, Disponivel, Desde(i64, i64), Lembre
 pub struct Linha { pub titulo: str, pub loja: str, pub tipo: Option<Tipo>, pub quando: Quando, pub link: str, pub vence: i64, pub valor: Option<Valor> = .None }
 
 // "ultima" é a última checagem sem falha nas lojas. "ultima_tentativa" é a última de todas.
-// "problemas" são os nomes do que falhou nela.
+// "problemas" são os nomes do que falhou nela. "em_breve" é o que a loja já anunciou.
 @derive(std.Json)
 pub struct Estado {
     pub agora: Vec<Linha>,
@@ -27,6 +28,7 @@ pub struct Estado {
     pub ultima_tentativa: i64,
     pub tentativas: u64,
     pub problemas: Vec<str> = [],
+    pub em_breve: Vec<Linha> = [],
 }
 
 @derive(std.Json)
@@ -75,6 +77,15 @@ pub fn checar_painel() -> Option<Aviso> needs { http.Client, Lingua, std.sys.Clo
 
     por_valores(mut validas, e.agora)
 
+    let em_breve: Vec<Linha> = []
+    for o in c.promocoes.em_breve {
+        let l = linha_da_oferta(o)
+        if !tem_a_linha(em_breve, l) && !tem_a_linha(validas, l) { em_breve.push(move l) }
+    }
+    for l in so_validas(e.em_breve, agora) {
+        if !tem_a_linha(em_breve, l) && !tem_a_linha(validas, l) && continua_valendo(l, falhas, da_luna, lojas) { em_breve.push(l.clone()) }
+    }
+
     // Um jogo que volta de graça e já está no baú não é novidade.
     let bau = carregar_bau(pasta)
     let novas: Vec<Linha> = []
@@ -112,6 +123,7 @@ pub fn checar_painel() -> Option<Aviso> needs { http.Client, Lingua, std.sys.Clo
         ultima_tentativa: agora.ns,
         tentativas,
         problemas: [f.fonte.clone() for f in falhas],
+        em_breve: move em_breve,
     })?
     // Por último: se algo acima falhar, a novidade volta a ser avisada.
     salvar(caminho, memoria)?
@@ -150,6 +162,7 @@ priv fn linha_da_oferta(o: Oferta) -> Linha {
         .Dia(d) => { quando = .NoDia(std.time.format_date(d)); vence = (std.time.days_from_civil(d) + 2) * NS_POR_DIA },
         .NaoInformado => {},
     }
+    if o.inicio is .Some(inicio) { quando = .Comeca(inicio.ns) }
     let tipo: Option<Tipo> = if o.tipo is .NaoInformado { .None } else { .Some(o.tipo) }
     Linha { titulo, loja: o.loja.clone(), tipo, quando, link: o.link.clone(), vence, valor: o.valor.clone() }
 }
@@ -177,7 +190,25 @@ pub fn texto_do_quando(l: Linha) -> str needs { Lingua, std.sys.Clock } fails { 
         .ListaDoMes => "",
         .Avisado(dia) => data_curta(dia, true),
         .ListaAvisada(dia) => data_curta(dia, true),
+        .Comeca(n) => if ainda_vem(l) { dizer(.EmBreveEm(perto(std.time.Timestamp { ns: n })?)) } else { dizer(.JaDeveEstarGratis) },
     }
+}
+
+// Anunciado e ainda não grátis. Depois da hora, só a próxima ronda confirma.
+priv fn ainda_vem(l: Linha) -> bool needs { std.sys.Clock } { l.quando is .Comeca(n) && n > std.sys.Clock.wall().ns }
+
+// Os jogos anunciados, do mais próximo ao mais distante, sem os que a pessoa já tem.
+pub fn os_proximos(e: Estado, bau: Vec<Pego>, agora: std.time.Timestamp) -> Vec<Linha> {
+    let r = sem_o_bau(so_validas(e.em_breve, agora), bau)
+    r.sort_by_key({ l => if l.quando is .Comeca(n) { n } else { 0 } })
+    r
+}
+
+// O que o goblin diz depois de abrir a página.
+pub fn recado_da_pagina(l: Linha) -> str needs { Lingua, std.sys.Clock } {
+    if ainda_vem(l) { return dizer(.AindaNaoEstaGratis) }
+    // Na GOG, o recado é a condição escrita no próprio botão de resgate.
+    if l.loja == "GOG" { aviso_da_gog() } else { dizer(.AgoraEComVoce) }
 }
 
 // A lista da Luna não diz o ano. Vale o lado mais perto: em dezembro, 8 de janeiro ainda vem.

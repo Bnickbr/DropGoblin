@@ -450,16 +450,26 @@ fn comando(mut t: Tela, id: i32) needs { Ponte, Gdi, Dentro, radar.Janela, radar
         let n = inicio(t, .Mapa) + (id - PEGAR).to_u64()
         if t.aba is .Assinaturas { conhecer(mut t, n, 0) } else if t.aba is .Promocoes {
             if n < t.etiquetas.len() { let e = t.etiquetas[n].clone(); abrir_negocio(mut t, e) }
-        } else if n < t.agora.len() { let l = t.agora[n].clone(); abrir(mut t, l) }
+        } else {
+            let v = no_mapa(t)
+            if n < v.len() { let l = v[n].clone(); abrir(mut t, l) }
+        }
     }
 }
 
 // O pergaminho mostra a lista da aba aberta. O histórico só existe na dos jogos grátis.
+// O mapa da aba dos jogos grátis: os de agora e, no fim, os anunciados.
+fn no_mapa(t: Tela) -> Vec<radar.Linha> {
+    let r = t.agora.clone()
+    for l in t.estado.em_breve { r.push(l.clone()) }
+    r
+}
+
 fn total(t: Tela, l: radar.Lista) -> u64 {
     if l is .Achados { return if t.opcoes is .Some(o) { match o { .Achados(v) => v.len(), .Bau(b) => b.len(), _ => 0 } } else { 0 } }
     if t.aba is .Promocoes { return if l is .Mapa { t.etiquetas.len() } else { 0 } }
     if t.aba is .Assinaturas { return if l is .Mapa { t.expostos.len() } else { 0 } }
-    match l { .Mapa => t.agora.len(), .Historico => t.estado.historico.len(), .Achados => 0 }
+    match l { .Mapa => no_mapa(t).len(), .Historico => t.estado.historico.len(), .Achados => 0 }
 }
 
 fn inicio(t: Tela, l: radar.Lista) -> u64 {
@@ -728,7 +738,8 @@ fn ler(mut t: Tela) needs { Ponte, radar.Lingua, std.sys.Clock, std.sys.Fs } {
     t.capas = radar.rolar(t.capas, 0, t.expostos.len(), radar.CABEM_NO_MAPA)
     t.bau = radar.carregar_bau(t.pasta)
     t.agora = radar.sem_o_bau(radar.por_pressa(radar.so_validas(t.estado.agora, std.sys.Clock.wall())), t.bau)
-    t.mapa = radar.rolar(t.mapa, 0, t.agora.len(), radar.CABEM_NO_MAPA)
+    t.estado.em_breve = radar.os_proximos(t.estado, t.bau, std.sys.Clock.wall())
+    t.mapa = radar.rolar(t.mapa, 0, no_mapa(t).len(), radar.CABEM_NO_MAPA)
     t.historico = radar.rolar(t.historico, 0, t.estado.historico.len(), radar.CABEM_NO_HISTORICO)
     let n = radar.quantos_tesouros(t.agora)
     let _ = Ponte.icone(radar.utf16z(radar.dizer(.DicaDoIcone(n))))
@@ -736,8 +747,9 @@ fn ler(mut t: Tela) needs { Ponte, radar.Lingua, std.sys.Clock, std.sys.Fs } {
 
 fn montar_cena(t: Tela) -> Cena needs { Ponte, radar.Lingua, std.sys.Clock, std.sys.Fs } fails { std.sys.IoError } {
     let tesouros: Vec<radar.Tesouro> = []
-    for i in t.mapa..t.agora.len() {
-        if tesouros.len() < radar.CABEM_NO_MAPA { tesouros.push(radar.tesouro(t.agora[i])?) }
+    let v = no_mapa(t)
+    for i in t.mapa..v.len() {
+        if tesouros.len() < radar.CABEM_NO_MAPA { tesouros.push(radar.tesouro(v[i])?) }
     }
     let achados: Vec<Achado> = []
     for i in t.historico..t.estado.historico.len() {
@@ -1087,13 +1099,12 @@ fn abrir(mut t: Tela, l: radar.Linha) needs { Ponte, Gdi, Dentro, radar.Janela, 
     }
     try {
         radar.Janela.abrir(l.link)?
-        radar.marcar_aberta(t.pasta, l)?
+        if !(l.quando is .Comeca(_)) { radar.marcar_aberta(t.pasta, l)? }
     } catch { radar.FalhaAviso { .. } | std.sys.IoError { .. } => {
         dizer_recado(mut t, radar.dizer(.NaoDeuCerto), radar.dizer(.NaoAbriAPagina(nome.clone())))
         return
     } }
-    // Na GOG, o recado é a condição escrita no próprio botão de resgate.
-    dizer_recado(mut t, radar.dizer(.AbriAPagina), if l.loja == "GOG" { radar.aviso_da_gog() } else { radar.dizer(.AgoraEComVoce) })
+    dizer_recado(mut t, radar.dizer(.AbriAPagina), radar.recado_da_pagina(l))
 }
 
 // O próximo clique duplo só conta depois disto.

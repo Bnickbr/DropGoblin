@@ -198,7 +198,8 @@ function Esperar([scriptblock]$O, [double]$Segundos) {
 function Gravar($Agora, $Ultima, $Historico = @(), $Problemas = @()) {
     # O PowerShell troca uma lista vazia por nulo, e o programa recusaria o arquivo.
     $lista = { param($l) , @($l | Where-Object { $null -ne $_ }) }
-    $e = @{ agora = (& $lista $Agora); historico = (& $lista $Historico); ultima = $Ultima; ultima_tentativa = $Ultima; tentativas = 0; problemas = (& $lista $Problemas) }
+    $breve = { $_.quando -is [hashtable] -and $_.quando.Comeca }
+    $e = @{ agora = (& $lista ($Agora | Where-Object { -not (& $breve) })); em_breve = (& $lista ($Agora | Where-Object $breve)); historico = (& $lista $Historico); ultima = $Ultima; ultima_tentativa = $Ultima; tentativas = 0; problemas = (& $lista $Problemas) }
     [IO.File]::WriteAllText($estado, (ConvertTo-Json $e -Depth 6 -Compress))
 }
 function Ler { try { [IO.File]::ReadAllText($estado) | ConvertFrom-Json } catch { $null } }
@@ -679,6 +680,7 @@ try {
         function Jogo($Titulo, $Loja, $Quando, $Horas, $Tipo = 'Jogo') { @{ titulo = $Titulo; loja = $Loja; tipo = $Tipo; quando = $Quando; link = $(if ($Loja -eq 'GOG') { 'https://www.gamerpower.com/exemplo' } else { 'ftp://exemplo' }); vence = $(if ($Horas) { [long]($agora + $Horas * $hora) } else { 0 }) } }
         $vistos = (Jogo 'Avisado' 'Epic' @{ Avisado = @{ '0' = '2026-12-05' } } 0), (Jogo '' 'Luna' @{ ListaAvisada = @{ '0' = '2026-11-09' } } 0 $null), (Jogo 'Outro (DLC)' 'Steam' @{ Avisado = @{ '0' = '2025-01-31' } } 0)
         $ate = { param($h) Jogo "Em $h h" 'Epic' 'Ate' $h }
+        $vem = { param($t, $h, $tipo) Jogo $t 'Epic' @{ Comeca = @{ '0' = [long]($agora + $h * $hora) } } 340 $tipo }
         $lembrete = Jogo '' 'Luna' 'Lembrete' 99 $null
         $caro = { param($j, $c) $j.valor = @{ centavos = $c; moeda = 'BRL' }; $j }
         $pego = { param($t, $l, $c) $x = @{ titulo = $t; loja = $l; dia = '2026-12-28' }; if ($c) { $x.valor = @{ centavos = $c; moeda = 'BRL' } }; $x }
@@ -696,6 +698,8 @@ try {
             dois_longe  = @((& $ate 80), (& $ate 90))
             sem_prazo   = @(Jogo 'X' 'Epic' 'SemPrazo' 0)
             vazio       = @()
+            breve       = @((& $ate 80), (& $caro (& $vem 'Hogwarts Legacy' 20 'Jogo') 24999), (& $vem 'Mystery Game 16 - Holiday Sale 2026' 170 'Jogo'), (& $vem 'Atrasado (DLC)' (-2) 'Dlc'))
+            breve_so    = @(& $vem 'Hades' 170 'Jogo')
             falha       = @()
             falha_jogo  = @(& $ate 80)
             memoria     = @()

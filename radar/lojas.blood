@@ -105,6 +105,7 @@ pub fn combina(l: Lojas, x: Linha) -> bool { usa_a_fonte(l, x.loja) && (l.dlc ||
 pub fn so_da_escolha(e: Estado, l: Lojas) -> Estado {
     let r = e.clone()
     r.agora.retain({ x => combina(l, x) })
+    r.em_breve.retain({ x => combina(l, x) })
     r.problemas.retain({ fonte => usa_a_fonte(l, fonte) })
     r
 }

@@ -1,0 +1,82 @@
+// Os próximos jogos grátis, que a loja já anunciou e ainda não dá para pegar.
+namespace radar
+
+fn proximo(titulo: str, comeca: str) -> Linha {
+    Linha { titulo: titulo.clone(), loja: "Epic", tipo: .Some(.Jogo), quando: .Comeca(em(comeca).ns), link: PAGINA_GRATIS, vence: em("2027-01-14T16:00:00Z").ns }
+}
+
+test "em breve: o jogo anunciado fica guardado, sem aviso nem historico" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
+        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        lojas_no_ar(200)
+        let .Some(a) = checou(DIA_30)? else { assert false; return }
+        assert !a.texto.contains("Mystery Game")
+        let e = estado()
+        assert e.em_breve.len() == 1 && e.em_breve[0].titulo == "Mystery Game 16 - Holiday Sale 2026"
+        assert e.em_breve[0].quando is .Comeca(n) && n == em("2026-12-31T16:00:00Z").ns
+        assert !tem(e.agora, e.em_breve[0].titulo) && !tem(e.historico, e.em_breve[0].titulo)
+        // Com a Epic fora do ar, continua o que ela já tinha dito.
+        http.ClientStubCtrl.clear_routes()
+        lojas_no_ar(503)
+        let _ = checou(DIA_31)?
+        assert estado().em_breve.len() == 1
+        // Na hora marcada, vira um jogo de agora, com aviso.
+        http.ClientStubCtrl.clear_routes()
+        lojas_no_ar(200)
+        let .Some(b) = checou("2026-12-31T17:00:00Z")? else { assert false; return }
+        assert b.texto.contains("Mystery Game")
+        assert estado().em_breve.is_empty() && tem(estado().agora, "Mystery Game 16 - Holiday Sale 2026")
+    }
+}
+
+test "em breve: no mapa, bau fechado, a data e nada para pegar" {
+    provide { LinguaPortuguesa, RelogioEm(NOITE_30, -3) } {
+        let a = tesouro(proximo("Hades", "2026-12-31T16:00:00Z"))?
+        assert a.figura == BAU_FECHADO && !a.da_para_pegar && !a.guarda && !a.pressa && a.botao == "Ver"
+        assert a.detalhe == "Epic · jogo · em breve: amanhã às 13:00"
+        assert tesouro(proximo("Hades", "2027-01-07T16:00:00Z"))?.detalhe == "Epic · jogo · em breve: 07/01 às 13:00"
+        // Passou da hora e a ronda ainda não confirmou.
+        let c = tesouro(proximo("Hades", "2026-12-30T16:00:00Z"))?
+        assert c.detalhe == "Epic · jogo · já deve estar grátis" && !c.guarda
+    }
+}
+
+test "em breve: o mais proximo primeiro, sem os vencidos e sem os do bau" {
+    let e = estado_vazio()
+    let velho = proximo("Velho", "2026-12-20T16:00:00Z")
+    velho.vence = em("2026-12-27T16:00:00Z").ns
+    e.em_breve = [proximo("B", "2027-01-07T16:00:00Z"), velho, proximo("Meu", "2026-12-31T16:00:00Z"), proximo("A", "2026-12-31T16:00:00Z")]
+    let bau: Vec<Pego> = [Pego { titulo: "Meu", loja: "Epic", dia: "2026-12-01" }]
+    assert [l.titulo.clone() for l in os_proximos(e, bau, em(NOITE_30))] == ["A", "B"]
+}
+
+test "em breve: sem jogo gratis agora, o goblin conta a data do proximo" {
+    provide { LinguaPortuguesa, RelogioEm(NOITE_30, -3) } {
+        let e = estado_vazio()
+        e.ultima = em(NOITE_30).ns
+        e.ultima_tentativa = e.ultima
+        e.em_breve = [proximo("Hades", "2026-12-30T16:00:00Z"), proximo("B", "2026-12-31T16:00:00Z")]
+        let f = fala([], e, false, .None)?
+        assert f.titulo == "Nada por aqui agora..." && f.texto == "Já tenho a data do próximo: amanhã às 13:00."
+        // Uma falha ou um jogo para pegar vem antes.
+        assert fala([linha(.SemPrazo, 0)], e, false, .None)?.texto == "Dê uma olhada no mapa."
+        e.problemas = ["Steam"]
+        assert fala([], e, false, .None)?.titulo == "Não farejei tudo..."
+        assert recado_da_pagina(e.em_breve[1]) == "Ainda não está de graça. Eu aviso quando ficar."
+        assert recado_da_pagina(e.em_breve[0]) == "Agora é com você, lá na loja."
+    }
+}
+
+test "em breve: loja ou DLC desmarcada some da lista" {
+    let e = estado_vazio()
+    e.em_breve = [proximo("A", "2026-12-31T16:00:00Z")]
+    assert so_da_escolha(e, Lojas {}).em_breve.len() == 1
+    assert so_da_escolha(e, Lojas { epic: false }).em_breve.is_empty()
+}
+
+test "em breve: as frases nos outros idiomas" {
+    let l = proximo("Hades", "2027-01-07T16:00:00Z")
+    provide { RelogioEm(NOITE_30, -3) } {
+        provide { LinguaInglesa } { assert texto_do_quando(l)? == "coming soon: Jan 7 at 1:00 PM" }
+    }
+}
