@@ -31,8 +31,9 @@ test "placas: tudo cabe, e nada encosta em nada" {
 test "placas: o goblin pergunta, e cada lingua escreve o desconto do seu jeito" {
     provide { LinguaPortuguesa } {
         assert pergunta_das_lojas().titulo == "Onde eu farejo?"
-        let f = pergunta_do_desconto("Hades II")
-        assert f.titulo == "Com que desconto?" && f.texto == "Avisar quando Hades II chegar a:"
+        assert pergunta_do_desconto("Hades II", true).texto == "Escreva só o preço, como 30 ou 29,90."
+        let f = pergunta_do_desconto("Hades II", false)
+        assert f.titulo == "Quando eu aviso?" && f.texto == "Avisar quando Hades II chegar a:"
         assert dizer(.SoDesconto(50)) == "50%"
         assert nome_do_alvo(50, 50) == "50% de desconto ou mais (atual)"
         assert nome_do_alvo(75, 50) == "75% de desconto ou mais"

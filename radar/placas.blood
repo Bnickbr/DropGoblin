@@ -3,7 +3,10 @@ namespace radar
 
 pub fn pergunta_das_lojas() -> Fala needs { Lingua } { Fala { titulo: dizer(.OndeEuFarejo), texto: dizer(.MarqueAsLojas) } }
 
-pub fn pergunta_do_desconto(jogo: str) -> Fala needs { Lingua } { Fala { titulo: dizer(.ComQueDesconto), texto: dizer(.TituloDoDesconto(jogo.clone())) } }
+// "errou" é se o preço escrito não foi entendido.
+pub fn pergunta_do_desconto(jogo: str, errou: bool) -> Fala needs { Lingua } {
+    if errou { Fala { titulo: dizer(.NaoDeuCerto), texto: dizer(.PrecoEstranho) } } else { Fala { titulo: dizer(.QuandoEuAviso), texto: dizer(.TituloDoDesconto(jogo.clone())) } }
+}
 
 // O que o leitor de telas fala em cada desconto.
 pub fn nome_do_alvo(alvo: i64, atual: i64) -> str needs { Lingua } {
@@ -27,9 +30,16 @@ pub fn lugar_do_alvo(i: u64) -> Lugar {
 }
 
 // O menor preço que o jogo já teve.
-pub fn lugar_do_recorde() -> Lugar { Lugar { x: 88, y: 300, l: 384, a: 22 } }
+pub fn lugar_do_recorde() -> Lugar { Lugar { x: 88, y: 292, l: 384, a: 20 } }
 
-pub fn lugar_do_colar() -> Lugar { Lugar { x: 104, y: 338, l: 352, a: 42 } }
+// Em vez do desconto, um preço: o rótulo, o campo e o botão.
+pub fn rotulo_do_pedido() -> Lugar { Lugar { x: 96, y: 316, l: 146, a: 34 } }
+
+pub fn lugar_do_pedido() -> Lugar { Lugar { x: 246, y: 316, l: 116, a: 32 } }
+
+pub fn lugar_do_avisar() -> Lugar { Lugar { x: 366, y: 313, l: 96, a: 41 } }
+
+pub fn lugar_do_colar() -> Lugar { Lugar { x: 104, y: 355, l: 352, a: 41 } }
 
 pub fn lugar_do_parar() -> Lugar { Lugar { x: 104, y: 396, l: 180, a: 42 } }
 

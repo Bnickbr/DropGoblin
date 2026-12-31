@@ -160,7 +160,7 @@ test "vitrine: o que o goblin diz" {
         assert fala_das_promocoes([], vazio, true).titulo == "Farejando..."
         let lista: Vec<Vigiado> = [vigiado(1, "A", 50), vigiado(2, "B", 50)]
         let c = anotados([preco(1, "A", 0), preco(2, "B", 40)])
-        assert fala_das_promocoes(vitrine(lista, c)?, c, false).texto == "Nenhum dos 2 jogos chegou ao desconto que você pediu."
+        assert fala_das_promocoes(vitrine(lista, c)?, c, false).texto == "Nenhum dos 2 jogos chegou ao que você pediu."
         c.falhou = true
         assert fala_das_promocoes(vitrine(lista, c)?, c, false).texto == "Tento de novo em 15 minutos."
         let d = anotados([preco(1, "A", 60), preco(2, "B", 75)])
@@ -198,7 +198,7 @@ test "vitrine: a aba cabe no pergaminho e na prancha" {
             }
         }
     }
-    let placa: Vec<Lugar> = [lugar_do_alvo(0), lugar_do_alvo(4), lugar_do_recorde(), lugar_do_colar(), lugar_do_parar(), lugar_do_desistir()]
+    let placa: Vec<Lugar> = [lugar_do_alvo(0), lugar_do_alvo(4), lugar_do_recorde(), rotulo_do_pedido(), lugar_do_pedido(), lugar_do_avisar(), lugar_do_colar(), lugar_do_parar(), lugar_do_desistir()]
     for i in 0..placa.len() {
         assert dentro(placa[i], PLACA)
         for n in 0..i { assert !se_tocam(placa[i], placa[n]) }

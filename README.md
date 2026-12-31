@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-6FDB4C?labelColor=3A2A1E" alt="Windows: 10 | 11">
-  <img src="https://img.shields.io/badge/Version-0.18.0-6FDB4C?labelColor=3A2A1E" alt="Version: 0.18.0">
+  <img src="https://img.shields.io/badge/Version-0.19.0-6FDB4C?labelColor=3A2A1E" alt="Version: 0.19.0">
   <img src="https://img.shields.io/badge/License-MIT-6FDB4C?labelColor=3A2A1E" alt="License: MIT">
   <img src="https://img.shields.io/badge/Languages-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Languages: EN | ES | FR | IT | PT">
 </p>
@@ -82,8 +82,10 @@ In the **Deals** tab, the goblin grabs a magnifying glass and compares the price
 
 **Want a different discount?** Click the game and pick from 25% to 90%. That is also where you stop watching it.
 
-- **The tag turns red** when the discount reaches what you asked for. Good deals move to the top of the list.
-- **You get one alert per sale,** with a notification and the window open on this tab. If the discount grows, it alerts you again.
+**Prefer a price?** In the same place, type how much you want to pay, like 30 or 29.90, and click **Tell me**. The alert comes when the cheapest store charges that or less, whatever the discount. Picking a discount again replaces the price.
+
+- **The tag turns red** when the game reaches the discount or the price you asked for. Good deals move to the top of the list.
+- **You get one alert per sale,** with a notification and the window open on this tab. If the discount grows, or the price drops further when you asked for a price, it alerts you again.
 - **The lowest final price wins,** not the biggest discount. The big button opens the cheapest store, and the alert names it. If they tie, Steam comes first.
 - **Game names are always in English,** whatever language the app is in, because that name is the same in every store. Only the price depends on your country.
 - **When Epic says "not found",** the game may not be there or may have another name. Click its button to search, copy the link to the game's page, click the game here and choose **Paste the game's Epic link**. The app reads what you copied only at that moment.

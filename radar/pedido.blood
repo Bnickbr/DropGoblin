@@ -1,0 +1,64 @@
+// O que a pessoa espera de cada jogo vigiado: um desconto ou um preço.
+namespace radar
+
+const MOEDAS_DA_STEAM: [str; 18] = ["BRL", "USD", "EUR", "GBP", "JPY", "CAD", "AUD", "MXN", "CLP", "COP", "PLN", "KRW", "INR", "UAH", "CHF", "NOK", "NZD", "SGD"]
+const MAIS_DIGITOS: u64 = 11
+
+// "o" é a oferta da loja mais barata.
+pub fn chegou(j: Vigiado, o: NaLoja) -> bool {
+    if j.ate == 0 { return o.desconto >= j.alvo }
+    if o.gratis { return true }
+    // Quem mudou de país pediu o preço em outra moeda.
+    let mesma = if j.moeda.is_empty() { o.loja is .Steam } else if o.moeda.is_empty() { na_mesma_moeda(o.preco, j.moeda) } else { o.moeda == j.moeda }
+    mesma && o.centavos > 0 && o.centavos <= j.ate
+}
+
+// Os centavos de "30", "29,90", "R$ 1.088,99" ou "1,088.99". Se não for um preço, 0.
+pub fn ler_pedido(escrito: str) -> i64 {
+    let numero = ""
+    let acabou = false
+    for i in 0..escrito.len() {
+        let b = escrito.byte(i)
+        let digito = b >= '0' && b <= '9'
+        if b == '-' || (digito && acabou) { return 0 }
+        if digito { numero.push(escrito[i..i + 1]) } else if b == '.' || b == ',' { if !numero.is_empty() { numero.push(".") } } else if !numero.is_empty() { acabou = true }
+    }
+    let partes = numero.split(".")
+    let fim = partes.len() - 1
+    let com_centavos = fim > 0 && (partes[fim].len() == 1 || partes[fim].len() == 2)
+    let inteiros = if com_centavos { fim } else { fim + 1 }
+    let digitos = ""
+    for i in 0..inteiros {
+        // Depois de um ponto de milhar vêm três números.
+        if i > 0 && (partes[i].len() != 3 || partes[0].len() > 3) { return 0 }
+        digitos.push(partes[i])
+    }
+    if digitos.is_empty() || digitos.len() > MAIS_DIGITOS { return 0 }
+    let centavos = if !com_centavos { "00" } else if partes[fim].len() == 1 { "${partes[fim]}0" } else { partes[fim].clone() }
+    (std.num.parse_u64("$digitos$centavos") ?? 0).to_i64()
+}
+
+// Com a moeda vazia, só o número, como vai dentro do campo.
+pub fn valor_escrito(centavos: i64, moeda: str) -> str needs { Lingua } {
+    if moeda.is_empty() { dinheiro(Valor { centavos, moeda: "XXX" }).replace("\u{A0}XXX", "") } else { dinheiro(Valor { centavos, moeda: moeda.clone() }) }
+}
+
+// O que o campo do preço mostra vazio, na moeda da pessoa.
+pub fn exemplo_de_pedido(moeda: str) -> str needs { Lingua } {
+    valor_escrito(if !moeda.is_empty() && SEM_CENTAVOS.contains(moeda) { 300_000 } else { 3000 }, moeda)
+}
+
+// A moeda em que as lojas cobram deste jogo, ou "" se não der para saber.
+priv fn moeda_das_ofertas(v: Vec<NaLoja>) -> str needs { Lingua } {
+    for o in v { if !o.moeda.is_empty() { return o.moeda.clone() } }
+    for o in v {
+        // O iene e o yuan usam o mesmo sinal.
+        if na_mesma_moeda(o.preco, "CNY") && Lingua.pais() == "CN" { return "CNY" }
+        for m in MOEDAS_DA_STEAM { if na_mesma_moeda(o.preco, m) { return m.clone() } }
+    }
+    ""
+}
+
+priv fn texto_do_pedido(j: Vigiado) -> str needs { Lingua } {
+    if j.ate > 0 { dizer(.AvisarAte(valor_escrito(j.ate, j.moeda))) } else { dizer(.AvisarCom(j.alvo)) }
+}

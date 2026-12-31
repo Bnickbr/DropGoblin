@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-6FDB4C?labelColor=3A2A1E" alt="Windows: 10 | 11">
-  <img src="https://img.shields.io/badge/Versão-0.18.0-6FDB4C?labelColor=3A2A1E" alt="Versão: 0.18.0">
+  <img src="https://img.shields.io/badge/Versão-0.19.0-6FDB4C?labelColor=3A2A1E" alt="Versão: 0.19.0">
   <img src="https://img.shields.io/badge/Licença-MIT-6FDB4C?labelColor=3A2A1E" alt="Licença: MIT">
   <img src="https://img.shields.io/badge/Idiomas-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Idiomas: EN | ES | FR | IT | PT">
 </p>
@@ -82,8 +82,10 @@ Na aba **Promoções**, o goblin pega uma lupa e compara o preço dos jogos que 
 
 **Quer outro desconto?** Clique no jogo e escolha de 25% a 90%. É também ali que você para de vigiar.
 
-- **A etiqueta fica vermelha** quando o desconto chega ao que você pediu. Os bons negócios sobem para o começo da lista.
-- **O aviso vem uma vez por promoção,** com notificação e a janela aberta nessa aba. Se o desconto aumentar, ele avisa de novo.
+**Prefere um preço?** No mesmo lugar, escreva quanto quer pagar, como 30 ou 29,90, e clique em **Avisar**. O aviso vem quando a loja mais barata cobrar esse valor ou menos, seja qual for o desconto. Escolher um desconto de novo desfaz o preço.
+
+- **A etiqueta fica vermelha** quando o jogo chega ao desconto ou ao preço que você pediu. Os bons negócios sobem para o começo da lista.
+- **O aviso vem uma vez por promoção,** com notificação e a janela aberta nessa aba. Se o desconto aumentar, ou se o preço cair mais quando você pediu um preço, ele avisa de novo.
 - **O menor preço final ganha,** e não o maior desconto. O botão grande abre a loja mais barata, e o aviso diz qual é. No empate, a Steam vem primeiro.
 - **O nome do jogo é sempre o inglês,** em qualquer idioma do programa, porque é o mesmo em todas as lojas. Só o preço muda com o país.
 - **Quando a Epic diz "não achei",** o jogo pode não estar lá ou ter outro nome. Clique no botão dela para procurar, copie o link da página do jogo, clique no jogo aqui e escolha **Colar o link do jogo na Epic**. O programa só lê o que você copiou nesse momento.

@@ -171,6 +171,7 @@ enum Letra { Titulo, Comum, Forte, Inclinada, Riscada }
 
 const ESQUERDA: i32 = 0
 const CENTRO: i32 = 1
+const A_DIREITA: i32 = 2
 
 @derive(Copy)
 struct Medida { linhas: i32, largura: i32 }

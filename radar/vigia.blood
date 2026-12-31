@@ -8,17 +8,18 @@ pub const MAIOR_VIGIA: u64 = 50
 const MAIOR_PROCURA: u64 = 5
 
 // "alvo" é o desconto que você espera, em porcentagem. "epic" é a página do jogo na Epic que
-// você indicou, ou "".
+// você indicou, ou "". Se "ate" não for 0, vale esse preço, em centavos de "moeda", e não o
+// desconto.
 @derive(std.Json)
-pub struct Vigiado { pub id: u32, pub nome: str, pub alvo: i64 = ALVO_COMUM, pub epic: str = "" }
+pub struct Vigiado { pub id: u32, pub nome: str, pub alvo: i64 = ALVO_COMUM, pub epic: str = "", pub ate: i64 = 0, pub moeda: str = "" }
 
 @derive(std.Json)
 priv struct Vigia { jogos: Vec<Vigiado> }
 
 // "avisado" é o desconto do último aviso, ou 0 se a promoção acabou. Sem "epic", a pergunta
-// a ela ainda não foi feita.
+// a ela ainda não foi feita. "avisado_por" é o preço do último aviso de quem pediu um preço.
 @derive(std.Json)
-pub struct Anotado { pub preco: PrecoDoJogo, pub recorde: Option<Recorde>, pub avisado: i64, pub epic: Option<PrecoNaEpic> = .None }
+pub struct Anotado { pub preco: PrecoDoJogo, pub recorde: Option<Recorde>, pub avisado: i64, pub epic: Option<PrecoNaEpic> = .None, pub avisado_por: Option<i64> = .None }
 
 // "ultima" é a última rodada em que a Steam respondeu.
 @derive(std.Json)
@@ -31,7 +32,7 @@ pub fn carregar_vigia(pasta: str) -> Vec<Vigiado> needs { std.sys.Fs } {
     let jogos = try { std.json.decode<Vigia>(std.sys.Fs.read_text("$pasta\\watched.json")?)?.jogos } catch {
         std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => [],
     }
-    for j in mut jogos { if j.alvo < 1 || j.alvo > 100 { j.alvo = ALVO_COMUM } }
+    for j in mut jogos { if j.alvo < 1 || j.alvo > 100 { j.alvo = ALVO_COMUM }; if j.ate < 0 || j.ate > MAIOR_VALOR { j.ate = 0 } }
     jogos
 }
 
@@ -49,7 +50,13 @@ pub fn vigiar(pasta: str, id: u32, nome: str) needs { std.sys.Fs } fails { std.s
 
 pub fn mudar_alvo(pasta: str, id: u32, alvo: i64) needs { std.sys.Fs } fails { std.sys.IoError } {
     let jogos = carregar_vigia(pasta)
-    for j in mut jogos { if j.id == id { j.alvo = alvo } }
+    for j in mut jogos { if j.id == id { j.alvo = alvo; j.ate = 0 } }
+    salvar_vigia(pasta, move jogos)?
+}
+
+pub fn pedir_preco(pasta: str, id: u32, ate: i64, moeda: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let jogos = carregar_vigia(pasta)
+    for j in mut jogos { if j.id == id { j.ate = ate; j.moeda = moeda.clone() } }
     salvar_vigia(pasta, move jogos)?
 }
 
@@ -109,13 +116,18 @@ pub fn olhar_precos(pasta: str) -> Option<Aviso> needs { http.Client, Lingua, st
     olhar_epic(mut c, lista)
     let baratos: Vec<Barato> = []
     for a in mut c.jogos {
-        let alvo = ALVO_COMUM
-        for j in lista { if j.id == a.preco.id { alvo = j.alvo } }
-        // O que conta é o desconto da loja mais barata.
-        let .Some(o) = escolher(ofertas_de(a, c.ultima)).melhor else { a.avisado = 0; continue }
-        if o.desconto < alvo { a.avisado = 0 } else if o.desconto > a.avisado {
-            a.avisado = o.desconto
-            baratos.push(Barato { nome: a.preco.nome.clone(), oferta: o.clone() })
+        // O que conta é a loja mais barata.
+        let melhor = escolher(ofertas_de(a, c.ultima)).melhor
+        for j in lista {
+            if j.id != a.preco.id { continue }
+            let (sabia, por) = (a.avisado, a.avisado_por)
+            a.avisado = 0
+            a.avisado_por = .None
+            let .Some(o) = melhor else { continue }
+            if !chegou(j, o) { continue }
+            let novo = if j.ate > 0 { if por is .Some(n) { o.centavos < n } else { true } } else { o.desconto > sabia }
+            if j.ate > 0 { a.avisado_por = if novo { .Some(o.centavos) } else { por } } else { a.avisado = if novo { o.desconto } else { sabia } }
+            if novo { baratos.push(Barato { nome: a.preco.nome.clone(), oferta: o.clone(), por_preco: j.ate > 0 }) }
         }
     }
     salvar_caderno(pasta, c)?
@@ -158,7 +170,7 @@ priv fn anotar_recordes(mut c: Caderno) needs { http.Client } fails { FalhaConsu
     }
 }
 
-struct Barato { nome: str, oferta: NaLoja }
+struct Barato { nome: str, oferta: NaLoja, por_preco: bool }
 
 priv fn aviso_dos_baratos(move baratos: Vec<Barato>) -> Option<Aviso> needs { Lingua } {
     if baratos.is_empty() { return .None }
@@ -166,10 +178,10 @@ priv fn aviso_dos_baratos(move baratos: Vec<Barato>) -> Option<Aviso> needs { Li
     if baratos.len() == 1 {
         let b = baratos[0]
         let (nome, loja) = (b.nome.clone(), nome_curto(b.oferta.loja))
-        let texto = if b.oferta.gratis { dizer(.FicouDeGraca { nome, loja }) } else { dizer(.BaratoNaLoja { nome, loja, desconto: b.oferta.desconto, preco: b.oferta.preco.clone() }) }
+        let texto = if b.oferta.gratis { dizer(.FicouDeGraca { nome, loja }) } else if b.por_preco { dizer(.EstaPorNaLoja { nome, loja, preco: b.oferta.preco.clone() }) } else { dizer(.BaratoNaLoja { nome, loja, desconto: b.oferta.desconto, preco: b.oferta.preco.clone() }) }
         return .Some(Aviso { titulo: dizer(.BomNegocio), texto, tesouro: false, promocao: true })
     }
-    let partes = os_primeiros(["${b.nome} (-${b.oferta.desconto}%)" for b in baratos])
+    let partes = os_primeiros(["${b.nome} (${if b.por_preco && !b.oferta.gratis { b.oferta.preco.clone() } else { "-${b.oferta.desconto}%" }})" for b in baratos])
     let ultimo = partes.pop() ?? ""
     .Some(Aviso { titulo: dizer(.BonsNegocios), texto: "${std.text.join(partes, ", ")} ${dizer(.E(ultimo))}", tesouro: false, promocao: true })
 }
@@ -184,8 +196,9 @@ pub fn precos_atrasados(pasta: str, agora: std.time.Timestamp, inicio: i64) -> b
 
 pub fn tem_negocio_novo(antes: Caderno, depois: Caderno) -> bool {
     for a in depois.jogos {
-        let sabia = if anotacao(antes, a.preco.id) is .Some(x) { x.avisado } else { 0 }
+        let (sabia, por): (i64, Option<i64>) = if anotacao(antes, a.preco.id) is .Some(x) { (x.avisado, x.avisado_por) } else { (0, .None) }
         if a.avisado > sabia { return true }
+        if a.avisado_por is .Some(n) { if por is .Some(m) { if n < m { return true } } else { return true } }
     }
     false
 }

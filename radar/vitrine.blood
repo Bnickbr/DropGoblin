@@ -8,6 +8,10 @@ pub struct Etiqueta {
     pub id: u32,
     pub nome: str,
     pub alvo: i64,
+    // O preço pedido, ou 0, a moeda das lojas e o pedido em palavras.
+    pub ate: i64,
+    pub moeda: str,
+    pub pedido: str,
     pub desconto: i64,
     pub bom: bool,
     pub marca: str,
@@ -35,8 +39,8 @@ pub fn vitrine(lista: Vec<Vigiado>, c: Caderno) -> Vec<Etiqueta> needs { Lingua,
 }
 
 priv fn etiqueta(j: Vigiado, a: Option<Anotado>, agora: std.time.Timestamp) -> Etiqueta needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
-    let e = Etiqueta { id: j.id, nome: j.nome.clone(), alvo: j.alvo, desconto: 0, bom: false, marca: "…", preco: "", cheio: "", resto: dizer(.OlhandoOPreco), recorde: "", botao: "", link: "", pelo_cheapshark: false, lojas: [] }
     let ofertas: Vec<NaLoja> = if a is .Some(x) { ofertas_de(x, agora.ns) } else { [] }
+    let e = Etiqueta { id: j.id, nome: j.nome.clone(), alvo: j.alvo, ate: j.ate, moeda: moeda_das_ofertas(ofertas), pedido: texto_do_pedido(j), desconto: 0, bom: false, marca: "…", preco: "", cheio: "", resto: dizer(.OlhandoOPreco), recorde: "", botao: "", link: "", pelo_cheapshark: false, lojas: [] }
     let m = escolher(ofertas)
     e.lojas = botoes_das_lojas(j, a, ofertas, m)
     let da_vez: u64 = if m.melhor is .Some(o) && o.loja is .Epic { 1 } else { 0 }
@@ -50,9 +54,9 @@ priv fn etiqueta(j: Vigiado, a: Option<Anotado>, agora: std.time.Timestamp) -> E
         return e
     }
     e.desconto = o.desconto
-    e.bom = e.desconto >= j.alvo
-    if e.desconto > 0 { e.marca = "-${e.desconto}%" }
-    e.resto = if o.gratis { dizer(.AgoraDeGraca) } else if !e.bom { dizer(.Esperando(j.alvo)) } else if o.fim > 0 { dizer(.Ate(dia_de(o.fim)?)) } else { "" }
+    e.bom = chegou(j, o)
+    if e.desconto > 0 { e.marca = "-${e.desconto}%" } else if e.bom { e.marca = "!" }
+    e.resto = if o.gratis { dizer(.AgoraDeGraca) } else if !e.bom { if j.ate > 0 { dizer(.EsperandoPreco(valor_escrito(j.ate, j.moeda))) } else { dizer(.Esperando(j.alvo)) } } else if o.fim > 0 { dizer(.Ate(dia_de(o.fim)?)) } else { "" }
     e.preco = o.preco.clone()
     e.cheio = o.cheio.clone()
     if x.recorde is .Some(r) && x.preco.situacao is .AVenda {
@@ -124,7 +128,7 @@ pub fn fala_das_promocoes(v: Vec<Etiqueta>, c: Caderno, verificando: bool) -> Fa
         let nome = encurtar(v[0].nome, LETRAS_NO_BALAO)
         return Fala {
             titulo: if bons == 1 { dizer(.AcheiUmNegocio) } else { dizer(.AcheiNegocios(bons)) },
-            texto: if v[0].preco.is_empty() { dizer(.EDeGraca(nome)) } else { dizer(.EstaCom { nome, desconto: v[0].desconto }) },
+            texto: if v[0].preco.is_empty() { dizer(.EDeGraca(nome)) } else if v[0].ate > 0 { dizer(.EstaPor { nome, preco: v[0].preco.clone() }) } else { dizer(.EstaCom { nome, desconto: v[0].desconto }) },
         }
     }
     if c.falhou { return Fala { titulo: dizer(.PrecosPorVir), texto: dizer(.TentoDeNovo(PAUSA)) } }
@@ -159,7 +163,15 @@ pub fn jogo_achado(p: PrecoDoJogo) -> JogoAchado needs { Lingua } {
 // A resposta do goblin a quem acaba de pôr um jogo na lista.
 pub fn combinado_do_preco(v: Vec<Etiqueta>, p: PrecoDoJogo, nome: str) -> Fala needs { Lingua } {
     let alvo = ALVO_COMUM
-    for e in v { if e.id == p.id { alvo = e.alvo } }
+    for e in v {
+        if e.id != p.id { continue }
+        alvo = e.alvo
+        if e.ate > 0 { return if e.bom { Fala { titulo: dizer(.BomNegocio), texto: dizer(.EstaPor { nome: nome.clone(), preco: e.preco.clone() }) } } else { combinado_do_pedido(nome, e.ate, e.moeda) } }
+    }
     if p.desconto >= alvo { return Fala { titulo: dizer(.BomNegocio), texto: dizer(.EstaCom { nome: nome.clone(), desconto: p.desconto }) } }
     Fala { titulo: dizer(.Combinado), texto: dizer(.AvisoEm { nome: nome.clone(), alvo }) }
+}
+
+pub fn combinado_do_pedido(nome: str, ate: i64, moeda: str) -> Fala needs { Lingua } {
+    Fala { titulo: dizer(.Combinado), texto: dizer(.AvisoPor { nome: nome.clone(), preco: valor_escrito(ate, moeda) }) }
 }

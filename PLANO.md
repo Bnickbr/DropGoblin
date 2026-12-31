@@ -715,3 +715,15 @@ Feito em 31/12/2026, na versão 0.18.0: as etapas 1 a 3 e a 5. A etapa 4, o pre�
 - **Jogo sem preço cheio na Epic** conta como não achado: ela mostra zero tanto para o que ainda não saiu quanto para o que sempre foi de graça.
 - **Busca da GOG:** o endereço em espanhol e em italiano perde o nome procurado. Fora do português, o botão abre a página em inglês.
 - **Não testado:** alto contraste, leitor de telas, outro PC, e preços fora do Brasil dentro do programa.
+
+## Aviso por preço: resultado
+
+Feito em 31/12/2026, na versão 0.19.0.
+
+- **O que funciona:** na plaquinha do desconto, um campo recebe o preço máximo. O jogo espera um desconto ou um preço, nunca os dois.
+- **Por que:** com duas lojas, a porcentagem engana. Um jogo a R$ 20 com 75% de desconto na Steam pode estar a R$ 18 com 40% na Epic. O melhor preço é o da Epic, e quem pediu 50% ficava sem aviso.
+- **Quando avisa:** uma vez, quando a loja mais barata cobra o valor pedido ou menos, mesmo sem desconto. Avisa de novo se ficar ainda mais barato, ou se subir e voltar a cair.
+- **Como o preço é lido:** aceita 30, 29,90, 29.90, R$ 30 e 1.088,99. O que não entende, recusa e explica.
+- **Moeda:** o pedido guarda a moeda das lojas. Quem muda de país precisa pedir de novo.
+- **Corrigido junto:** ao escolher um desconto que o jogo já tinha, o goblin podia prometer um aviso em vez de dizer que o negócio já estava bom.
+- **Não testado:** um jogo de verdade cruzando o preço pedido de um dia para o outro, alto contraste, leitor de telas, outro PC e outras moedas dentro do programa.

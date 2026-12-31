@@ -1,0 +1,97 @@
+// O aviso por preço: "quando custar R$ 30 ou menos".
+namespace radar
+
+fn por_ate(centavos: i64) -> Vigiado {
+    let j = vigiado(10, "Hades", 50)
+    j.ate = centavos
+    j.moeda = "BRL"
+    j
+}
+
+fn da_loja(a: Anotado) -> NaLoja needs { Lingua } { escolher(ofertas_de(a, 1)).melhor ?? NaLoja { loja: .Gog, centavos: 0, moeda: "", preco: "", cheio: "", desconto: 0, fim: 0, gratis: false } }
+
+test "pedido: entende o preco como a pessoa escreve" {
+    for (s, n) in [("30", 3000i64), ("29,90", 2990i64), ("29.90", 2990i64), (" R$ 30,5 ", 3050i64), ("1.088,99", 108899i64), ("1,088.99", 108899i64), ("1.088", 108800i64), ("0,99", 99i64)] { assert ler_pedido(s) == n }
+    for ruim in ["", "abc", "0", "0,00", "30,", "1.2.3", "99999999999999", "-5", "30 ou 40"] { assert ler_pedido(ruim) == 0 }
+}
+
+test "pedido: o preco escrito volta igual ao campo" {
+    provide { LinguaPortuguesa } {
+        assert valor_escrito(108899, "") == "1.088,99"
+        assert valor_escrito(3000, "BRL") == "R$ 30,00"
+        assert ler_pedido(valor_escrito(108899, "")) == 108899
+    }
+    provide { LinguaInglesa } { assert valor_escrito(108899, "") == "1,088.99" && ler_pedido("1,088.99") == 108899 }
+}
+
+test "pedido: chegou se o preco da loja mais barata couber" {
+    provide { LinguaPortuguesa } {
+        let steam = da_loja(com_epic(steam_a(1849), .None))
+        assert chegou(por_ate(1849), steam) && !chegou(por_ate(1848), steam)
+        // O desconto deixa de contar: 75% não basta para quem pediu um preço.
+        assert !chegou(por_ate(1000), steam)
+        let epic = da_loja(com_epic(steam_a(1849), .Some(epic_a(1339, 1339))))
+        assert epic.desconto == 0 && chegou(por_ate(1400), epic)
+        assert chegou(por_ate(100), da_loja(com_epic(steam_a(1849), .Some(epic_a(0, 7399)))))
+        // Quem mudou de país pediu em outra moeda.
+        let j = por_ate(5000)
+        j.moeda = "USD"
+        assert !chegou(j, steam) && !chegou(j, epic)
+    }
+}
+
+test "pedido: escolher um desconto desfaz o preco, e o contrario" {
+    provide { std.sys.MemFs } {
+        vigiar(PASTA, 10, "A")?
+        pedir_preco(PASTA, 10, 3000, "BRL")?
+        assert carregar_vigia(PASTA)[0].ate == 3000 && carregar_vigia(PASTA)[0].moeda == "BRL"
+        mudar_alvo(PASTA, 10, 75)?
+        assert carregar_vigia(PASTA)[0].ate == 0 && carregar_vigia(PASTA)[0].alvo == 75
+        std.sys.write_text("$PASTA\\watched.json", "{\"jogos\":[{\"id\":10,\"nome\":\"A\",\"ate\":-5}]}")?
+        assert carregar_vigia(PASTA)[0].ate == 0
+    }
+}
+
+test "pedido: avisa uma vez, e de novo se ficar mais barato" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()) } {
+        vigiar(PASTA, 1145360, "Hades")?
+        pedir_preco(PASTA, 1145360, 2000, "BRL")?
+        let caro = HADES.replace("1849", "2849").replace("18,49", "28,49")
+        assert olhou([caro.clone()])?.is_none()
+        let antes = carregar_caderno(PASTA)
+        let .Some(a) = olhou([HADES])? else { assert false; return }
+        assert a.titulo == "Bom negócio!" && a.texto == "Hades está por R$ 18,49 na Steam."
+        assert tem_negocio_novo(antes, carregar_caderno(PASTA))
+        assert olhou([HADES])?.is_none()
+        assert !tem_negocio_novo(carregar_caderno(PASTA), carregar_caderno(PASTA))
+        assert olhou([HADES.replace("1849", "1549").replace("18,49", "15,49")])?.is_some()
+        // Subiu e baixou de novo: é outra promoção.
+        assert olhou([caro])?.is_none()
+        assert olhou([HADES])?.is_some()
+    }
+}
+
+test "pedido: varios avisos misturam precos e descontos" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()) } {
+        vigiar(PASTA, 1, "A")?
+        vigiar(PASTA, 2, "B")?
+        pedir_preco(PASTA, 2, 2000, "BRL")?
+        let .Some(a) = olhou([a_venda(1, "A", 80), a_venda(2, "B", 75)])? else { assert false; return }
+        assert a.texto == "A (-80%) e B (R$ 18,49)"
+    }
+}
+
+test "pedido: a etiqueta diz o preco esperado, e fica vermelha sem desconto" {
+    provide { LinguaPortuguesa, RelogioEm(NOITE_30, -3) } {
+        let c = anotados([])
+        c.jogos = [com_epic(steam_a(1849), .Some(epic_a(1339, 1339)))]
+        let e = vitrine([por_ate(1000)], c)?[0].clone()
+        assert !e.bom && e.resto == "esperando R$ 10,00" && e.moeda == "BRL"
+        assert e.pedido == "Avisar quando custar R$ 10,00 ou menos"
+        let b = vitrine([por_ate(1400)], c)?[0].clone()
+        assert b.bom && b.marca == "!" && b.resto == ""
+        assert fala_das_promocoes([b.clone()], c, false).texto == "Hades está por R$ 13,39."
+        assert combinado_do_preco([e], preco(10, "Hades", 75), "Hades").texto == "Aviso quando Hades custar R$ 10,00 ou menos."
+        assert vitrine([vigiado(10, "Hades", 50)], c)?[0].pedido == "Avisar com 50% de desconto ou mais"
+    }
+}

@@ -15,8 +15,8 @@ extern service Ponte {
     fn mudar_escala(nova: i32) -> i32 = "resgate_mudar_escala"
     fn lugar(id: i32, x: i32, y: i32, largura: i32, altura: i32) = "resgate_lugar"
     fn texto(id: i32, @ptr texto: [u16]) = "resgate_texto"
-    fn dica(@ptr texto: [u16]) = "resgate_dica"
-    fn ler_campo(@ptr mut texto: [u16], tamanho: i32) = "resgate_ler_campo"
+    fn dica(id: i32, @ptr texto: [u16]) = "resgate_dica"
+    fn ler_campo(id: i32, @ptr mut texto: [u16], tamanho: i32) = "resgate_ler_campo"
     fn ler_copiado(@ptr mut texto: [u16], tamanho: i32) = "resgate_ler_copiado"
     fn marcada(id: i32) -> i32 = "resgate_marcada"
     fn marcar(id: i32, sim: i32) = "resgate_marcar"
@@ -90,6 +90,9 @@ const COMBINAR: i32 = 604
 const CANCELAR: i32 = 605
 const EXTRA: i32 = 606
 const COLAR: i32 = 607
+const PEDIDO: i32 = 608
+const AVISAR: i32 = 609
+const ROTULO_DO_PEDIDO: i32 = 119
 const LOJA: i32 = 610
 const ALVO: i32 = 620
 // Estes também servem para os jogos do baú.
@@ -147,6 +150,8 @@ struct Tela {
     girando: Option<Giro>,
     // A plaquinha das lojas, a do desconto ou a dos jogos achados. Só uma plaquinha fica aberta por vez.
     opcoes: Option<Opcoes>,
+    // O preço escrito na plaquinha do desconto não foi entendido.
+    preco_errado: bool,
     agora: Vec<radar.Linha>,
     // O que você já pegou, e quando marcou o último, para o segundo clique de um clique duplo
     // não levar o jogo que subiu para o lugar dele.
@@ -244,6 +249,7 @@ fn ficar_aberto(escondido: bool, aba: radar.Aba, escala: i32, minuto: i32) -> u8
         estado: radar.estado_vazio(),
         caderno: radar.carregar_caderno(pasta),
         etiquetas: [],
+        preco_errado: false,
         tarefa: .Nada,
         olhar_de_novo: false,
         buscar_jogo: false,
@@ -540,7 +546,7 @@ fn montar() needs { Ponte, radar.Lingua } {
     por(TEXTO, TITULO_CAMPO)
     por(CAMPO_DE_TEXTO, CAMPO)
     por(BOTAO, VIGIAR)
-    Ponte.dica(radar.utf16z(radar.dizer(.NomeOuLink)))
+    Ponte.dica(CAMPO, radar.utf16z(radar.dizer(.NomeOuLink)))
     por(CAIXA, INICIAR)
     por(TEXTO, RONDA)
     por(BOTAO, BAIXAR)
@@ -552,6 +558,9 @@ fn montar() needs { Ponte, radar.Lingua } {
     por(CAIXA, AUTOMATICO)
     for i in 0..radar.TODAS_AS_LOJAS.len().to_i32() { por(CAIXA, LOJA + i) }
     for i in 0..radar.ALVOS.len().to_i32() { por(BOTAO, ALVO + i) }
+    por(TEXTO, ROTULO_DO_PEDIDO)
+    por(CAMPO_DE_TEXTO, PEDIDO)
+    por(BOTAO, AVISAR)
     por(BOTAO, COLAR)
     por(BOTAO, EXTRA)
     for i in 0..radar.CABEM_NA_BUSCA.to_i32() { por(BOTAO, JOGO_ACHADO + i) }
@@ -610,7 +619,7 @@ fn montar_cena(t: Tela) -> Cena needs { Ponte, radar.Lingua, std.sys.Clock, std.
         opcoes: if t.opcoes is .Some(o) { placa_de_opcoes(t, o)? } else { .None },
         busca: if t.opcoes is .Some(o) { placa_da_lista(t, o) } else { .None },
         bau: if promocoes || t.bau.is_empty() { "" } else { radar.dizer(.Bau(radar.total_do_bau(t.bau))) },
-        fala: if t.opcoes is .Some(o) { match o { .Lojas(_) => radar.pergunta_das_lojas(), .Desconto(e) => radar.pergunta_do_desconto(radar.encurtar(e.nome, LETRAS_NO_RECADO)), .Achados(v) => radar.qual_dos_achados(v.len()), .Bau(_) => radar.pergunta_do_bau(t.bau) } } else if t.relogio is .Some(r) { radar.Fala { titulo: radar.dizer(.AQueHoras), texto: radar.dizer(if r.erro { .HoraNaoExiste } else { .GireOuDigite }) } } else if t.recado is .Some(r) { r.clone() } else if promocoes { fala_da_vigia(t) } else if !radar.alguma_loja(t.lojas) { radar.sem_lojas() } else { radar.fala(t.agora, t.estado, t.verificando, t.hora)? },
+        fala: if t.opcoes is .Some(o) { match o { .Lojas(_) => radar.pergunta_das_lojas(), .Desconto(e) => radar.pergunta_do_desconto(radar.encurtar(e.nome, LETRAS_NO_RECADO), t.preco_errado), .Achados(v) => radar.qual_dos_achados(v.len()), .Bau(_) => radar.pergunta_do_bau(t.bau) } } else if t.relogio is .Some(r) { radar.Fala { titulo: radar.dizer(.AQueHoras), texto: radar.dizer(if r.erro { .HoraNaoExiste } else { .GireOuDigite }) } } else if t.recado is .Some(r) { r.clone() } else if promocoes { fala_da_vigia(t) } else if !radar.alguma_loja(t.lojas) { radar.sem_lojas() } else { radar.fala(t.agora, t.estado, t.verificando, t.hora)? },
         rosto: radar.rosto_da_janela(t.quadro, animo),
         vazio: if promocoes { radar.Fala { titulo: radar.dizer(.NenhumVigiado), texto: radar.dizer(.EscolhaUmJogo) } } else if radar.vazio_do_bau(radar.so_validas(t.estado.agora, std.sys.Clock.wall()), t.agora, animo) is .Some(f) { f } else { radar.mapa_vazio(animo) },
         terminou: animo is .Dorme,
@@ -683,12 +692,15 @@ fn placa_da_lista(t: Tela, o: Opcoes) -> Option<PlacaDaBusca> needs { radar.Ling
     }
 }
 
-fn placa_de_opcoes(t: Tela, o: Opcoes) -> Option<PlacaDeOpcoes> needs { radar.Lingua, std.sys.Clock } fails { std.sys.IoError } {
+fn placa_de_opcoes(t: Tela, o: Opcoes) -> Option<PlacaDeOpcoes> needs { Ponte, radar.Lingua, std.sys.Clock } fails { std.sys.IoError } {
     match o {
         .Lojas(_) => .Some(PlacaDeOpcoes {
             lojas: true,
             opcoes: [Opcao { nome: radar.nome_da_loja(l), lida: radar.nome_da_loja(l), marcada: radar.usa(t.lojas, l) } for l in radar.TODAS_AS_LOJAS],
             recorde: "",
+            rotulo: "",
+            avisar: "",
+            no_campo: false,
             colar: "",
             extra: radar.dizer(.RondaDiaria(radar.hora_da_ronda(t.hora)?)),
             fechar: radar.dizer(.Pronto),
@@ -696,8 +708,11 @@ fn placa_de_opcoes(t: Tela, o: Opcoes) -> Option<PlacaDeOpcoes> needs { radar.Li
         .Achados(_) | .Bau(_) => .None,
         .Desconto(e) => .Some(PlacaDeOpcoes {
             lojas: false,
-            opcoes: [Opcao { nome: radar.dizer(.SoDesconto(a)), lida: radar.nome_do_alvo(a, e.alvo), marcada: a == e.alvo } for a in radar.ALVOS],
+            opcoes: [Opcao { nome: radar.dizer(.SoDesconto(a)), lida: radar.nome_do_alvo(a, if e.ate > 0 { 0 } else { e.alvo }), marcada: e.ate == 0 && a == e.alvo } for a in radar.ALVOS],
             recorde: e.recorde.clone(),
+            rotulo: radar.dizer(.OuPrecoAte),
+            avisar: radar.dizer(.BotaoAvisar),
+            no_campo: Ponte.com_foco(PEDIDO) != 0,
             colar: radar.dizer(.ColarLinkDaEpic),
             extra: radar.dizer(.PararDeVigiar),
             fechar: radar.dizer(.Cancelar),
@@ -711,7 +726,13 @@ fn esconder_precos(linha: i32) needs { Ponte } { for n in 0i32..3 { esconder(PRE
 fn arrumar_placa(c: Cena) needs { Ponte, radar.Lingua } {
     if c.relogio.is_none() { for id in ROLO_HORA..CANCELAR { esconder(id) } }
     if c.opcoes.is_none() { esconder(EXTRA) }
-    if c.opcoes is .Some(o) && !o.lojas { colocar(COLAR, radar.lugar_do_colar(), o.colar) } else { esconder(COLAR) }
+    if c.opcoes is .Some(o) && !o.lojas {
+        colocar(COLAR, radar.lugar_do_colar(), o.colar)
+        colocar(ROTULO_DO_PEDIDO, radar.rotulo_do_pedido(), o.rotulo)
+        let l = radar.lugar_do_pedido()
+        Ponte.lugar(PEDIDO, l.x + 9, l.y + 7, l.l - 18, l.a - 13)
+        colocar(AVISAR, radar.lugar_do_avisar(), o.avisar)
+    } else { for id in [COLAR, ROTULO_DO_PEDIDO, PEDIDO, AVISAR] { esconder(id) } }
     for i in 0..radar.TODAS_AS_LOJAS.len() {
         let id = LOJA + i.to_i32()
         let .Some(o) = c.opcoes else { esconder(id); continue }
@@ -789,7 +810,7 @@ fn arrumar(c: Cena, tematica: bool) needs { Ponte, radar.Lingua } {
         if i < c.etiquetas.len() {
             let e = c.etiquetas[i]
             // No alto contraste não há desenho: a etiqueta precisa dizer quanto é.
-            colocar(marca, if tematica { radar.lugar_da_etiqueta(i, rola) } else { em(14, l.y, 120, 54) }, if tematica { "${e.nome}. ${radar.dizer(.AvisarCom(e.alvo))}" } else { radar.dizer(.AvisarCom(e.alvo)) })
+            colocar(marca, if tematica { radar.lugar_da_etiqueta(i, rola) } else { em(14, l.y, 120, 54) }, if tematica { "${e.nome}. ${e.pedido}" } else { e.pedido.clone() })
             colocar(id, if tematica { radar.lugar_do_pegar(i, rola) } else { em(138, l.y, 356, 28) }, radar.descricao_da_etiqueta(e))
             for n in 0..e.lojas.len() {
                 let b = e.lojas[n]
@@ -898,16 +919,16 @@ fn trocar_aba(mut t: Tela, a: radar.Aba) needs { Ponte, Gdi, Dentro, radar.Lingu
     if t.por_escolher { achou(mut t, radar.resultado_da_busca(t.pasta)) } else if t.etiquetas.is_empty() { Ponte.focar(CAMPO) }
 }
 
-// O que está no campo da janela.
-fn escrito() -> str needs { Ponte } {
+// O que está em um dos campos da janela.
+fn escrito(campo: i32) -> str needs { Ponte } {
     let letras: Vec<u16> = [0u16 for _ in 0..LETRAS_DO_CAMPO]
-    Ponte.ler_campo(mut letras, LETRAS_DO_CAMPO.to_i32())
+    Ponte.ler_campo(campo, mut letras, LETRAS_DO_CAMPO.to_i32())
     radar.de_utf16z(letras)
 }
 
 fn vigiar(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
     if procurando(t) { return }
-    let texto = escrito().trim().clone()
+    let texto = escrito(CAMPO).trim().clone()
     Ponte.focar(CAMPO)
     if texto.is_empty() { return }
     if t.etiquetas.len() >= radar.MAIOR_VIGIA {
@@ -989,17 +1010,33 @@ fn mostrar_na_lista(mut t: Tela, id: u32) -> i32 {
 fn escolher_desconto(mut t: Tela, e: radar.Etiqueta) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
     let n: i32 = 0
     for alvo in radar.ALVOS { if alvo < e.alvo { n = n + 1 } }
-    abrir_placa(mut t, .Desconto(e.clone()), ALVO + n)
+    t.preco_errado = false
+    Ponte.dica(PEDIDO, radar.utf16z(radar.exemplo_de_pedido(e.moeda)))
+    Ponte.texto(PEDIDO, radar.utf16z(if e.ate > 0 { radar.valor_escrito(e.ate, "") } else { "" }))
+    abrir_placa(mut t, .Desconto(e.clone()), if e.ate > 0 { PEDIDO } else { ALVO + n })
 }
 
 fn mudar_desconto(mut t: Tela, e: radar.Etiqueta, alvo: i64) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
     try { radar.mudar_alvo(t.pasta, e.id, alvo)? } catch { std.sys.IoError { .. } => { nao_salvei(mut t); return } }
+    combinar_aviso(mut t, e.id, radar.Fala { titulo: radar.dizer(.Combinado), texto: radar.dizer(.AvisoEm { nome: radar.encurtar(e.nome, LETRAS_NO_RECADO), alvo }) })
+}
+
+fn pedir_preco(mut t: Tela, e: radar.Etiqueta, ate: i64) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    try { radar.pedir_preco(t.pasta, e.id, ate, e.moeda)? } catch { std.sys.IoError { .. } => { nao_salvei(mut t); return } }
+    combinar_aviso(mut t, e.id, radar.combinado_do_pedido(radar.encurtar(e.nome, LETRAS_NO_RECADO), ate, e.moeda))
+}
+
+// Depois de mudar o que você espera de um jogo: se ele já chegou lá, a lista mostra. Senão, o
+// goblin promete avisar.
+fn combinar_aviso(mut t: Tela, id: u32, f: radar.Fala) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
     ler(mut t)
-    // Com outro desconto, o jogo pode mudar de lugar na lista.
-    let linha = mostrar_na_lista(mut t, e.id)
-    if e.desconto >= alvo { t.recado = .None; pintar(mut t) } else { dizer_recado(mut t, radar.dizer(.Combinado), radar.dizer(.AvisoEm { nome: radar.encurtar(e.nome, LETRAS_NO_RECADO), alvo })) }
+    // O jogo pode mudar de lugar na lista.
+    let linha = mostrar_na_lista(mut t, id)
+    let ja = false
+    for x in t.etiquetas { if x.id == id { ja = x.bom } }
+    if ja { t.recado = .None; pintar(mut t) } else { dizer_recado(mut t, f.titulo, f.texto) }
     Ponte.focar(ETIQUETA + linha)
-    // Você já está vendo este desconto: a próxima ronda não precisa avisar dele.
+    // Você já está vendo este preço: a próxima ronda não precisa avisar dele.
     olhar_precos(mut t)
 }
 
@@ -1109,10 +1146,20 @@ fn comando_das_opcoes(mut t: Tela, o: Opcoes, id: i32) needs { Ponte, Gdi, Dentr
         .Desconto(e) => {
             let n = (id - ALVO).to_u64()
             let escolheu = id >= ALVO && n < radar.ALVOS.len()
-            if id != CANCELAR && id != EXTRA && id != COLAR && !escolheu { return }
+            let quer_preco = id == PEDIDO || id == AVISAR
+            let ate = if quer_preco { radar.ler_pedido(escrito(PEDIDO)) } else { 0 }
+            if quer_preco && ate == 0 {
+                // Sem nada escrito, não há o que corrigir.
+                t.preco_errado = !escrito(PEDIDO).trim().is_empty()
+                pintar(mut t)
+                Ponte.focar(PEDIDO)
+                return
+            }
+            if id != CANCELAR && id != EXTRA && id != COLAR && !escolheu && !quer_preco { return }
             fechar_placa(mut t, ETIQUETA + mostrar_na_lista(mut t, e.id))
             if id == EXTRA { parar(mut t, e) }
             if id == COLAR { colar_link(mut t, e) }
+            if quer_preco { pedir_preco(mut t, e, ate) }
             if escolheu { mudar_desconto(mut t, e, radar.ALVOS[n]) }
         },
         .Achados(v) => {

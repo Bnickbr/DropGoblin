@@ -55,7 +55,11 @@ public static class J {
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
     [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int s);
+    [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(int t, ref G g);
     struct R { public int l, t, r, b; }
+    struct G { public int tamanho, estado; public IntPtr ativa, foco, presa, menu, movendo, cursor; public R r; }
+    // O controle em que o teclado está.
+    public static bool ComFoco(int controle) { int p; var g = new G(); g.tamanho = Marshal.SizeOf(g); return GetGUIThreadInfo(GetWindowThreadProcessId(H, out p), ref g) && g.foco != IntPtr.Zero && g.foco == GetDlgItem(H, controle); }
     static IntPtr H { get { return FindWindowW("DropGoblin", IntPtr.Zero); } }
     public static bool Existe { get { return H != IntPtr.Zero; } }
     public static bool Visivel { get { return Existe && IsWindowVisible(H); } }
@@ -373,6 +377,18 @@ try {
     if ($Fotos) { Start-Sleep -Milliseconds 300; [J]::Foto("$album\desconto.png") }
     [J]::Apertar(620)
     ConferirNaFrente 'muda o desconto' ($abriu -and (Esperar { (& $vigiado)[0].alvo -eq 25 -and [J]::Linhas(620, 7) -eq 0 } 3)) "- $([J]::Situacao)"
+    # Em vez do desconto, um preço. O que não é preço não fecha a plaquinha.
+    [void](& $abrirDesconto); [J]::Escrever(608, 'barato'); [J]::Apertar(609)
+    $recusou = (Esperar { [J]::Situacao -match 'só o preço' } 3) -and [J]::Linhas(608, 1) -eq 1 -and -not (& $vigiado)[0].ate
+    if ($Fotos) { Start-Sleep -Milliseconds 300; [J]::Foto("$album\preco-errado.png") }
+    [J]::Escrever(608, '1,50'); [J]::TeclaEm(608, 0x0D)
+    $pediu = Esperar { (& $vigiado)[0].ate -eq 150 -and [J]::Linhas(608, 1) -eq 0 -and [J]::Situacao -match 'custar R\$.1,50 ou menos' } 3
+    $dito = [J]::Situacao
+    [void](& $abrirDesconto); $lembrou = [J]::Escrito(608) -eq '1,50'
+    $frente = [J]::NaFrente; $foco = -not $frente -or (Esperar { [J]::ComFoco(608) } 2)
+    if ($Fotos) { Start-Sleep -Milliseconds 300; [J]::Foto("$album\preco.png") }
+    [J]::TeclaEm(620, 0x1B); [void](Esperar { [J]::Linhas(620, 7) -eq 0 } 3)
+    ConferirNaFrente 'pede um preço' ($recusou -and $pediu -and $lembrou -and $foco) "- $recusou $pediu $lembrou $foco (na frente: $frente) $dito"
     # Um link copiado da Epic. A área de transferência volta a ser o que era; se nela não há só texto, o teste não mexe.
     $antes = [Windows.Forms.Clipboard]::GetDataObject()
     if (-not $antes -or -not $antes.GetFormats().Count -or [Windows.Forms.Clipboard]::ContainsText()) {
@@ -475,7 +491,7 @@ try {
         }
         Remove-Item $guardado -ErrorAction SilentlyContinue
         # As mesmas fotos na aba das promoções, aberta pelo link da notificação.
-        function Preco($Id, $Nome, $Alvo, $Desconto, $Atual, $Cheio, $Horas, $Menor, $Hoje, $Situacao = 'AVenda', $Epic, $EpicCheio) {
+        function Preco($Id, $Nome, $Alvo, $Desconto, $Atual, $Cheio, $Horas, $Menor, $Hoje, $Situacao = 'AVenda', $Epic, $EpicCheio, $Ate = 0) {
             $recorde = $null
             if ($Hoje) { $recorde = @{ jogo = '1'; menor = $Menor; hoje = $Hoje; negocio = 'x' } }
             $cent = { param($s) [long]($s -replace '\D') }
@@ -485,13 +501,13 @@ try {
                 $e.desconto = [long][Math]::Round(100 - 100 * $Epic / $EpicCheio)
                 if ($e.desconto) { $e.fim = [long]($agora + 170 * $hora) }
             }
-            @{ vigia = @{ id = $Id; nome = $Nome; alvo = $Alvo }
+            @{ vigia = @{ id = $Id; nome = $Nome; alvo = $Alvo; ate = $Ate; moeda = 'BRL' }
                nota = @{ avisado = 0; recorde = $recorde; epic = $e
                    preco = @{ id = $Id; nome = $Nome; situacao = $Situacao; atual = $Atual; cheio = $Cheio; desconto = $Desconto; fim = $(if ($Horas) { [long]($agora + $Horas * $hora) } else { 0 }); dlc = $false; centavos = (& $cent $Atual); centavos_cheio = (& $cent $Cheio) } } }
         }
         $bom = Preco 10 'Hades' 50 75 'R$ 18,49' 'R$ 73,99' 90 624 624 'AVenda' 1339 7399
         $promocoes = [ordered]@{
-            'deals'       = @($bom, (Preco 11 'The Witcher 3: Wild Hunt - Complete Edition' 80 80 'R$ 25,99' 'R$ 129,99' 90 999 1999 'AVenda' 2599 12999), (Preco 12 'Hollow Knight' 75 50 'R$ 23,49' 'R$ 46,99' 90 299 749 'AVenda' 2820 4699), (Preco 13 'Hades II' 50 0 'R$ 88,99' 'R$ 88,99' 0 1799 2999))
+            'deals'       = @($bom, (Preco 11 'The Witcher 3: Wild Hunt - Complete Edition' 80 80 'R$ 25,99' 'R$ 129,99' 90 999 1999 'AVenda' 2599 12999), (Preco 12 'Hollow Knight' 75 50 'R$ 23,49' 'R$ 46,99' 90 299 749 'AVenda' 2820 4699), (Preco 13 'Hades II' 50 0 'R$ 88,99' 'R$ 88,99' 0 1799 2999 -Ate 5000))
             'deals-rola'  = @($bom, (Preco 14 'Agora gratis' 50 0 '' '' 0 0 0 'Gratis'), (Preco 15 'Fora' 50 0 '' '' 0 0 0 'Sumiu' 'x'), (Preco 16 'Sem preco' 50 0 '' '' 0 0 0 'SemPreco'), (Preco 17 'Outro' 50 0 'R$ 1.088,99' 'R$ 1.088,99' 0 0 0 'AVenda' 108899 108899))
             'deals-espera' = @((Preco 12 'Hollow Knight' 75 50 'R$ 23,49' 'R$ 46,99' 90 299 749 'AVenda' 2820 4699), (Preco 13 'Hades II' 50 0 'R$ 88,99' 'R$ 88,99' 0 1799 2999))
             'deals-vazia' = @()

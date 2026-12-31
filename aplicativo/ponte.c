@@ -42,8 +42,9 @@ static HFONT fonte;
 // Os trabalhos em segundo plano: a checagem das lojas e, na aba das promoções, a busca de
 // um jogo ou dos preços.
 static HANDLE trabalhos[2];
-static HWND campo;
-static wchar_t dica[128];
+// Os campos de escrever, o do jogo e o do preço, e o que cada um mostra vazio.
+static HWND campos[2];
+static wchar_t dicas[2][128];
 static UINT msg_barra_recriada;
 static NOTIFYICONDATAW icone;
 
@@ -68,6 +69,8 @@ static void anotar(unsigned evento, unsigned dado) {
 
 // Há uma plaquinha aberta. Enquanto isso, só ela recebe o teclado.
 static int placa_aberta(void) { return (GetWindowLongPtrW(GetDlgItem(janela, CANCELAR), GWL_STYLE) & WS_VISIBLE) != 0; }
+
+static int e_campo(HWND h) { return h && (h == campos[0] || h == campos[1]); }
 
 static int e_rolo(HWND h) { int id = GetDlgCtrlID(h); return id == ROLO_HORA || id == ROLO_MINUTO; }
 
@@ -122,7 +125,7 @@ static LRESULT CALLBACK proc_campo(HWND h, UINT m, WPARAM w, LPARAM l, UINT_PTR 
     SendMessageW(h, EM_GETRECT, 0, (LPARAM)&c);
     SetBkMode(dc, TRANSPARENT);
     SetTextColor(dc, tematica ? RGB(0xD0, 0xB7, 0x91) : GetSysColor(COLOR_GRAYTEXT));
-    DrawTextW(dc, dica, -1, &c, DT_NOPREFIX | DT_SINGLELINE | DT_END_ELLIPSIS);
+    DrawTextW(dc, dicas[id - 1], -1, &c, DT_NOPREFIX | DT_SINGLELINE | DT_END_ELLIPSIS);
     SelectObject(dc, antes);
     ReleaseDC(h, dc);
     ShowCaret(h);
@@ -140,8 +143,8 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     case MSG_MOSTRAR: anotar(EV_MOSTRAR, (unsigned)w); return 0;
     case MSG_SAIR: anotar(EV_SAIR, 0); return 0;
     case WM_COMMAND:
-        if (campo && (HWND)l == campo) {
-            if (HIWORD(w) == EN_CHANGE) InvalidateRect(campo, NULL, TRUE);
+        if (e_campo((HWND)l)) {
+            if (HIWORD(w) == EN_CHANGE) InvalidateRect((HWND)l, NULL, TRUE);
             // O contorno do campo muda com o teclado nele.
             if (tematica && (HIWORD(w) == EN_SETFOCUS || HIWORD(w) == EN_KILLFOCUS)) anotar(EV_APARENCIA, 0);
             return 0;
@@ -288,9 +291,10 @@ int resgate_controle(int tipo, int id) {
     if (h) SendMessageW(h, WM_SETFONT, (WPARAM)fonte, 0);
     if (h && id == FALA) avisar_quando_mudar(h);
     if (h && tipo == 4) {
-        campo = h;
+        int n = campos[0] != NULL;
+        campos[n] = h;
         SendMessageW(h, EM_SETLIMITTEXT, 300, 0);
-        SetWindowSubclass(h, proc_campo, 1, 0);
+        SetWindowSubclass(h, proc_campo, n + 1, 0);
     }
     return h != NULL;
 }
@@ -313,9 +317,13 @@ void resgate_texto(int id, const wchar_t *texto) {
     if (id == FALA) NotifyWinEvent(EVENT_OBJECT_LIVEREGIONCHANGED, h, OBJID_CLIENT, CHILDID_SELF);
 }
 
-void resgate_dica(const wchar_t *texto) { lstrcpynW(dica, texto, ARRAYSIZE(dica)); }
+void resgate_dica(int id, const wchar_t *texto) {
+    HWND h = GetDlgItem(janela, id);
+    lstrcpynW(dicas[h == campos[1]], texto, ARRAYSIZE(dicas[0]));
+    InvalidateRect(h, NULL, TRUE);
+}
 
-void resgate_ler_campo(wchar_t *texto, int tamanho) { GetWindowTextW(campo, texto, tamanho); }
+void resgate_ler_campo(int id, wchar_t *texto, int tamanho) { GetWindowTextW(GetDlgItem(janela, id), texto, tamanho); }
 
 // O que está na área de transferência, só quando a pessoa pede. Sem texto, fica vazio.
 void resgate_ler_copiado(wchar_t *texto, int tamanho) {
@@ -345,7 +353,7 @@ void resgate_focar(int id) {
     HWND h = GetDlgItem(janela, id);
     // Atrás de outra janela, o foco espera você voltar.
     if (GetForegroundWindow() == janela) SetFocus(h); else ultimo_foco = h;
-    if (h == campo) SendMessageW(h, EM_SETSEL, 0, -1);
+    if (e_campo(h)) SendMessageW(h, EM_SETSEL, 0, -1);
 }
 
 int resgate_alto_contraste(void) {
@@ -368,8 +376,10 @@ HDC resgate_tela(int qual) {
 void resgate_pintar(int sim) {
     if (tematica != sim) {
         // O contorno do campo faz parte do desenho.
-        SetWindowLongPtrW(campo, GWL_EXSTYLE, sim ? 0 : WS_EX_CLIENTEDGE);
-        SetWindowPos(campo, NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+        for (int i = 0; i < 2; i++) {
+            SetWindowLongPtrW(campos[i], GWL_EXSTYLE, sim ? 0 : WS_EX_CLIENTEDGE);
+            SetWindowPos(campos[i], NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+        }
         // Barra de título na cor da toca, no Windows 11. O 10 só escurece.
         BOOL escura = sim;
         COLORREF fundo = sim ? RGB(0x12, 0x0E, 0x18) : DWMWA_COLOR_DEFAULT, letra = sim ? RGB(0xF6, 0xE7, 0xC8) : DWMWA_COLOR_DEFAULT;
@@ -509,7 +519,7 @@ static int tecla(MSG *m) {
     // campo, é como apertar o botão ao lado dele.
     if (m->message == WM_KEYDOWN && m->wParam == VK_RETURN && IsChild(janela, m->hwnd)) {
         if (m->lParam & 1 << 30) return 1;
-        if (m->hwnd == campo) anotar(EV_COMANDO, GetDlgCtrlID(campo));
+        if (e_campo(m->hwnd)) anotar(EV_COMANDO, GetDlgCtrlID(m->hwnd));
         else SendMessageW(m->hwnd, BM_CLICK, 0, 0);
         return 1;
     }
@@ -518,7 +528,7 @@ static int tecla(MSG *m) {
         if (m->wParam == VK_F5) { anotar(EV_COMANDO, FAREJAR); return 1; }
         if (m->wParam == VK_TAB && GetKeyState(VK_CONTROL) < 0) { anotar(EV_COMANDO, OUTRA_ABA); return 1; }
     }
-    if (m->hwnd == campo) return 0;
+    if (e_campo(m->hwnd)) return 0;
     if (m->message != WM_KEYDOWN || m->wParam < VK_PRIOR || m->wParam > VK_DOWN || m->wParam == VK_LEFT || m->wParam == VK_RIGHT) return 0;
     if (m->hwnd != janela && !IsChild(janela, m->hwnd)) return 0;
     anotar(EV_TECLA, (m->hwnd == janela ? 0 : GetDlgCtrlID(m->hwnd)) << 16 | (unsigned)m->wParam);

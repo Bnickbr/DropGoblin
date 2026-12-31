@@ -32,8 +32,9 @@ struct PlacaDaHora { r: radar.Relogio, com_teclado: Option<radar.Rolo>, automati
 // As lojas ou os descontos. "lida" é o nome para o leitor de telas.
 struct Opcao { nome: str, lida: str, marcada: bool }
 
-// "recorde" e "colar" só existem na dos descontos.
-struct PlacaDeOpcoes { lojas: bool, opcoes: Vec<Opcao>, recorde: str, colar: str, extra: str, fechar: str }
+// "recorde" e o que vem depois só existem na dos descontos. "rotulo" e "avisar" cercam o campo do
+// preço, e "no_campo" é se o teclado está nele.
+struct PlacaDeOpcoes { lojas: bool, opcoes: Vec<Opcao>, recorde: str, rotulo: str, avisar: str, no_campo: bool, colar: str, extra: str, fechar: str }
 
 // Os jogos achados, ou os do baú. "no_bau" diz, de cada um, se está marcado.
 struct PlacaDaBusca { jogos: Vec<radar.JogoAchado>, no_bau: Option<Vec<bool>>, rolagem: Rolagem, fechar: str }
@@ -249,6 +250,9 @@ fn opcoes_comuns(p: Papel, o: PlacaDeOpcoes) needs { Gdi } {
     }
     if o.lojas { tracejado(p, [104, 320, 456, 320], COBRE, 14) } else {
         let _ = texto(p, o.recorde, radar.lugar_do_recorde(), .Comum, 135, TINTA, CENTRO, false)
+        let _ = texto(p, o.rotulo, radar.rotulo_do_pedido(), .Forte, 140, TINTA, A_DIREITA, false)
+        placa(p, radar.lugar_do_pedido(), 7, 0xFF1D130D, 0xFF1D130D, if o.no_campo { 0xFFFFD25A } else { COBRE }, if o.no_campo { 22 } else { 14 })
+        botao_pegar(p, o.avisar, radar.lugar_do_avisar(), .Ouro)
         botao_pegar(p, o.colar, radar.lugar_do_colar(), .Discreto)
     }
     botao_pegar(p, o.extra, lugar_do_extra(o), .Discreto)
@@ -262,7 +266,10 @@ fn opcoes_acesas(p: Papel, o: PlacaDeOpcoes) needs { Gdi } {
         placa(p, em(l.x + 1, l.y + 2, l.l - 2, l.a - 4), 7, 0xFFFFF8E6, 0xFFF7E9C6, COBRE, 12)
         loja(p, o.opcoes[i], l, true)
     }
-    if !o.lojas { botao_pegar(p, o.colar, radar.lugar_do_colar(), .Aceso) }
+    if !o.lojas {
+        botao_pegar(p, o.avisar, radar.lugar_do_avisar(), .Aceso)
+        botao_pegar(p, o.colar, radar.lugar_do_colar(), .Aceso)
+    }
     botao_pegar(p, o.extra, lugar_do_extra(o), .Aceso)
     botao_pegar(p, o.fechar, lugar_do_fechar(o), .Aceso)
 }

@@ -96,7 +96,7 @@ pub enum Frase {
     OndeEuFarejo,
     MarqueAsLojas,
     Pronto,
-    ComQueDesconto,
+    QuandoEuAviso,
     SoDesconto(i64),
     // O baú dos jogos que você já pegou. O valor já vem escrito, como "R$ 89,99", e os
     // números começam em 1.
@@ -239,6 +239,16 @@ pub enum Frase {
     FicouDeGraca { nome: str, loja: str },
     EDeGraca(str),
     AvisarCom(i64),
+    // Quando a pessoa pede um preço, e não um desconto. Todos recebem o preço já escrito.
+    AvisarAte(str),
+    AvisoPor { nome: str, preco: str },
+    EsperandoPreco(str),
+    EstaPor { nome: str, preco: str },
+    EstaPorNaLoja { nome: str, loja: str, preco: str },
+    // O rótulo do campo do preço e o botão ao lado dele. Cabem poucas letras.
+    OuPrecoAte,
+    BotaoAvisar,
+    PrecoEstranho,
     PararDeVigiar,
     // O que o balão diz na escolha do desconto, e cada desconto para o leitor de telas: "Avisar quando Hades chegar a:" e "25% de desconto ou mais".
     TituloDoDesconto(str),
