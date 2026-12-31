@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-6FDB4C?labelColor=3A2A1E" alt="Windows: 10 | 11">
-  <img src="https://img.shields.io/badge/Version-0.27.0-6FDB4C?labelColor=3A2A1E" alt="Version: 0.26.0">
+  <img src="https://img.shields.io/badge/Version-0.28.0-6FDB4C?labelColor=3A2A1E" alt="Version: 0.28.0">
   <img src="https://img.shields.io/badge/License-MIT-6FDB4C?labelColor=3A2A1E" alt="License: MIT">
   <img src="https://img.shields.io/badge/Languages-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Languages: EN | ES | FR | IT | PT">
 </p>
@@ -27,7 +27,7 @@
 
 <p align="center">Written by <a href="#credits"><b>Claude</b></a>, Anthropic's AI, from an idea by <a href="https://github.com/Bnickbr"><b>Bnickbr</b></a>, who directed the project</p>
 
-**The goblin that sniffs out free games.** A small Windows app that sits next to the clock, tells you when a paid game becomes free on Epic, GOG, Steam, Ubisoft, itch.io or IndieGala, and opens the right page so you can claim it. It also compares the price of the games you pick on Steam and Epic and reminds you about the Prime games on Luna. Available in English, Spanish, French, Italian and Brazilian Portuguese.
+**The goblin that sniffs out free games.** A small Windows app that sits next to the clock, tells you when a paid game becomes free on Epic, GOG, Steam, Ubisoft, itch.io or IndieGala, and opens the right page so you can claim it. It also compares the price of the games you pick on Steam and Epic, reminds you about the Prime games on Luna and tells you what's new on Game Pass and PS Plus. Available in English, Spanish, French, Italian and Brazilian Portuguese.
 
 It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new language designed to be written by AI.
 
@@ -99,6 +99,23 @@ In the **Deals** tab, the goblin grabs a magnifying glass and compares the price
 - **Until there is history,** the lowest price ever seen comes from [CheapShark](https://www.cheapshark.com) and covers several PC stores in the United States. You see it when you click a game. The app shows how much lower it was than today's price there. The difference in your country may not be the same.
 - **The Steam button** opens the offer through CheapShark's address when there is a discount. That is their condition for providing the data.
 - **There is room for 50 games.** You pick them from Steam, so a game sold only on Epic cannot be on the list yet.
+
+## What's new in your subscriptions
+
+In the **Subscriptions** tab, you tick what you subscribe to and the goblin tells you what's new. Everything starts unticked, and nothing is downloaded until you tick it.
+
+| Tick | The goblin shows |
+|---|---|
+| **Game Pass** | The games Xbox announced, with the date, the cover and where they run. "Now on Premium" is a game that only a pricier plan had |
+| **PS Plus** | The monthly and catalog games, as published by the site Adrenaline |
+| **Humble Choice** | One reminder a month, with a button to the official page. It does not list the games |
+
+- **The buttons** open the game in each store: Xbox or PS Store always, Steam and Epic only when the app found a game with the same name there. The Xbox and PS Store ones open the store's search with the name already typed.
+- **PC games only** hides Game Pass games that don't run on a PC.
+- **The alert** comes with the daily hunt, as a notification only. The window does not open by itself, and none of this goes into the chest: a subscription game is not yours to keep.
+- **Each game stays on the list for 45 days,** counted from the day it arrives.
+- **Covers** belong to the companies behind the games. The app gets them from Steam and Epic and keeps them only on your PC. When there is no cover, it says so.
+- **PS Plus games can be missed** if the PC is off for more than two days, because Adrenaline's feed is short. The list is the Brazilian one.
 
 ## The goblin
 
@@ -274,7 +291,8 @@ The app also relies on the work of these people and companies, who were not dire
 |---|---|
 | [GamerPower](https://www.gamerpower.com) | News about free games |
 | [CheapShark](https://www.cheapshark.com) | The lowest price ever seen |
-| [Adrenaline](https://www.adrenaline.com.br) | The monthly list of Luna games |
+| [Adrenaline](https://www.adrenaline.com.br) | The monthly list of Luna games, the PS Plus games and, if Xbox does not answer, the Game Pass ones |
+| [Xbox Wire](https://news.xbox.com) | The Game Pass announcements |
 | Epic, Steam, Ubisoft and itch.io | Confirming the offers, and the prices |
 | [Blood](https://github.com/anomalyco/blood) | The language the app is written in |
 | [Inno Setup](https://jrsoftware.org/isinfo.php) | The installer |

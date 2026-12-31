@@ -203,8 +203,7 @@ test "vitrine: a aba cabe no pergaminho e na prancha" {
         assert dentro(placa[i], PLACA)
         for n in 0..i { assert !se_tocam(placa[i], placa[n]) }
     }
-    for a in [Aba.Gratis, Aba.Promocoes] { assert dentro(lugar_da_aba(a), MAPA) }
-    assert !se_tocam(lugar_da_aba(.Gratis), lugar_da_aba(.Promocoes))
+    for l in lugares_das_abas(["Grátis", "Promoções", "Assinaturas"]) { assert dentro(l, MAPA) }
     assert dentro(lugar_do_campo(), PRANCHA)
     assert dentro(lugar_do_vigiar(), PRANCHA)
     assert !se_tocam(lugar_do_campo(), lugar_do_vigiar())

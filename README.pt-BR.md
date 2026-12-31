@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-6FDB4C?labelColor=3A2A1E" alt="Windows: 10 | 11">
-  <img src="https://img.shields.io/badge/Versão-0.27.0-6FDB4C?labelColor=3A2A1E" alt="Versão: 0.26.0">
+  <img src="https://img.shields.io/badge/Versão-0.28.0-6FDB4C?labelColor=3A2A1E" alt="Versão: 0.28.0">
   <img src="https://img.shields.io/badge/Licença-MIT-6FDB4C?labelColor=3A2A1E" alt="Licença: MIT">
   <img src="https://img.shields.io/badge/Idiomas-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Idiomas: EN | ES | FR | IT | PT">
 </p>
@@ -27,7 +27,7 @@
 
 <p align="center">Escrito por <a href="#créditos"><b>Claude</b></a>, a IA da Anthropic, com ideia e direção de <a href="https://github.com/Bnickbr"><b>Bnickbr</b></a></p>
 
-**O goblin que fareja jogo grátis.** Um programa pequeno para Windows que fica perto do relógio, avisa quando um jogo pago fica grátis na Epic, na GOG, na Steam, na Ubisoft, na itch.io ou na IndieGala e abre a página certa para você resgatar. Também compara o preço dos jogos que você escolher na Steam e na Epic e lembra você dos jogos do Prime na Luna. Em português, inglês, espanhol, francês e italiano.
+**O goblin que fareja jogo grátis.** Um programa pequeno para Windows que fica perto do relógio, avisa quando um jogo pago fica grátis na Epic, na GOG, na Steam, na Ubisoft, na itch.io ou na IndieGala e abre a página certa para você resgatar. Também compara o preço dos jogos que você escolher na Steam e na Epic, lembra você dos jogos do Prime na Luna e conta o que chegou ao Game Pass e à PS Plus. Em português, inglês, espanhol, francês e italiano.
 
 Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma linguagem nova, pensada para ser escrita por IA.
 
@@ -99,6 +99,23 @@ Na aba **Promoções**, o goblin pega uma lupa e compara o preço dos jogos que 
 - **Enquanto não há histórico,** o menor preço já visto vem do [CheapShark](https://www.cheapshark.com) e considera várias lojas de PC nos Estados Unidos. Aparece quando você clica no jogo. O programa mostra quanto ele foi menor que o preço de hoje lá. No Brasil, a diferença pode ser outra.
 - **O botão da Steam** abre a oferta pelo endereço do CheapShark quando há desconto. É a condição deles para fornecer os dados.
 - **Cabem 50 jogos.** Eles são escolhidos na Steam, então um jogo que só a Epic vende ainda não entra na lista.
+
+## O que chegou às suas assinaturas
+
+Na aba **Assinaturas**, você marca o que assina, e o goblin conta o que chegou. Ela começa toda desmarcada, e nada é baixado antes de você marcar.
+
+| Marque | O goblin mostra |
+|---|---|
+| **Game Pass** | Os jogos anunciados pelo Xbox, com a data, a capa e onde jogar. "Agora no Premium" é um jogo que só um plano mais caro tinha |
+| **PS Plus** | Os jogos do mês e os do catálogo, como o site Adrenaline publica |
+| **Humble Choice** | Um lembrete por mês, com um botão para a página oficial. Ele não lista os jogos |
+
+- **Os botões** abrem o jogo em cada loja: Xbox ou PS Store sempre, Steam e Epic só quando o programa achou lá um jogo com o mesmo nome. Os do Xbox e da PS Store abrem a busca da loja, já com o nome escrito.
+- **Só jogos de PC** esconde os jogos do Game Pass que não rodam no PC.
+- **O aviso** vem junto com a ronda diária, só por notificação. A janela não se abre sozinha, e nada disso entra no baú: jogo de assinatura não é seu para sempre.
+- **Cada jogo fica na lista por 45 dias,** contados da data em que ele chega.
+- **As capas** pertencem às empresas dos jogos. O programa as busca na Steam e na Epic e guarda só no seu PC. Sem uma capa, ele diz que não achou.
+- **Jogos da PS Plus podem escapar** se o PC ficar mais de dois dias desligado, porque o feed do Adrenaline é curto. A lista é a do Brasil.
 
 ## O goblin
 
@@ -272,7 +289,8 @@ O programa também depende do trabalho destas pessoas e empresas, que não parti
 |---|---|
 | [GamerPower](https://www.gamerpower.com) | As notícias de jogos grátis |
 | [CheapShark](https://www.cheapshark.com) | O menor preço já visto |
-| [Adrenaline](https://www.adrenaline.com.br) | A lista mensal de jogos da Luna |
+| [Adrenaline](https://www.adrenaline.com.br) | A lista mensal de jogos da Luna, os jogos da PS Plus e, se o Xbox não responder, os do Game Pass |
+| [Xbox Wire](https://news.xbox.com) | Os anúncios do Game Pass |
 | Epic, Steam, Ubisoft e itch.io | A confirmação das ofertas e os preços |
 | [Blood](https://github.com/anomalyco/blood) | A linguagem do programa |
 | [Inno Setup](https://jrsoftware.org/isinfo.php) | O instalador |

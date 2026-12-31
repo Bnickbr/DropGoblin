@@ -48,7 +48,9 @@ priv fn entre(s: str, inicio: str, fim: str) -> str {
     partes[1].split(fim)[0].clone()
 }
 
-priv fn sem_html(html: str) -> str {
+priv fn sem_html(html: str) -> str { nome_limpo(sem_html_inteiro(html)) }
+
+priv fn sem_html_inteiro(html: str) -> str {
     let s = ""
     for pedaco in html.split("<") {
         let partes = pedaco.split(">")
@@ -57,7 +59,7 @@ priv fn sem_html(html: str) -> str {
     for troca in [("&#8211;", "–"), ("&#8217;", "’"), ("&#038;", "&"), ("&nbsp;", " "), ("&amp;", "&")] {
         s = s.replace(troca.0, troca.1)
     }
-    nome_limpo(s)
+    uma_linha(s)
 }
 
 // Os jogos da lista nova ou, na falta dela, o lembrete semanal. Quem chama grava a memória.

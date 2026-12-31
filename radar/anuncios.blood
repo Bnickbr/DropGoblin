@@ -1,0 +1,227 @@
+// Os anúncios das assinaturas. Os do Game Pass vêm do Xbox Wire, o site de notícias do próprio
+// Xbox, e, na falta dele, do Adrenaline. Os da PS Plus vêm só do Adrenaline: a Sony não deixa
+// programas lerem os sites dela.
+namespace radar
+
+const FEED_XBOX: str = "https://news.xbox.com/en-us/tag/xbox-game-pass/feed/"
+
+// "dia" é quando o jogo entra, como "2026-12-08". "outro_nome" é o título completo, quando a
+// notícia dá os dois. "aparelhos" só existe na PS Plus, como "PS5/PS4". "premium" é o jogo que
+// já estava no plano mais caro e só agora entrou no Premium.
+pub struct Anunciado { pub nome: str, pub outro_nome: str, pub dia: str, pub pc: bool, pub console: bool, pub aparelhos: str, pub premium: bool }
+
+pub struct Anuncio { pub titulo: str, pub link: str, pub dia: str, pub jogos: Vec<Anunciado> }
+
+// Do mais novo para o mais velho. Um anúncio sem jogos é um que não se conseguiu ler.
+pub fn ler_anuncios_do_xbox(feed: str) -> Vec<Anuncio> fails { FalhaConsulta } {
+    let r: Vec<Anuncio> = []
+    for item in itens_do_feed(feed)? {
+        let a = abrir_anuncio(item)
+        if !a.titulo.contains("Coming to") || !a.titulo.contains("Game Pass") { continue }
+        for parte in secoes(item) {
+            // O resto são brindes, atualizações e os jogos que saem.
+            if parte.0 != "Available Today" && parte.0 != "Coming Soon" && parte.0 != "In Case You Missed It" { continue }
+            for bloco in parte.1.split("<p") {
+                let linhas = bloco.split("</p>")[0].split("<br")
+                if jogo_na_linha(sem_html("<p${linhas[0]}"), a.dia) is .Some(j) {
+                    let novo = j.clone()
+                    novo.premium = linhas.len() > 1 && linhas[1].contains("Now with Game Pass Premium")
+                    a.jogos.push(move novo)
+                }
+            }
+        }
+        r.push(move a)
+    }
+    // O feed sempre tem os últimos dois ou três. Nenhum indica mudança, e não falta de jogos.
+    if r.is_empty() { fail FalhaConsulta { motivo: .LunaInesperada } }
+    r
+}
+
+// O feed do Adrenaline só guarda uns dois dias. Não achar nada nele é o normal.
+pub fn ler_game_pass_do_adrenaline(feed: str) -> Vec<Anuncio> fails { FalhaConsulta } {
+    let r: Vec<Anuncio> = []
+    for item in itens_do_feed(feed)? {
+        let a = abrir_anuncio(item)
+        if !a.titulo.contains("Game Pass") || !a.titulo.contains("recebe") || !a.titulo.contains("jogos") { continue }
+        for parte in secoes(item) {
+            if !parte.0.starts_with("NOVIDADES DO XBOX GAME PASS") { continue }
+            let planos = parte.1.split("<h3")
+            for plano in planos {
+                let nome = sem_html("<h3${plano.split("</h3>")[0]}")
+                for bloco in pedacos(plano, "<li") {
+                    let linha = sem_html("<li${bloco.split("</li>")[0]}")
+                    if jogo_na_linha(linha, a.dia) is .Some(j) {
+                        let novo = j.clone()
+                        novo.premium = nome.contains("Premium") && !nome.contains("Ultimate")
+                        a.jogos.push(move novo)
+                    }
+                }
+            }
+        }
+        if !a.jogos.is_empty() { r.push(move a) }
+    }
+    r
+}
+
+pub fn ler_ps_plus(feed: str) -> Vec<Anuncio> fails { FalhaConsulta } {
+    let r: Vec<Anuncio> = []
+    for item in itens_do_feed(feed)? {
+        let a = abrir_anuncio(item)
+        if !a.titulo.contains("PlayStation Plus") && !a.titulo.contains("PS Plus") { continue }
+        if !a.titulo.contains("jogos") || a.titulo.contains(" perde") || a.titulo.contains("deixa") || a.titulo.contains(" saem") { continue }
+        if !a.titulo.contains(" tem ") && !a.titulo.contains(" recebe") && !a.titulo.contains(" revelad") { continue }
+        let corpo = entre(item, "<content:encoded>", "</content:encoded>")
+        let intro = corpo.split("<h2")[0].clone()
+        let dia = primeira_data(sem_html_inteiro(intro), a.dia)
+        // O catálogo vem em lista: "Astro Bot | PS5".
+        for bloco in pedacos(corpo, "<li") {
+            let p = sem_html("<li${bloco.split("</li>")[0]}").split("|")
+            if p.len() == 2 && p[1].trim().starts_with("PS") { a.jogos.push(da_ps_plus(p[0], p[1], dia)) }
+        }
+        // Os do mês vêm em uma frase: "Kena (PS5/PS4), Party Animals (PS5) e Tails of Iron 2 (PS5)".
+        if a.jogos.is_empty() { a.jogos = na_frase(intro, corpo, dia) }
+        r.push(move a)
+    }
+    r
+}
+
+priv fn na_frase(intro: str, corpo: str, dia: str) -> Vec<Anunciado> {
+    let r: Vec<Anunciado> = []
+    for negrito in pedacos(sem_links(intro), "<strong>") {
+        let frase = sem_html_inteiro(negrito.split("</strong>")[0])
+        if !frase.contains("(PS") { continue }
+        for pedaco in frase.split(")") {
+            let p = pedaco.split("(PS")
+            if p.len() != 2 { continue }
+            let nome = p[0].trim().clone()
+            for ligacao in [", ", "e "] { if nome.starts_with(ligacao) { nome = nome[ligacao.len()..nome.len()].trim().clone() } }
+            if !nome.is_empty() { r.push(da_ps_plus(nome, "PS${p[1]}", dia)) }
+        }
+    }
+    // Os títulos das partes da notícia vêm na mesma ordem.
+    let partes = corpo.split("<h2")
+    if partes.len() > 1 {
+        let titulos = [sem_html(t.split("</h3>")[0]) for t in pedacos(partes[1], "<h3")]
+        if titulos.len() == r.len() { for i in 0..r.len() { r[i].outro_nome = titulos[i].clone() } }
+    }
+    r
+}
+
+priv fn da_ps_plus(nome: str, aparelhos: str, dia: str) -> Anunciado {
+    Anunciado { nome: nome.trim().clone(), outro_nome: "", dia: dia.clone(), pc: false, console: true, aparelhos: aparelhos.trim().replace(", ", "/"), premium: false }
+}
+
+priv fn itens_do_feed(feed: str) -> Vec<str> fails { FalhaConsulta } {
+    let itens = pedacos(feed, "<item>")
+    if itens.is_empty() { fail FalhaConsulta { motivo: .LunaInesperada } }
+    itens
+}
+
+priv fn abrir_anuncio(item: str) -> Anuncio {
+    Anuncio { titulo: sem_html(entre(item, "<title>", "</title>")), link: entre(item, "<link>", "</link>").trim().clone(), dia: dia_do_feed(entre(item, "<pubDate>", "</pubDate>")), jogos: [] }
+}
+
+// O que vem depois de cada marca. O que está antes da primeira fica de fora.
+priv fn pedacos(s: str, marca: str) -> Vec<str> {
+    let p = s.split(marca)
+    [p[i].clone() for i in 1..p.len()]
+}
+
+// O título e o texto de cada parte da notícia.
+priv fn secoes(item: str) -> Vec<(str, str)> {
+    let r: Vec<(str, str)> = []
+    for s in pedacos(entre(item, "<content:encoded>", "</content:encoded>"), "<h2") {
+        let p = s.split("</h2>")
+        if p.len() > 1 { r.push((sem_html("<h2${p[0]}"), p[1].clone())) }
+    }
+    r
+}
+
+// Tira só os links, e junta o negrito que eles separavam.
+priv fn sem_links(html: str) -> str {
+    let s = html.replace("</a>", "")
+    let r = ""
+    let i: u64 = 0
+    for p in s.split("<a ") {
+        if i == 0 { r.push(p) } else { let q = p.split(">"); r.push(std.text.join([q[n].clone() for n in 1..q.len()], ">")) }
+        i = i + 1
+    }
+    r.replace("</strong><strong>", "")
+}
+
+// "The Precinct (Cloud, XBOX Series X|S, Handheld, and PC) – December 8". O nome é o que vem
+// antes dos aparelhos.
+const MAIOR_NOME: u64 = 90
+
+priv fn jogo_na_linha(linha: str, publicado: str) -> Option<Anunciado> {
+    let p = linha.split("(")
+    for i in 1..p.len() {
+        let q = p[i].split(")")
+        let onde = q[0].lower()
+        let pc = q[0].contains("PC")
+        let console = onde.contains("console") || onde.contains("xbox")
+        if q.len() < 2 || (!pc && !console && !onde.contains("cloud") && !onde.contains("nuvem")) { continue }
+        let nome = nome_limpo(std.text.join(p[0..i].to_vec(), "(").replace("(Game Preview)", "").replace("(Early Access)", ""))
+        // Um parágrafo de texto comum também pode falar do PC.
+        if nome.len() < 2 || nome.len() > MAIOR_NOME { return .None }
+        return .Some(Anunciado { nome, outro_nome: "", dia: data_escrita(q[1], publicado), pc, console, aparelhos: "", premium: false })
+    }
+    .None
+}
+
+const MESES_EM_INGLES: [str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+
+// "– December 8" ou "– 8 de dezembro". Sem data, a do anúncio.
+priv fn data_escrita(texto: str, publicado: str) -> str {
+    for m in 0..12 {
+        let p = texto.split("${MESES_EM_INGLES[m]} ")
+        if p.len() > 1 { return dia_mais_perto(numero_do_comeco(p[1]), m.to_i64() + 1, publicado) }
+    }
+    primeira_data(texto, publicado)
+}
+
+// O primeiro "5 de janeiro" do texto.
+priv fn primeira_data(texto: str, publicado: str) -> str {
+    let p = texto.split(" de ")
+    for i in 1..p.len() {
+        let palavras = p[i - 1].trim().split(" ")
+        if data_da_lista("${palavras[palavras.len() - 1]} de ${p[i]}") is .Desde(dia, mes) { return dia_mais_perto(dia, mes, publicado) }
+    }
+    publicado.clone()
+}
+
+priv fn numero_do_comeco(s: str) -> i64 {
+    let n: i64 = 0
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b < '0' || b > '9' || n > 31 { break }
+        n = n * 10 + (b - '0').to_i64()
+    }
+    n
+}
+
+// O anúncio não diz o ano. Vale o mais perto do dia em que ele saiu.
+priv fn dia_mais_perto(dia: i64, mes: i64, publicado: str) -> str {
+    let base = dia_do_calendario(publicado)
+    let melhor = publicado.clone()
+    let menor: i64 = 200
+    let ano = (std.num.parse_u64(publicado.split("-")[0]) ?? 0).to_i64()
+    for a in [ano - 1, ano, ano + 1] {
+        let d = "$a-${dois(mes)}-${dois(dia)}"
+        let n = dia_do_calendario(d)
+        let longe = if n > base { n - base } else { base - n }
+        if n != 0 && longe < menor { menor = longe; melhor = d }
+    }
+    melhor
+}
+
+// Quantos dias desde 1970, ou 0 se não for uma data.
+pub fn dia_do_calendario(iso: str) -> i64 { try { std.time.days_from_civil(std.time.parse_date(iso)?) } catch { std.Malformed { .. } => 0 } }
+
+// "Tue, 01 Dec 2026 17:00:00 +0000" vira "2026-12-01".
+priv fn dia_do_feed(s: str) -> str {
+    let p = s.trim().split(" ")
+    if p.len() < 4 { return "" }
+    for m in 0..12 { if MESES_EM_INGLES[m].starts_with(p[2]) { return "${p[3]}-${dois(m.to_i64() + 1)}-${p[1]}" } }
+    ""
+}

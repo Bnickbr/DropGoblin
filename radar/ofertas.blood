@@ -30,7 +30,9 @@ pub struct FalhaConsulta { pub motivo: Frase }
 
 // O nome do jogo como a loja escreveu, sem o que atrapalharia a leitura: quebras de linha,
 // letras invisíveis e as que invertem a ordem do texto. Um nome sem fim é cortado.
-pub fn nome_limpo(s: str) -> str {
+pub fn nome_limpo(s: str) -> str { encurtar(uma_linha(s), LETRAS_NO_NOME) }
+
+pub fn uma_linha(s: str) -> str {
     let r = ""
     let i: u64 = 0
     while i < s.len() {
@@ -42,7 +44,7 @@ pub fn nome_limpo(s: str) -> str {
         } else if !invisivel { r.push(s[i..i + d.len]) }
         i = i + d.len
     }
-    encurtar(r.trim(), LETRAS_NO_NOME)
+    r.trim().clone()
 }
 
 pub fn nome_do_tipo(tipo: Tipo) -> str needs { Lingua } {

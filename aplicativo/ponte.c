@@ -839,8 +839,9 @@ static int onde_estou(wchar_t eu[MAX_PATH]) {
 
 // O que usa a internet roda em outro processo: a janela não trava e a memória da consulta é
 // devolvida. 0: checa as lojas. 1: procura um jogo. 2: olha os preços.
+// 3: lê os anúncios das assinaturas.
 int resgate_trabalhar(int qual) {
-    static const wchar_t *modos[] = {L"--check", L"--search", L"--prices"};
+    static const wchar_t *modos[] = {L"--check", L"--search", L"--prices", L"--subs"};
     HANDLE *vaga = &trabalhos[qual > 0];
     wchar_t eu[MAX_PATH], linha[MAX_PATH + 32];
     if (*vaga || !onde_estou(eu)) return 0;
@@ -859,7 +860,7 @@ void resgate_encerrar(void) {
     DestroyWindow(janela);
 }
 
-// Fala com o programa que já está aberto. 0: mostrar. 1: mostrar as promoções. 2: sair.
+// Fala com o programa que já está aberto. 0: mostrar. 1: mostrar as promoções. 2: sair. 3: mostrar as assinaturas.
 // Devolve 0 se não há nenhum.
 int resgate_chamar_aberto(int pedido) {
     int sair = pedido == 2;

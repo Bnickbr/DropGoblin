@@ -32,9 +32,9 @@ pub struct Estado {
 @derive(std.Json)
 struct Abertas { chaves: Vec<str>, avisadas: Vec<str> = [] }
 
-// "tesouro" é se há jogo grátis novo, e "promocao", se um jogo vigiado ficou barato. Falha e
-// lembrete também viram aviso.
-pub struct Aviso { pub titulo: str, pub texto: str, pub tesouro: bool, pub promocao: bool = false }
+// "tesouro" é se há jogo grátis novo, "promocao", se um jogo vigiado ficou barato, e
+// "assinatura", se chegou algo ao que a pessoa assina. Falha e lembrete também viram aviso.
+pub struct Aviso { pub titulo: str, pub texto: str, pub tesouro: bool, pub promocao: bool = false, pub assinatura: bool = false }
 
 pub fn pasta_dos_dados() -> str needs { std.sys.Env } fails { FalhaMemoria } {
     std.path.parent_in(std.path.host_flavor(), caminho_da_memoria()?) ?? "."
@@ -298,7 +298,7 @@ priv fn gravar_lista(pasta: str, c: Consulta) needs { Lingua, std.sys.Clock, std
 // quem faz barulho é o baú, e a notificação fica muda. Também fica para quem desligou os sons.
 pub fn xml_do_aviso(a: Aviso, sons: bool) -> str {
     let audio = if a.tesouro || !sons { "<audio silent=\"true\"/>" } else { "" }
-    let onde = if a.promocao { "deals" } else { "open" }
+    let onde = if a.promocao { "deals" } else if a.assinatura { "subs" } else { "open" }
     "<toast activationType=\"protocol\" launch=\"dropgoblin:$onde\"><visual><binding template=\"ToastGeneric\"><text>${para_xml(a.titulo)}</text><text>${para_xml(a.texto)}</text></binding></visual>$audio</toast>"
 }
 

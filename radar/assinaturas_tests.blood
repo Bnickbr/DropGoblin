@@ -1,0 +1,150 @@
+// As assinaturas: o que se guarda, quando avisar e o que a aba mostra.
+namespace radar
+
+const DIA_2: str = "2026-12-02T17:00:00Z"
+const JPEG: [u8; 5] = [0xFF, 0xD8, 0xFF, 0xE0, 0x00]
+
+fn sites(xbox: u16) needs { http.ClientStubCtrl } {
+    http.ClientStubCtrl.clear_routes()
+    http.ClientStubCtrl.on_get("/en-us/tag/xbox-game-pass/feed/", xbox, DO_XBOX)
+    http.ClientStubCtrl.on_get("/feed/", 200, DO_ADRENALINE)
+    http.ClientStubCtrl.on_get("/api/storesearch/", 200, r#"{"items":[{"id":7,"name":"The Outer Worlds","tiny_image":"https://a.steamstatic.com/7.jpg"},{"id":8,"name":"The Outer Worlds® 2","tiny_image":"https://a.steamstatic.com/8.jpg"},{"id":9,"name":"Astro Bot","tiny_image":"https://exemplo.com/9.jpg"}]}"#)
+    http.ClientStubCtrl.on_get("/graphql", 200, r#"{"data":{"j0":{"searchStore":{"elements":[{"title":"THE OUTLAST TRIALS","offerType":"BASE_GAME","catalogNs":{"mappings":[{"pageSlug":"outlast-1"}]},"keyImages":[{"type":"Thumbnail","url":"https://cdn1.epicgames.com/t"},{"type":"OfferImageWide","url":"https://cdn1.epicgames.com/w"}]}]}}}}"#)
+    for figura in ["/8.jpg", "/w"] { http.ClientStubCtrl.on_bytes(.Get, .Exact { path: figura.clone() }, 200, JPEG.to_vec()) }
+}
+
+fn leu(quando: str) -> Option<Aviso> needs { http.Client, std.sys.Fs } fails { std.sys.IoError } {
+    provide { LinguaPortuguesa, RelogioEm(quando, -3) } { olhar_assinaturas(PASTA)? }
+}
+
+fn na_aba(quando: str) -> Vec<Exposto> needs { std.sys.Fs } fails { std.sys.IoError } {
+    provide { LinguaPortuguesa, RelogioEm(quando, -3) } { expostos(PASTA, carregar_estante(PASTA), carregar_assinaturas(PASTA))? }
+}
+
+fn terca_de(dia: str) -> str { primeira_terca(std.time.parse_date(dia) ?? std.time.civil_from_days(0)) }
+
+fn botoes(x: Exposto) -> str { std.text.join([b.nome.clone() for b in x.botoes], " ") }
+
+test "assinaturas: comeca tudo desmarcado, e entao nada e baixado" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()) } {
+        assert !alguma_assinatura(carregar_assinaturas(PASTA))
+        assert leu(DIA_2)?.is_none()
+        assert !(std.sys.Fs.exists("$PASTA\\library.json") ?? true)
+    }
+}
+
+test "assinaturas: do Game Pass, nome, dia, capa e as lojas em que o jogo existe" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()) } {
+        sites(200)
+        salvar_assinaturas(PASTA, Assinaturas { gamepass: true })?
+        let .Some(a) = leu(DIA_2)? else { assert false; return }
+        assert a.assinatura && !a.tesouro && a.titulo == "O Game Pass ganhou 5 jogos"
+        assert a.texto == "The Outlast Trials, The Outer Worlds 2, A Game About Digging A Hole Together e mais 2 jogos"
+        assert xml_do_aviso(a, true).contains("dropgoblin:subs")
+        let v = na_aba(DIA_2)?
+        assert [x.nome.clone() for x in v] == ["Football Manager 2027 Console", "There Are No Ghosts at the Grand", "A Game About Digging A Hole Together", "The Outer Worlds 2", "The Outlast Trials"]
+        assert v[0].detalhe == "06/01 · console" && v[0].capa.is_empty() && v[0].no_lugar == "não achei a capa" && botoes(v[0]) == "Xbox"
+        assert v[1].detalhe == "09/12 · PC"
+        // Só vale o nome exato, e não o do primeiro jogo da série.
+        assert v[3].detalhe == "agora no Premium" && botoes(v[3]) == "Xbox Steam" && v[3].botoes[1].link.ends_with("/app/8") && v[3].capa.ends_with("\\covers\\steam-8.jpg")
+        assert v[3].botoes[0].link == "https://www.xbox.com/pt-BR/search/results/games?q=The%20Outer%20Worlds%202"
+        assert v[4].detalhe == "01/12 · PC e console" && botoes(v[4]) == "Xbox Epic" && v[4].capa.ends_with("epic-outlast-1.jpg")
+        for x in v { for b in x.botoes { assert link_seguro(b.link) } }
+        // No dia seguinte, nada de novo.
+        assert leu("2026-12-03T17:00:00Z")?.is_none()
+        assert na_aba(DIA_2)?.len() == 5
+    }
+}
+
+test "assinaturas: so jogos de PC esconde os outros do Game Pass, e nao os da PS Plus" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()) } {
+        sites(200)
+        salvar_assinaturas(PASTA, Assinaturas { gamepass: true, psplus: true, so_pc: true })?
+        let .Some(a) = leu(DIA_31)? else { assert false; return }
+        assert a.titulo == "Novidades nas suas assinaturas" && a.texto == "O Game Pass ganhou 5 jogos\nA PS Plus ganhou 7 jogos"
+        let v = na_aba(DIA_31)?
+        assert v.len() == 11
+        for x in v { assert x.nome != "Football Manager 2027 Console" }
+        assert v[0].detalhe == "05/01 · PS5" && botoes(v[0]) == "PS Store"
+        // Uma figura de outro site não é baixada.
+        for x in v { if x.nome == "Astro Bot" { assert botoes(x) == "PS Store Steam" && x.capa.is_empty() } }
+    }
+}
+
+test "assinaturas: o que saiu do feed ou e de site fora do ar continua na lista, ate envelhecer" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()) } {
+        sites(200)
+        salvar_assinaturas(PASTA, Assinaturas { psplus: true })?
+        let _ = leu(DIA_31)?
+        http.ClientStubCtrl.clear_routes()
+        http.ClientStubCtrl.on_get("/feed/", 200, "<item><title>Outra coisa</title></item>")
+        assert leu("2027-01-02T12:00:00Z")?.is_none()
+        assert na_aba("2027-01-02T12:00:00Z")?.len() == 7
+        http.ClientStubCtrl.clear_routes()
+        http.ClientStubCtrl.on_get("/feed/", 503, "")
+        assert leu("2027-01-03T12:00:00Z")?.is_none()
+        assert carregar_estante(PASTA).falhas == ["PS Plus"]
+        assert na_aba("2027-02-10T12:00:00Z")?.len() == 4
+        // Desmarcada, some da aba, mas volta na hora.
+        salvar_assinaturas(PASTA, Assinaturas {})?
+        assert na_aba(DIA_31)?.is_empty()
+        salvar_assinaturas(PASTA, Assinaturas { psplus: true })?
+        assert na_aba(DIA_31)?.len() == 7
+    }
+}
+
+test "assinaturas: sem o Xbox vale o Adrenaline, e sem lista vale o titulo da noticia" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()) } {
+        sites(503)
+        salvar_assinaturas(PASTA, Assinaturas { gamepass: true })?
+        let _ = leu(DIA_2)?
+        assert na_aba(DIA_2)?.len() == 3
+        assert carregar_estante(PASTA).falhas.is_empty()
+    }
+    provide { std.sys.MemFs, http.Client.Stub(.empty()) } {
+        sites(200)
+        http.ClientStubCtrl.clear_routes()
+        http.ClientStubCtrl.on_get("/en-us/tag/xbox-game-pass/feed/", 200, DO_XBOX.replace("Available Today", "News").replace("Coming Soon", "More"))
+        salvar_assinaturas(PASTA, Assinaturas { gamepass: true })?
+        assert leu(DIA_2)?.is_none()
+        let v = na_aba(DIA_2)?
+        assert v.len() == 1 && v[0].nome == "Coming to XBOX Game Pass: Schedule I, and More" && v[0].botoes[0].link == "https://news.xbox.com/dez/"
+    }
+}
+
+test "assinaturas: a Humble lembra uma vez por mes, na primeira terca" {
+    assert terca_de("2026-12-01") == "2026-12-01"
+    assert terca_de("2026-12-31") == "2026-12-01"
+    assert terca_de("2027-01-04") == "2026-12-01"
+    assert terca_de("2027-01-05") == "2027-01-05"
+    assert terca_de("2027-01-20") == "2027-01-05"
+    provide { std.sys.MemFs, http.Client.Stub(.empty()) } {
+        salvar_assinaturas(PASTA, Assinaturas { humble: true })?
+        assert leu(DIA_31)?.is_none()
+        assert leu("2027-01-04T17:00:00Z")?.is_none()
+        assert leu("2027-01-05T17:00:00Z")? is .Some(a) && a.titulo == "Jogos do mês do Humble Choice"
+        assert leu("2027-01-06T17:00:00Z")?.is_none()
+        assert na_aba(DIA_31)?[0].detalhe == "01/12"
+    }
+}
+
+test "assinaturas: o goblin pergunta, conta o que chegou e admite quando falhou" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()), LinguaPortuguesa, RelogioEm(DIA_2, -3) } {
+        let tudo = Assinaturas { gamepass: true, psplus: true }
+        assert fala_das_assinaturas(Estante {}, Assinaturas {}, false, 0)?.titulo == "O que você assina?"
+        assert fala_das_assinaturas(Estante {}, tudo, true, 0)?.texto == "Um instante, estou lendo os anúncios."
+        assert fala_das_assinaturas(Estante {}, tudo, false, 0)?.texto == "Eu aviso quando sair o próximo anúncio."
+        assert fala_das_assinaturas(Estante {}, Assinaturas { humble: true }, false, 1)?.texto == "Eu aviso quando sair o próximo anúncio."
+        sites(200)
+        salvar_assinaturas(PASTA, Assinaturas { gamepass: true })?
+        let _ = olhar_assinaturas(PASTA)?
+        let e = carregar_estante(PASTA)
+        let f = fala_das_assinaturas(e, tudo, false, 5)?
+        assert f.titulo == "Chegou coisa nova!" && f.texto == "O Game Pass ganhou 5 jogos."
+        provide { RelogioEm(DIA_31, -3) } { assert fala_das_assinaturas(e, tudo, false, 5)?.titulo == "Nenhuma novidade hoje." }
+        e.falhas = ["PS Plus"]
+        assert fala_das_assinaturas(e, tudo, false, 5)?.texto == "Não consegui olhar: PS Plus. Logo tento de novo."
+        assert faltou_anuncio(e, tudo) && !faltou_anuncio(e, Assinaturas { gamepass: true })
+        assert fala_das_assinaturas(e, Assinaturas { gamepass: true }, false, 5)?.titulo == "Chegou coisa nova!"
+    }
+}

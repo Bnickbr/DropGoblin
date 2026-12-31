@@ -811,3 +811,18 @@ Feito em 31/12/2026, na versão 0.25.0. A caixa "Mostrar DLCs" fica nos Ajustes,
 ## Janela mais alta: resultado
 
 Feito em 31/12/2026, na versão 0.27.0. A janela passou de 620 para 692 pontos de altura, e "Já farejados" mostra seis jogos por vez, não três. A largura não mudou. Em tela onde ela não cabe, a janela inteira diminui, como antes. Ela continua sem poder ser redimensionada: o fundo é um desenho só, e cada tamanho pediria outro.
+
+## Aba Assinaturas: resultado
+
+Feita em 31/12/2026, na versão 0.28.0. Mostra o que chegou ao Game Pass e à PS Plus e lembra do Humble Choice.
+
+- **Tudo começa desmarcado,** e sem marcar nada o programa não faz nenhuma consulta. A escolha fica em `subscriptions.json`, a lista em `library.json` e as capas na pasta `covers`.
+- **Game Pass:** vem do [feed oficial do Xbox](https://news.xbox.com/en-us/tag/xbox-game-pass/feed/). Se ele falhar ou mudar de formato, vale o [feed do Adrenaline](https://www.adrenaline.com.br/feed/). Se nenhum dos dois for entendido, aparece só o título da notícia, com um botão. O programa nunca inventa um jogo.
+- **PS Plus:** só pelo Adrenaline. Os [termos do site da PlayStation](https://www.playstation.com/en-us/legal/website-terms-of-use/), seção 10, proíbem robôs, então o programa não lê nenhuma página dela. O feed guarda cerca de dois dias, por isso a lista se acumula no PC.
+- **Humble Choice:** só um lembrete na primeira terça do mês, quando a lista costuma sair. O site recusou a leitura por programa, e o endereço do botão não pôde ser conferido.
+- **Botões:** Steam e Epic só com o nome exato. Xbox e PS Store abrem a busca da loja no navegador; o programa não lê essas páginas. Conferidos no Chrome só em português do Brasil. Os outros quatro idiomas seguem o mesmo endereço, sem conferência.
+- **Só texto nos botões.** A [Microsoft](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks) não permite usar nem redesenhar o logotipo sem licença. O nome escrito pode.
+- **Capas:** baixadas da Steam e da Epic, só de endereços delas, só JPEG e até 400 KB. Não vão para o repositório nem para as fotos do README.
+- **Conferido com os anúncios reais em 31/12/2026:** 23 jogos do Game Pass, todos com capa, e 4 da PS Plus, 3 com capa.
+- **Não testado:** a notificação de um anúncio novo de verdade e a virada do mês do Humble Choice. Esses casos passam nos testes com textos guardados.
+- **Fontes lidas em 31/12/2026.**

@@ -1,0 +1,332 @@
+// O que chegou às assinaturas da pessoa. O que ela marcou fica em subscriptions.json, gravado
+// só pela janela. O que se achou fica em library.json, e as capas, na pasta covers, gravados
+// só por quem consulta os sites.
+namespace radar
+
+@derive(Copy)
+pub enum Assinatura { GamePass, PsPlus, Humble }
+
+pub const TODAS_AS_ASSINATURAS: [Assinatura; 3] = [.GamePass, .PsPlus, .Humble]
+
+// Nada é baixado antes de a pessoa marcar. "so_pc" vale só para o Game Pass.
+@derive(Copy, std.Json)
+pub struct Assinaturas { pub gamepass: bool = false, pub psplus: bool = false, pub humble: bool = false, pub so_pc: bool = false }
+
+const PAGINA_HUMBLE: str = "https://www.humblebundle.com/membership"
+const DIAS_NA_LISTA: i64 = 45
+const DIAS_DE_NOVIDADE: i64 = 7
+const PERGUNTAS_DE_CAPA: u64 = 40
+const MAIOR_CAPA: u64 = 400_000
+
+// "steam" e "epic" são as páginas do jogo, ou "". "capa" é o endereço da figura, e "arquivo",
+// o nome dela na pasta covers. "anunciado" é o dia do anúncio.
+@derive(std.Json)
+pub struct Novidade { pub nome: str, pub outro_nome: str, pub da_ps_plus: bool, pub dia: str, pub anunciado: str, pub pc: bool, pub console: bool, pub aparelhos: str, pub premium: bool, pub steam: str = "", pub epic: str = "", pub capa: str = "", pub arquivo: str = "" }
+
+// Um anúncio que não se conseguiu ler: só o título e a página.
+@derive(std.Json)
+pub struct NoticiaSemLista { pub titulo: str, pub link: str, pub dia: str }
+
+// "falhas" são os nomes do que não respondeu na última vez. "humble" é o dia do último lembrete.
+@derive(std.Json)
+pub struct Estante { pub novidades: Vec<Novidade> = [], pub noticias: Vec<NoticiaSemLista> = [], pub falhas: Vec<str> = [], pub humble: str = "" }
+
+pub fn assina(a: Assinaturas, qual: Assinatura) -> bool {
+    match qual { .GamePass => a.gamepass, .PsPlus => a.psplus, .Humble => a.humble }
+}
+
+pub fn alguma_assinatura(a: Assinaturas) -> bool { a.gamepass || a.psplus || a.humble }
+
+pub fn trocar_assinatura(mut a: Assinaturas, qual: Assinatura) {
+    match qual {
+        .GamePass => { a.gamepass = !a.gamepass },
+        .PsPlus => { a.psplus = !a.psplus },
+        .Humble => { a.humble = !a.humble },
+    }
+}
+
+pub fn nome_da_assinatura(qual: Assinatura) -> str {
+    match qual { .GamePass => "Game Pass", .PsPlus => "PS Plus", .Humble => "Humble Choice" }
+}
+
+pub fn explica_a_assinatura(qual: Assinatura) -> str needs { Lingua } {
+    dizer(match qual { .GamePass => .ExplicaGamePass, .PsPlus => .ExplicaPsPlus, .Humble => .ExplicaHumble })
+}
+
+pub fn carregar_assinaturas(pasta: str) -> Assinaturas needs { std.sys.Fs } {
+    try { std.json.decode<Assinaturas>(std.sys.Fs.read_text("$pasta\\subscriptions.json")?)? } catch {
+        std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => Assinaturas {},
+    }
+}
+
+pub fn salvar_assinaturas(pasta: str, a: Assinaturas) needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.make_dir_all(pasta)?
+    std.sys.Fs.write_atomic("$pasta\\subscriptions.json", std.json.encode(a))?
+}
+
+pub fn carregar_estante(pasta: str) -> Estante needs { std.sys.Fs } {
+    try { std.json.decode<Estante>(std.sys.Fs.read_text("$pasta\\library.json")?)? } catch {
+        std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => Estante {},
+    }
+}
+
+// Lê os anúncios, grava e devolve o aviso, se chegou algo. O que é de assinatura desmarcada
+// continua guardado, para voltar na hora se você a marcar de novo.
+pub fn olhar_assinaturas(pasta: str) -> Option<Aviso> needs { http.Client, Lingua, std.sys.Clock, std.sys.Fs } fails { std.sys.IoError } {
+    let a = carregar_assinaturas(pasta)
+    if !alguma_assinatura(a) { return .None }
+    let antes = carregar_estante(pasta)
+    let hoje = std.time.local(std.sys.Clock.wall())?.date
+    let e = Estante { humble: antes.humble.clone() }
+    let limite = std.time.days_from_civil(hoje) - DIAS_NA_LISTA
+    if a.gamepass {
+        try {
+            for x in anuncios_do_game_pass()? { guardar_anuncio(mut e, x, false, limite) }
+        } catch { FalhaConsulta { .. } => e.falhas.push("Game Pass") }
+    }
+    if a.psplus {
+        try {
+            for x in ler_ps_plus(texto_de(baixar(FEED_ADRENALINE)?)?)? { guardar_anuncio(mut e, x, true, limite) }
+        } catch { FalhaConsulta { .. } => e.falhas.push("PS Plus") }
+    }
+    let novas: Vec<Novidade> = []
+    for n in mut e.novidades {
+        if a_mesma(antes.novidades, n) is .Some(velha) {
+            n.steam = velha.steam.clone()
+            n.epic = velha.epic.clone()
+            n.capa = velha.capa.clone()
+            n.arquivo = velha.arquivo.clone()
+        } else { novas.push(n.clone()) }
+    }
+    // O Adrenaline só mostra os últimos dias, e um site pode falhar: o que já se sabia fica.
+    for v in antes.novidades {
+        if dia_do_calendario(v.dia) >= limite && a_mesma(e.novidades, v).is_none() { e.novidades.push(v.clone()) }
+    }
+    if e.noticias.is_empty() && e.falhas.contains("Game Pass") { e.noticias = antes.noticias.clone() }
+    procurar_nas_lojas(mut e.novidades)
+    baixar_capas(pasta, e.novidades)
+    let terca = primeira_terca(hoje)
+    let lembrar = a.humble && antes.humble < terca
+    if a.humble { e.humble = terca.clone() }
+    std.sys.Fs.make_dir_all(pasta)?
+    std.sys.Fs.write_atomic("$pasta\\library.json", std.json.encode(e))?
+    // Na primeira vez de cada uma, a pessoa acabou de marcar e está olhando.
+    aviso_das_assinaturas(novas, lembrar && !antes.humble.is_empty())
+}
+
+// Vale o Xbox. Se o texto dele mudou de formato, o Adrenaline pode ter a mesma lista.
+priv fn anuncios_do_game_pass() -> Vec<Anuncio> needs { http.Client } fails { FalhaConsulta } {
+    let falhou: Option<FalhaConsulta> = .None
+    let v = try { ler_anuncios_do_xbox(texto_de(baixar(FEED_XBOX)?)?)? } catch { FalhaConsulta { motivo } => { falhou = .Some(FalhaConsulta { motivo }); [] } }
+    if !v.is_empty() && !v[0].jogos.is_empty() { return v }
+    let reserva = try { ler_game_pass_do_adrenaline(texto_de(baixar(FEED_ADRENALINE)?)?)? } catch { FalhaConsulta { .. } => [] }
+    if !reserva.is_empty() { return reserva }
+    if falhou is .Some(f) { fail FalhaConsulta { motivo: f.motivo.clone() } }
+    v
+}
+
+// Um jogo pode aparecer em dois anúncios seguidos. Vale o mais novo, que vem primeiro.
+priv fn guardar_anuncio(mut e: Estante, x: Anuncio, da_ps_plus: bool, limite: i64) {
+    if x.jogos.is_empty() && dia_do_calendario(x.dia) >= limite && !da_ps_plus && e.noticias.is_empty() {
+        e.noticias.push(NoticiaSemLista { titulo: x.titulo.clone(), link: x.link.clone(), dia: x.dia.clone() })
+    }
+    for j in x.jogos {
+        let n = Novidade { nome: j.nome.clone(), outro_nome: j.outro_nome.clone(), da_ps_plus, dia: j.dia.clone(), anunciado: x.dia.clone(), pc: j.pc, console: j.console, aparelhos: j.aparelhos.clone(), premium: j.premium }
+        if dia_do_calendario(n.dia) >= limite && a_mesma(e.novidades, n).is_none() { e.novidades.push(move n) }
+    }
+}
+
+priv fn a_mesma(lista: Vec<Novidade>, n: Novidade) -> Option<Novidade> {
+    for x in lista { if x.da_ps_plus == n.da_ps_plus && so_letras(x.nome) == so_letras(n.nome) { return .Some(x.clone()) } }
+    .None
+}
+
+@derive(std.Json)
+priv struct BuscaComCapa { items: Vec<ItemComCapa> }
+
+@derive(std.Json)
+priv struct ItemComCapa { id: u32, name: str, tiny_image: Option<str> }
+
+// Só vale o nome exato: a página de outro jogo é pior que página nenhuma. Se uma loja não
+// responde, não insiste. O que faltar é procurado de novo na próxima ronda.
+priv fn procurar_nas_lojas(mut v: Vec<Novidade>) needs { http.Client, Lingua } {
+    let perguntas: u64 = 0
+    let responde = true
+    for n in mut v {
+        if !responde || !n.steam.is_empty() || perguntas >= PERGUNTAS_DE_CAPA { continue }
+        perguntas = perguntas + 1
+        try {
+            for i in decodificar<BuscaComCapa>(texto_de(baixar(url_da_busca(n.nome))?)?)?.items {
+                if !n.steam.is_empty() || !e_o_jogo(n, i.name) { continue }
+                n.steam = "$STEAM/app/${i.id}"
+                if i.tiny_image is .Some(url) && capa_segura(url) { n.capa = url.clone(); n.arquivo = "steam-${i.id}.jpg" }
+            }
+        } catch { FalhaConsulta { .. } => { responde = false } }
+    }
+    let faltam: Vec<u64> = []
+    for i in 0..v.len() { if v[i].epic.is_empty() && faltam.len() < PERGUNTAS_DE_CAPA { faltam.push(i) } }
+    let i: u64 = 0
+    while i < faltam.len() {
+        let fim = if i + CABEM_NA_CONSULTA_EPIC < faltam.len() { i + CABEM_NA_CONSULTA_EPIC } else { faltam.len() }
+        let nomes = [PerguntaEpic { nome: v[n].nome.clone(), colado: "", antigo: "" } for n in faltam[i..fim]]
+        let dados = try { decodificar<RespostaDePrecos>(texto_de(baixar(url_dos_precos(nomes, Lingua.pais()))?)?)?.data } catch { FalhaConsulta { .. } => return }
+        for (nome, c) in dados.entries() {
+            for n in i..fim { if nome == "j${n - i}" && c.search_store is .Some(b) { achar_na_epic(mut v[faltam[n]], b.elements) } }
+        }
+        i = fim
+    }
+}
+
+priv fn achar_na_epic(mut n: Novidade, itens: Vec<ItemDePreco>) {
+    for so_o_jogo in [true, false] {
+        for item in itens {
+            let slug = pagina_do_item(item)
+            if !n.epic.is_empty() || so_o_jogo != (item.offer_type == "BASE_GAME") || slug.is_empty() || !e_o_jogo(n, item.title) { continue }
+            n.epic = slug.clone()
+            let .Some(figuras) = item.key_images else { continue }
+            for f in figuras {
+                if !n.capa.is_empty() || f.tipo != "OfferImageWide" || f.url.contains("?") || !capa_segura(f.url) { continue }
+                n.capa = "${f.url}?w=360&resize=1"
+                n.arquivo = "epic-$slug.jpg"
+            }
+        }
+    }
+}
+
+priv fn e_o_jogo(n: Novidade, titulo: str) -> bool {
+    let t = so_letras(titulo)
+    !t.is_empty() && (t == so_letras(n.nome) || t == so_letras(n.outro_nome))
+}
+
+// As figuras só vêm dos endereços das próprias lojas.
+pub fn capa_segura(url: str) -> bool {
+    if !link_seguro(url) { return false }
+    let casa = url.split("/")[2]
+    casa.ends_with(".steamstatic.com") || casa.ends_with(".epicgames.com") || casa.ends_with(".unrealengine.com")
+}
+
+// Baixa as que faltam e joga fora as que não servem mais. Sem a capa, o jogo aparece do mesmo jeito.
+priv fn baixar_capas(pasta: str, v: Vec<Novidade>) needs { http.Client, std.sys.Fs } {
+    let capas = "$pasta\\covers"
+    try {
+        std.sys.Fs.make_dir_all(capas)?
+        for x in std.sys.Fs.list(capas)? {
+            let usada = false
+            for n in v { if n.arquivo == x.name { usada = true } }
+            if !usada { std.sys.Fs.remove("$capas\\${x.name}")? }
+        }
+    } catch { std.sys.IoError { .. } => return }
+    let falhas: u64 = 0
+    for n in v {
+        if n.arquivo.is_empty() || falhas > 2 || (std.sys.Fs.exists("$capas\\${n.arquivo}") ?? false) { continue }
+        try {
+            let r = baixar(n.capa)?
+            let b = r.bytes()
+            // Uma página de erro não é uma figura.
+            if b.len() > 3 && b.len() <= MAIOR_CAPA && b[0] == 0xFF && b[1] == 0xD8 { std.sys.Fs.write_atomic("$capas\\${n.arquivo}", b)? }
+        } catch { FalhaConsulta { .. } | std.sys.IoError { .. } => { falhas = falhas + 1 } }
+    }
+}
+
+// A Humble costuma revelar a lista na primeira terça do mês. Antes dela, vale a do mês passado.
+pub fn primeira_terca(hoje: std.time.Date) -> str {
+    let d = std.time.days_from_civil(hoje)
+    // O dia 0 do calendário, 01/01/1970, foi uma quinta. A terça é o quinto dia depois dela.
+    let terca = d - (d + 2) % 7
+    while std.time.civil_from_days(terca).day.to_i64() > 7 { terca = terca - 7 }
+    std.time.format_date(std.time.civil_from_days(terca))
+}
+
+fn aviso_das_assinaturas(novas: Vec<Novidade>, humble: bool) -> Option<Aviso> needs { Lingua } {
+    let frases: Vec<str> = []
+    let nomes: Vec<str> = []
+    for ps in [false, true] {
+        let destas = [n.nome.clone() for n in novas if n.da_ps_plus == ps]
+        if destas.is_empty() { continue }
+        frases.push(dizer(if ps { .PsPlusGanhou(destas.len()) } else { .GamePassGanhou(destas.len()) }))
+        nomes = destas
+    }
+    if humble { frases.push(dizer(.JogosDoHumble)) }
+    if frases.is_empty() { return .None }
+    if frases.len() > 1 { return .Some(Aviso { titulo: dizer(.NovidadesNasAssinaturas), texto: std.text.join(frases, "\n"), tesouro: false, assinatura: true }) }
+    if humble { return .Some(Aviso { titulo: dizer(.JogosDoHumble), texto: dizer(.HumbleJaSaiu), tesouro: false, assinatura: true }) }
+    let partes = os_primeiros(nomes)
+    let ultimo = if partes.len() > 1 { partes.pop() ?? "" } else { "" }
+    let texto = std.text.join(partes, ", ")
+    if !ultimo.is_empty() { texto = "$texto ${dizer(.E(ultimo))}" }
+    .Some(Aviso { titulo: frases[0].clone(), texto, tesouro: false, assinatura: true })
+}
+
+pub struct BotaoDaCapa { pub nome: str, pub link: str }
+
+// Uma linha do mapa. "capa" é o arquivo da figura, ou "", e então vale "no_lugar".
+pub struct Exposto { pub nome: str, pub detalhe: str, pub capa: str, pub no_lugar: str, pub botoes: Vec<BotaoDaCapa> }
+
+// Do mais novo para o mais velho.
+pub fn expostos(pasta: str, e: Estante, a: Assinaturas) -> Vec<Exposto> needs { Lingua, std.sys.Clock, std.sys.Fs } fails { std.sys.IoError } {
+    let r: Vec<(i64, Exposto)> = []
+    let hoje = std.time.local(std.sys.Clock.wall())?.date
+    let limite = std.time.days_from_civil(hoje) - DIAS_NA_LISTA
+    if a.humble {
+        let dia = primeira_terca(hoje)
+        r.push((dia_do_calendario(dia), Exposto { nome: dizer(.JogosDoHumble), detalhe: data_curta(dia, false), capa: "", no_lugar: "Humble Choice", botoes: [BotaoDaCapa { nome: "Humble", link: PAGINA_HUMBLE.clone() }] }))
+    }
+    if a.gamepass {
+        for n in e.noticias { r.push((dia_do_calendario(n.dia), Exposto { nome: n.titulo.clone(), detalhe: data_curta(n.dia, false), capa: "", no_lugar: "Game Pass", botoes: [BotaoDaCapa { nome: "Xbox", link: n.link.clone() }] })) }
+    }
+    for n in e.novidades {
+        if !assina(a, if n.da_ps_plus { .PsPlus } else { .GamePass }) || (a.so_pc && !n.da_ps_plus && !n.pc) || dia_do_calendario(n.dia) < limite { continue }
+        let arquivo = "$pasta\\covers\\${n.arquivo}"
+        let tem = !n.arquivo.is_empty() && (std.sys.Fs.exists(arquivo) ?? false)
+        r.push((dia_do_calendario(n.dia), Exposto { nome: n.nome.clone(), detalhe: detalhe_da_novidade(n), capa: if tem { arquivo } else { "" }, no_lugar: dizer(.NaoAcheiACapa), botoes: botoes_da_novidade(n) }))
+    }
+    r.sort_by_key({ x => -x.0 })
+    [x.1.clone() for x in r]
+}
+
+priv fn detalhe_da_novidade(n: Novidade) -> str needs { Lingua } {
+    if n.premium { return dizer(.AgoraNoPremium) }
+    let onde = if !n.aparelhos.is_empty() { n.aparelhos.clone() } else if n.pc && n.console { dizer(.PcEConsole) } else if n.pc { "PC" } else if n.console { dizer(.Console) } else { dizer(.Nuvem) }
+    "${data_curta(n.dia, false)} · $onde"
+}
+
+// O programa não lê as lojas do Xbox e da PlayStation: só abre a busca delas no navegador.
+priv fn botoes_da_novidade(n: Novidade) -> Vec<BotaoDaCapa> needs { Lingua } {
+    let casa = match Lingua.idioma() { .Pt => "pt-BR", .En => "en-US", .Es => "es-ES", .It => "it-IT", .Fr => "fr-FR" }
+    let url = if n.da_ps_plus { "https://store.playstation.com/${casa.lower()}/search/" } else { "https://www.xbox.com/$casa/search/results/games?q=" }
+    std.url.encode_component(mut url, n.nome)
+    let r = [BotaoDaCapa { nome: if n.da_ps_plus { "PS Store" } else { "Xbox" }, link: url }]
+    if !n.steam.is_empty() { r.push(BotaoDaCapa { nome: "Steam", link: n.steam.clone() }) }
+    if !n.epic.is_empty() { r.push(BotaoDaCapa { nome: "Epic", link: link_na_epic(n.epic, n.nome) }) }
+    r
+}
+
+pub fn fala_das_assinaturas(e: Estante, a: Assinaturas, lendo: bool, quantos: u64) -> Fala needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
+    if !alguma_assinatura(a) { return Fala { titulo: dizer(.OQueVoceAssina), texto: dizer(.MarqueAssinaturas) } }
+    if lendo { return Fala { titulo: dizer(.Farejando), texto: dizer(.LendoOsAnuncios) } }
+    let falhas = [f.clone() for f in e.falhas if (f == "PS Plus" && a.psplus) || (f == "Game Pass" && a.gamepass)]
+    if !falhas.is_empty() { return Fala { titulo: dizer(.NaoFarejeiTudo), texto: dizer(.NaoConseguiOlhar(std.text.join(falhas, ", "))) } }
+    // Conta só o anúncio mais novo de cada uma.
+    let desde = std.time.days_from_civil(std.time.local(std.sys.Clock.wall())?.date) - DIAS_DE_NOVIDADE
+    let frases: Vec<str> = []
+    for ps in [false, true] {
+        if !assina(a, if ps { .PsPlus } else { .GamePass }) { continue }
+        let ultimo = ""
+        for n in e.novidades { if n.da_ps_plus == ps && n.anunciado > ultimo { ultimo = n.anunciado.clone() } }
+        let deles: u64 = 0
+        for n in e.novidades { if n.da_ps_plus == ps && n.anunciado == ultimo && (ps || !a.so_pc || n.pc) { deles = deles + 1 } }
+        if deles > 0 && dia_do_calendario(ultimo) >= desde { frases.push("${dizer(if ps { .PsPlusGanhou(deles) } else { .GamePassGanhou(deles) })}.") }
+    }
+    if !frases.is_empty() { return Fala { titulo: dizer(.ChegouCoisaNova), texto: std.text.join(frases, " ") } }
+    Fala { titulo: dizer(.NenhumaNovidade), texto: dizer(if quantos == 0 || !(a.gamepass || a.psplus) { .AvisoNoProximo } else { .OsUltimosNoMapa }) }
+}
+
+// O goblin prometeu tentar de novo.
+pub fn faltou_anuncio(e: Estante, a: Assinaturas) -> bool {
+    for f in e.falhas { if (f == "PS Plus" && a.psplus) || (f == "Game Pass" && a.gamepass) { return true } }
+    false
+}
+
+pub fn mapa_sem_assinaturas(a: Assinaturas) -> Fala needs { Lingua } {
+    if alguma_assinatura(a) { Fala { titulo: dizer(.NenhumJogoNovo), texto: dizer(.ProximosAqui) } } else { Fala { titulo: dizer(.NenhumaAssinatura), texto: dizer(.MarqueNaTabua) } }
+}

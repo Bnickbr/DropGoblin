@@ -30,7 +30,10 @@ priv struct BuscaDePrecos { elements: Vec<ItemDePreco> }
 
 @derive(std.Json)
 @std.Json(rename_all: "camelCase")
-priv struct ItemDePreco { title: str, offer_type: str, price: Option<PrecoDoItem>, catalog_ns: Option<Mapeamentos> }
+priv struct ItemDePreco { title: str, offer_type: str, price: Option<PrecoDoItem>, catalog_ns: Option<Mapeamentos>, key_images: Option<Vec<FiguraDoItem>> }
+
+@derive(std.Json)
+priv struct FiguraDoItem { @std.Json(rename: "type") tipo: str, url: str }
 
 @derive(std.Json)
 @std.Json(rename_all: "camelCase")
@@ -93,7 +96,7 @@ priv fn url_dos_precos(jogos: Vec<PerguntaEpic>, pais: str) -> str {
     for j in jogos {
         // Na página "alan-wake-2-3f2a1b", as palavras servem de busca.
         let palavras = if j.colado.is_empty() { j.nome.replace("™", "").replace("®", "").replace("©", "") } else { j.colado.replace("-", " ").replace("_", " ") }
-        consulta.push("j$i:Catalog{searchStore(keywords:${std.json.encode(palavras)},country:\"$pais\",locale:\"en-US\",count:10,category:\"games/edition\"){elements{title offerType price(country:\"$pais\"){totalPrice{discountPrice originalPrice currencyCode currencyInfo{decimals}}lineOffers{appliedRules{endDate}}}catalogNs{mappings(pageType:\"productHome\"){pageSlug}}}}}")
+        consulta.push("j$i:Catalog{searchStore(keywords:${std.json.encode(palavras)},country:\"$pais\",locale:\"en-US\",count:10,category:\"games/edition\"){elements{title offerType price(country:\"$pais\"){totalPrice{discountPrice originalPrice currencyCode currencyInfo{decimals}}lineOffers{appliedRules{endDate}}}catalogNs{mappings(pageType:\"productHome\"){pageSlug}}keyImages{type url}}}}")
         i = i + 1
     }
     consulta.push("}")

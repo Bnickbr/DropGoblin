@@ -1,0 +1,99 @@
+// Os anúncios das assinaturas, como o Xbox Wire e o Adrenaline os publicaram em novembro e
+// dezembro de 2026, reduzidos ao que o programa lê.
+namespace radar
+
+const DO_XBOX: str = r#"<?xml version="1.0"?><rss><channel><title>Xbox Wire</title>
+<item><title>Free Play Days &#8211; Diablo IV and More</title><link>https://news.xbox.com/a/</link><pubDate>Thu, 03 Dec 2026 16:00:00 +0000</pubDate><content:encoded><![CDATA[<h2>Available Today</h2><p><strong>Diablo IV (PC)</strong></p>]]></content:encoded></item>
+<item><title>Coming to XBOX Game Pass: Schedule I, and More</title><link>https://news.xbox.com/dez/</link><pubDate>Tue, 01 Dec 2026 17:00:00 +0000</pubDate>
+<content:encoded><![CDATA[
+<p>Oi. Play on (PC) today!</p>
+<h2 class="wp-block-heading" id="h-available-today"><strong>Available Today</strong></h2>
+<p><strong><em>The Outlast Trials </em>(Cloud, XBOX Series X|S, and PC)</strong><br>Game Pass Ultimate, Game Pass Premium, PC Game Pass</p>
+<p><strong>Available on day one with XBOX Game Pass! </strong>See the world through the eyes of a brave little mouse in this enchanting 3D co-op adventure, now on every device (PC too).</p>
+<h2 class="wp-block-heading"><strong>Coming Soon</strong></h2>
+<p><strong><em>The Outer Worlds 2</em> (Cloud, XBOX Series X|S, Handheld, and PC) &#8211; December 2</strong><br>Now with Game Pass Premium; joining Game Pass Ultimate and PC Game Pass</p>
+<p><strong><em>A Game About Digging <a>A</a> Hole Together</em> (Cloud, XBOX Series X|S, and PC) &#8211; December 4</strong><br>Game Pass Ultimate, PC Game Pass</p>
+<p><strong><em>There Are No Ghosts at the Grand</em> (Game Preview) (PC) &#8211; December 9</strong><br>Game Pass Ultimate, PC Game Pass</p>
+<p><strong><em>Football Manager 2027 Console</em> (Cloud and Console) &#8211; January 6</strong><br>Game Pass Ultimate</p>
+<h2 class="wp-block-heading"><strong>In-Game Benefits</strong></h2>
+<p><strong><em>Microsoft Sudoku</em> (Cloud, Console, and PC) &#8211; December 5</strong><br>Game Pass Ultimate</p>
+<h2 class="wp-block-heading"><strong>Leaving December 15</strong></h2>
+<p><em>For The King II</em> (Cloud, Console, and PC)</p>
+]]></content:encoded></item></channel></rss>"#
+
+const DO_ADRENALINE: str = r#"<rss><channel>
+<item><title>PlayStation Plus Extra e Deluxe perde 9 jogos em agosto &#8211; veja a lista!</title><link>https://www.adrenaline.com.br/perde/</link><pubDate>Mon, 28 Dec 2026 12:00:00 +0000</pubDate><content:encoded><![CDATA[<li>Dead Island 2 | PS5</li>]]></content:encoded></item>
+<item><title>PlayStation Plus de janeiro recebe Ghost of Yotei: Legends e mais 3 jogos; veja lista</title><link>https://www.adrenaline.com.br/jan/</link><pubDate>Wed, 30 Dec 2026 17:12:39 +0000</pubDate><content:encoded><![CDATA[
+<p>A <strong>Sony PlayStation </strong>divulgou hoje (30) os jogos da <strong>PS Plus Essential, Extra e Deluxe em janeiro de 2027</strong>. Os games escolhidos foram <strong>Ghost of Yōtei: Legends (PS5),<a href="https://x/"> Kena: Bridge of Spirits </a>(PS5/PS4), Party Animals (PS5) e Tails of Iron 2 (PS5/PS4)</strong>.</p>
+<p>Os jogos poderão ser resgatados a partir do dia 5 de janeiro, com prazo máximo de resgate marcado para 4 de fevereiro.</p>
+<h2>JOGOS DA PS PLUS EM JANEIRO DE 2027</h2>
+<h3>GHOST OF YOTEI LEGENDS</h3><h3>KENA: BRIDGE OF SPIRITS</h3><h3>PARTY ANIMALS</h3><h3>TAILS OF IRON 2: WHISKERS OF WINTER</h3>]]></content:encoded></item>
+<item><title>PlayStation Plus Extra e Deluxe de dezembro tem Astro Bot e mais 8 jogos &#8211; veja lista!</title><link>https://www.adrenaline.com.br/dez/</link><pubDate>Wed, 09 Dec 2026 17:00:00 +0000</pubDate><content:encoded><![CDATA[
+<p>A&nbsp;<strong>Sony</strong> divulgou os jogos do catálogo da <strong>PlayStation Plus Extra e Deluxe</strong>&nbsp;em 15 de dezembro. Ao todo são 9 jogos.</p>
+<h2>PLAYSTATION PLUS EXTRA/DELUXE DEZEMBRO 2026</h2>
+<ul><li><strong>Astro Bot</strong> | PS5</li>
+<li><strong>LEGO Party! </strong>| PS5, PS4</li></ul>
+<h2>PLAYSTATION PLUS DELUXE DEZEMBRO 2026 (CLASSICS &amp; PS VR2)</h2>
+<ul><li><strong>Ratchet &amp; Clank</strong> | PS5, PS4</li></ul>
+<h2>Jogos do PlayStation Plus Essential de dezembro</h2>
+<p>A lista traz <strong>Tony Hawk (PS4/PS5)</strong>.</p>]]></content:encoded></item>
+<item><title>XBOX Game Pass recebe 11 jogos em dezembro &#8212; veja lista!</title><link>https://www.adrenaline.com.br/gp/</link><pubDate>Tue, 01 Dec 2026 18:00:00 +0000</pubDate><content:encoded><![CDATA[
+<h2>NOVIDADES DO XBOX GAME PASS EM DEZEMBRO</h2>
+<h3><strong>Ultimate, Premium e PC</strong></h3>
+<ul><li><strong>The Outlast Trials</strong> (nuvem, XBOX Series X|S e PC) &#8211; já disponível</li></ul>
+<h3>Ultimate e PC Game Pass</h3>
+<ul><li><strong>Hela: of Mice &amp; Magic</strong> (nuvem, XBOX Series X|S e PC) &#8211; 3 de dezembro <strong>[DAY ONE]</strong></li></ul>
+<h3>Premium</h3>
+<ul><li><strong>The Outer Worlds 2</strong> (nuvem, console, portátil e PC) &#8211; 2 de dezembro</li></ul>
+<h2>DEIXANDO O GAME PASS EM DEZEMBRO</h2>
+<ul><li><strong>For The King II</strong> (nuvem, console e PC)</li></ul>]]></content:encoded></item></channel></rss>"#
+
+fn nomes(a: Anuncio) -> str { std.text.join([j.nome.clone() for j in a.jogos], "; ") }
+
+test "anuncios: do Xbox, so as novidades, com data, aparelhos e Premium" {
+    let v = ler_anuncios_do_xbox(DO_XBOX)?
+    assert v.len() == 1
+    assert v[0].titulo == "Coming to XBOX Game Pass: Schedule I, and More" && v[0].link == "https://news.xbox.com/dez/" && v[0].dia == "2026-12-01"
+    assert nomes(v[0]) == "The Outlast Trials; The Outer Worlds 2; A Game About Digging A Hole Together; There Are No Ghosts at the Grand; Football Manager 2027 Console"
+    let j = v[0].jogos
+    // Sem data escrita, vale a do anúncio. E o ano é o que fica mais perto dele.
+    assert [x.dia.clone() for x in j] == ["2026-12-01", "2026-12-02", "2026-12-04", "2026-12-09", "2027-01-06"]
+    assert [x.premium for x in j] == [false, true, false, false, false]
+    assert [x.pc for x in j] == [true, true, true, true, false]
+    assert [x.console for x in j] == [true, true, true, false, true]
+}
+
+test "anuncios: texto do Xbox em outro formato deixa a noticia sem jogos, e pagina estranha falha" {
+    let v = ler_anuncios_do_xbox(DO_XBOX.replace("Available Today", "News").replace("Coming Soon", "More news"))?
+    assert v.len() == 1 && v[0].jogos.is_empty()
+    for ruim in ["<html>manutenção</html>", DO_XBOX.replace("Coming to", "Hello")] {
+        let falhou = try { let _ = ler_anuncios_do_xbox(ruim)?; false } catch { FalhaConsulta { .. } => true }
+        assert falhou
+    }
+}
+
+test "anuncios: o Adrenaline serve de reserva para o Game Pass" {
+    let v = ler_game_pass_do_adrenaline(DO_ADRENALINE)?
+    assert v.len() == 1 && nomes(v[0]) == "The Outlast Trials; Hela: of Mice & Magic; The Outer Worlds 2"
+    assert [x.dia.clone() for x in v[0].jogos] == ["2026-12-01", "2026-12-03", "2026-12-02"]
+    assert [x.premium for x in v[0].jogos] == [false, false, true]
+    assert v[0].jogos[0].pc && v[0].jogos[0].console
+}
+
+test "anuncios: jogos do mes e do catalogo da PS Plus, sem os que saem" {
+    let v = ler_ps_plus(DO_ADRENALINE)?
+    assert v.len() == 2
+    assert nomes(v[0]) == "Ghost of Yōtei: Legends; Kena: Bridge of Spirits; Party Animals; Tails of Iron 2"
+    assert v[0].jogos[0].dia == "2027-01-05" && v[0].jogos[1].aparelhos == "PS5/PS4"
+    // O título completo ajuda a achar o jogo nas lojas.
+    assert v[0].jogos[3].outro_nome == "TAILS OF IRON 2: WHISKERS OF WINTER"
+    assert nomes(v[1]) == "Astro Bot; LEGO Party!; Ratchet & Clank"
+    assert v[1].jogos[1].dia == "2026-12-15" && v[1].jogos[1].aparelhos == "PS5/PS4"
+}
+
+test "anuncios: nome que comeca fora do negrito, como na lista de novembro" {
+    let post = r#"<item><title>PlayStation Plus de novembro tem jogos revelados; saiba quando resgatar</title><link>https://a/</link><pubDate>Wed, 28 Oct 2026 17:00:00 +0000</pubDate><content:encoded><![CDATA[<p>Os games escolhidos foram<a href="https://b/"> <strong>Dead Island 2</strong></a><strong> (PS4/PS5), Tomb Raider IV – VI Remastered (PS4/PS5) e <a href="https://c/">Monster Train 2</a> (PS5) </strong>.</p><p>A partir do dia 3 de novembro.</p><h2>X</h2>]]></content:encoded></item>"#
+    let v = ler_ps_plus(post)?
+    assert nomes(v[0]) == "Dead Island 2; Tomb Raider IV – VI Remastered; Monster Train 2"
+    assert v[0].jogos[0].dia == "2026-11-03"
+}

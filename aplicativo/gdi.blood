@@ -15,6 +15,10 @@ extern service Gdi {
     fn centrar_pontos(g: u64, modo: i32) -> i32 = "GdipSetPixelOffsetMode"
     fn criar_imagem(l: i32, a: i32, passo: i32, formato: i32, pontos: u64, mut img: u64) -> i32 = "GdipCreateBitmapFromScan0"
     fn ler_imagem(fluxo: u64, mut img: u64) -> i32 = "GdipCreateBitmapFromStream"
+    fn largura(img: u64, mut l: u32) -> i32 = "GdipGetImageWidth"
+    fn altura(img: u64, mut a: u32) -> i32 = "GdipGetImageHeight"
+    fn textura(img: u64, repetir: i32, mut p: u64) -> i32 = "GdipCreateTexture"
+    fn mover_textura(p: u64, x: f32, y: f32, ordem: i32) -> i32 = "GdipTranslateTextureTransform"
     fn tela_da_imagem(img: u64, mut g: u64) -> i32 = "GdipGetImageGraphicsContext"
     fn desenhar_imagem(g: u64, img: u64, x: i32, y: i32, l: i32, a: i32) -> i32 = "GdipDrawImageRectI"
     fn soltar_imagem(img: u64) -> i32 = "GdipDisposeImage"
@@ -57,11 +61,14 @@ extern service Dentro {
     fn endereco(dados: u64) -> u64 = "LockResource"
     fn tamanho(modulo: u64, r: u64) -> u32 = "SizeofResource"
     fn abrir_fluxo(endereco: u64, tamanho: u32) -> u64 = "SHCreateMemStream"
+    fn ler_dados(@ptr dados: [u8], tamanho: u32) -> u64 = "SHCreateMemStream"
     fn soltar_fluxo(mut fluxo: u64) = "IUnknown_AtomicRelease"
     fn copiar(para: u64, x: i32, y: i32, l: i32, a: i32, de: u64, dx: i32, dy: i32, modo: u32) -> i32 = "BitBlt"
 }
 
 const PONTO: i32 = 2
+// Uma figura baixada com lados maiores que isto não é uma capa.
+const MAIOR_LADO: u32 = 4000
 const COM_TRANSPARENCIA: i32 = 0xE200B
 const DADOS: u64 = 10
 const COPIA_SIMPLES: u32 = 0xCC0020
@@ -101,21 +108,61 @@ fn abrir_papel_solto(pontos: u64, largura: i32, altura: i32, dpi: i32) -> (Papel
 fn abrir_figura(numero: i32, largura: i32, altura: i32) -> u64 needs { Gdi, Dentro } {
     let r = Dentro.achar(0, numero.to_u64(), DADOS)
     if r == 0 { return 0 }
-    let fluxo = Dentro.abrir_fluxo(Dentro.endereco(Dentro.carregar(0, r)), Dentro.tamanho(0, r))
+    imagem_do_fluxo(Dentro.abrir_fluxo(Dentro.endereco(Dentro.carregar(0, r)), Dentro.tamanho(0, r)), largura, altura)
+}
+
+// A figura enche o tamanho pedido, sem esticar. O que sobra dos lados ou em cima e embaixo é cortado.
+priv fn imagem_do_fluxo(aberto: u64, largura: i32, altura: i32) -> u64 needs { Gdi, Dentro } {
+    let fluxo = aberto
     if fluxo == 0 { return 0 }
     let grande: u64 = 0
     let pronta: u64 = 0
     let g: u64 = 0
-    if Gdi.ler_imagem(fluxo, mut grande) == 0 && Gdi.criar_imagem(largura, altura, 0, COM_TRANSPARENCIA, 0, mut pronta) == 0 {
+    let (l, a): (u32, u32) = (0, 0)
+    if Gdi.ler_imagem(fluxo, mut grande) == 0 && Gdi.largura(grande, mut l) == 0 && Gdi.altura(grande, mut a) == 0 && l > 0 && a > 0 && l <= MAIOR_LADO && a <= MAIOR_LADO && Gdi.criar_imagem(largura, altura, 0, COM_TRANSPARENCIA, 0, mut pronta) == 0 {
         let _ = Gdi.tela_da_imagem(pronta, mut g)
         let _ = Gdi.suavizar_imagem(g, 7)
         let _ = Gdi.centrar_pontos(g, 2)
-        let _ = Gdi.desenhar_imagem(g, grande, 0, 0, largura, altura)
+        let (lado, alto) = (largura, altura)
+        let certo = (largura.to_i64() * a.to_i64() / l.to_i64()).to_i32()
+        if certo > altura { alto = certo } else { lado = (altura.to_i64() * l.to_i64() / a.to_i64()).to_i32() }
+        if lado < largura { lado = largura }
+        let _ = Gdi.desenhar_imagem(g, grande, (largura - lado) / 2, (altura - alto) / 2, lado, alto)
         let _ = Gdi.fechar_tela(g)
     }
     if grande != 0 { let _ = Gdi.soltar_imagem(grande) }
     Dentro.soltar_fluxo(mut fluxo)
     pronta
+}
+
+// A capa de um jogo, baixada da loja.
+fn abrir_capa(dados: Vec<u8>, largura: i32, altura: i32) -> u64 needs { Gdi, Dentro } {
+    if dados.is_empty() { return 0 }
+    imagem_do_fluxo(Dentro.ler_dados(dados, dados.len().to_u32()), largura, altura)
+}
+
+// A capa com os cantos redondos e a moldura.
+fn por_capa(p: Papel, img: u64, l: radar.Lugar, borda: u32) needs { Gdi } {
+    let pincel: u64 = 0
+    if Gdi.textura(img, 0, mut pincel) != 0 { return }
+    let _ = Gdi.mover_textura(pincel, px(p, l.x).to_f32(), px(p, l.y).to_f32(), 0)
+    let c = redondo(p, l, 4)
+    let _ = Gdi.preencher(p.g, pincel, c)
+    let _ = Gdi.soltar_pincel(pincel)
+    let caneta = abrir_caneta(p, borda, 14)
+    let _ = Gdi.contornar(p.g, caneta, c)
+    let _ = Gdi.soltar_caneta(caneta)
+    let _ = Gdi.soltar_caminho(c)
+}
+
+// O lugar vazio de uma capa.
+fn sem_capa(p: Papel, l: radar.Lugar, cor: u32) needs { Gdi } {
+    let c = redondo(p, l, 4)
+    let caneta = abrir_caneta(p, cor, 14)
+    let _ = Gdi.tracejar(caneta, 1)
+    let _ = Gdi.contornar(p.g, caneta, c)
+    let _ = Gdi.soltar_caneta(caneta)
+    let _ = Gdi.soltar_caminho(c)
 }
 
 fn abrir_caneta(p: Papel, cor: u32, grossura: i32) -> u64 needs { Gdi } {
@@ -124,9 +171,7 @@ fn abrir_caneta(p: Papel, cor: u32, grossura: i32) -> u64 needs { Gdi } {
     c
 }
 
-// Um retângulo de cantos redondos, com degradê de cima para baixo e contorno. A
-// grossura vem em décimos de ponto.
-fn placa(p: Papel, l: radar.Lugar, raio: i32, de: u32, ate: u32, borda: u32, grossura: i32) needs { Gdi } {
+priv fn redondo(p: Papel, l: radar.Lugar, raio: i32) -> u64 needs { Gdi } {
     let c: u64 = 0
     let x = px(p, l.x)
     let y = px(p, l.y)
@@ -142,8 +187,16 @@ fn placa(p: Papel, l: radar.Lugar, raio: i32, de: u32, ate: u32, borda: u32, gro
     let _ = Gdi.arco(c, x + largura - d, y + altura - d, d, d, 0.0, 90.0)
     let _ = Gdi.arco(c, x, y + altura - d, d, d, 90.0, 90.0)
     let _ = Gdi.fechar(c)
+    c
+}
+
+// Um retângulo de cantos redondos, com degradê de cima para baixo e contorno. A
+// grossura vem em décimos de ponto.
+fn placa(p: Papel, l: radar.Lugar, raio: i32, de: u32, ate: u32, borda: u32, grossura: i32) needs { Gdi } {
+    let c = redondo(p, l, raio)
+    let (x, y) = (px(p, l.x), px(p, l.y))
     let pincel: u64 = 0
-    let _ = Gdi.degrade([x, y - 1, largura, altura + 2], de, ate, 1, 0, mut pincel)
+    let _ = Gdi.degrade([x, y - 1, px(p, l.x + l.l) - x, px(p, l.y + l.a) - y + 2], de, ate, 1, 0, mut pincel)
     let _ = Gdi.preencher(p.g, pincel, c)
     let _ = Gdi.soltar_pincel(pincel)
     if grossura > 0 {

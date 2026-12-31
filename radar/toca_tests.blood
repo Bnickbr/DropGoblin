@@ -265,3 +265,22 @@ test "toca: arrastar a moeda acha a lista certa e a linha certa" {
     assert lista_da_altura(MAPA.y + 5) is .Mapa
     assert lista_da_altura(PRANCHA.y + 5) is .Historico
 }
+
+test "toca: as tres abas cabem lado a lado, e as capas, na linha de cada jogo" {
+    for nomes in [["Free", "Deals", "Subscriptions"], ["Grátis (3)", "Promoções (2)", "Assinaturas"], ["Gratuits (12)", "Promotions (10)", "Abonnements"]] {
+        let v = lugares_das_abas(nomes.to_vec())
+        // O espaço de cada um acompanha o nome, e a letra diminui se for preciso.
+        assert v[2].l > v[0].l && letra_das_abas(nomes.to_vec()) >= 120
+        assert v[0].x >= 246 && v[2].x + v[2].l <= MAPA.x + MAPA.l
+        for i in 1..3 { assert v[i].x == v[i - 1].x + v[i - 1].l }
+    }
+    assert letra_das_abas(["Grátis", "Promoções", "Assinaturas"]) == 175 && letra_das_abas(["Gratuits", "Promotions", "Abonnements"]) < 165
+    for i in 0..CABEM_NO_MAPA {
+        let linha = lugar_do_tesouro(i)
+        assert lugar_da_capa(i).y >= linha.y && fundo_de(lugar_da_capa(i)) <= fundo_de(linha)
+        assert lugar_da_capa(i).x + lugar_da_capa(i).l < lugar_do_botao_da_capa(i, 0).x
+        assert fundo_de(lugar_do_botao_da_capa(i, 2)) <= fundo_de(linha)
+    }
+    assert fundo_de(lugar_da_assinatura(.GamePass)) <= lugar_do_so_pc().y && fundo_de(lugar_do_so_pc()) <= lugar_da_assinatura(.PsPlus).y
+    assert fundo_de(lugar_da_assinatura(.Humble)) <= PRANCHA.y + PRANCHA.a
+}

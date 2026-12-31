@@ -279,7 +279,8 @@ try {
     $p = Abrir '--minute 200'
     $abriu = Esperar { [J]::Visivel } 5
     $disse = [J]::Situacao
-    $presa = [J]::PresaNoTopo
+    # Ao subir, ela passa um instante presa.
+    $presa = -not (Esperar { -not [J]::PresaNoTopo } 1)
     if ($Fotos) { [J]::Foto("$album\ultimo-aviso.png") }
     Conferir 'último aviso abre a janela' ($abriu -and $disse -match 'Quase no fim' -and -not [J]::NaFrente -and -not $presa) "- $disse$(if ([J]::NaFrente) { ' (tirou o teclado de quem digita)' })$(if ($presa) { ' (ficou presa no topo)' })$(if (-not $abriu) { ' (demorou para abrir)' })"
     # As notificações que o Windows guardou deste programa.
@@ -653,6 +654,27 @@ try {
     }
     Remove-Item $lista, $precos -ErrorAction SilentlyContinue
 
+    # A aba das assinaturas, com o anúncio de verdade do Xbox: marcar lê, guarda e mostra; desmarcar esconde na hora.
+    $estante = "$dados\library.json"
+    $assina = { try { [IO.File]::ReadAllText("$dados\subscriptions.json") | ConvertFrom-Json } catch { $null } }
+    Gravar @() $agora
+    $p = Abrir 'dropgoblin:subs'
+    [void](Esperar { [J]::Visivel -and [J]::Situacao } 10)
+    $vazia = [J]::Linhas(680, 4) -eq 4 -and [J]::Linhas(690, 12) -eq 0 -and [J]::Situacao -match 'O que você assina' -and -not (Test-Path $estante)
+    [J]::Apertar(680)
+    $lendo = Esperar { [J]::Situacao -match 'lendo os anúncios' } 2
+    $leu = Esperar { (Test-Path $estante) -and [J]::Situacao -notmatch 'lendo os anúncios' } 60
+    $e = try { [IO.File]::ReadAllText($estante) | ConvertFrom-Json } catch { $null }
+    $quantos = @($e.novidades | Where-Object { $_ }).Count
+    $capas = @(Get-ChildItem "$dados\covers" -ErrorAction SilentlyContinue).Count
+    $mostra = Esperar { [J]::Linhas(690, 12) -ge [Math]::Min(4, $quantos) } 3
+    if ($Fotos) { Start-Sleep -Milliseconds 300; [J]::Foto("$album\assinaturas-de-verdade.png") }
+    [J]::Apertar(683); $soPc = Esperar { (& $assina).so_pc } 3
+    [J]::Apertar(680); $some = Esperar { [J]::Linhas(690, 12) -eq 0 -and -not (& $assina).gamepass } 3
+    Conferir 'aba das assinaturas' ($vazia -and $lendo -and $leu -and $mostra -and $soPc -and $some) "- $vazia $lendo $leu $mostra $soPc $some - $quantos jogos, $capas capas$(if ($e.falhas) { ", sem resposta de $($e.falhas)" })"
+    Fechar $p; $p = $null
+    Remove-Item $estante, "$dados\subscriptions.json" -ErrorAction SilentlyContinue
+
     if ($Fotos) {
         function Jogo($Titulo, $Loja, $Quando, $Horas, $Tipo = 'Jogo') { @{ titulo = $Titulo; loja = $Loja; tipo = $Tipo; quando = $Quando; link = $(if ($Loja -eq 'GOG') { 'https://www.gamerpower.com/exemplo' } else { 'ftp://exemplo' }); vence = $(if ($Horas) { [long]($agora + $Horas * $hora) } else { 0 }) } }
         $vistos = (Jogo 'Avisado' 'Epic' @{ Avisado = @{ '0' = '2026-12-05' } } 0), (Jogo '' 'Luna' @{ ListaAvisada = @{ '0' = '2026-11-09' } } 0 $null), (Jogo 'Outro (DLC)' 'Steam' @{ Avisado = @{ '0' = '2025-01-31' } } 0)
@@ -735,7 +757,42 @@ try {
                 Fechar $p; $p = $null
             }
         }
-        Conferir 'fotos da janela' ($n -eq $linguas.Count * ($casos.Count + $promocoes.Count) -and -not $erradas) "- $n em testes\fotos $(if ($erradas) { "; sem o conteúdo certo: $erradas" })"
+        Remove-Item $lista, $precos -ErrorAction SilentlyContinue
+        # E na das assinaturas, com capas inventadas: as de verdade são das empresas.
+        [void](New-Item -ItemType Directory -Force "$dados\covers")
+        foreach ($f in @(@('larga.jpg', 231, 87, 'SteelBlue'), @('alta.jpg', 360, 203, 'IndianRed'))) {
+            $b = New-Object Drawing.Bitmap $f[1], $f[2]; $g = [Drawing.Graphics]::FromImage($b); $g.Clear([Drawing.Color]::($f[3]))
+            $g.FillEllipse([Drawing.Brushes]::Gold, $f[1] / 2 - 30, $f[2] / 2 - 30, 60, 60); $g.Dispose(); $b.Save("$dados\covers\$($f[0])", [Drawing.Imaging.ImageFormat]::Jpeg); $b.Dispose()
+        }
+        function Nova($Nome, $Dias, $Lojas, $Capa, [switch]$Ps, [switch]$Premium, [switch]$SoConsole) {
+            $dia = (Get-Date).AddDays(-$Dias).ToString('yyyy-MM-dd')
+            @{ nome = $Nome; outro_nome = ''; da_ps_plus = [bool]$Ps; dia = $dia; anunciado = (Get-Date).ToString('yyyy-MM-dd'); pc = -not $SoConsole; console = $true; aparelhos = $(if ($Ps) { 'PS5/PS4' } else { '' }); premium = [bool]$Premium
+               steam = $(if ($Lojas -match 's') { 'https://store.steampowered.com/app/1' } else { '' }); epic = $(if ($Lojas -match 'e') { 'jogo' } else { '' }); capa = ''; arquivo = $Capa }
+        }
+        $quatro = @((Nova 'Echo Generation 2' 1 's' 'larga.jpg'), (Nova 'The Precinct' 2 'se' 'alta.jpg'), (Nova 'The Witcher 3: Wild Hunt - Complete Edition' 3 'se' 'larga.jpg' -Premium), (Nova 'Football Manager 2027 Console' 4 '' '' -SoConsole))
+        $clube = [ordered]@{
+            'subs'       = @($quatro, @{ gamepass = $true })
+            'subs-rola'  = @((@((Nova 'Astro Bot' 0 '' '' -Ps), (Nova 'Hogwarts Legacy' 0 'se' 'larga.jpg' -Ps)) + $quatro), @{ gamepass = $true; psplus = $true; humble = $true; so_pc = $true })
+            'subs-vazia' = @(@(), @{})
+            'subs-humble' = @(@(), @{ humble = $true })
+        }
+        foreach ($lingua in $linguas) {
+            Set-ItemProperty HKCU:\Software\DropGoblin Language $lingua
+            foreach ($c in $clube.Keys) {
+                Gravar @() $agora $vistos
+                $marcadas = @{ gamepass = $false; psplus = $false; humble = $false; so_pc = $false }
+                foreach ($k in $clube[$c][1].Keys) { $marcadas[$k] = $true }
+                [IO.File]::WriteAllText("$dados\subscriptions.json", (ConvertTo-Json $marcadas -Compress))
+                [IO.File]::WriteAllText($estante, (ConvertTo-Json @{ novidades = @($clube[$c][0]); noticias = @(); falhas = @(); humble = '' } -Depth 5 -Compress))
+                $p = Abrir 'dropgoblin:subs'
+                if (Esperar { [J]::Visivel -and [J]::Situacao } 10) { [J]::Foto("$album\$lingua-$c.png"); $n++ }
+                $primeiros = 0; foreach ($i in 0..3) { $primeiros += [J]::Linhas(690 + 3 * $i, 1) }
+                $esperados = switch ($c) { 'subs' { 4 } 'subs-rola' { 4 } 'subs-humble' { 1 } default { 0 } }
+                if ("$primeiros $([J]::Linhas(680, 4)) $([J]::Linhas(300, 6)) $([J]::Linhas(114, 1))" -ne "$esperados 4 0 0") { $erradas += "$lingua-$c" }
+                Fechar $p; $p = $null
+            }
+        }
+        Conferir 'fotos da janela' ($n -eq $linguas.Count * ($casos.Count + $promocoes.Count + $clube.Count) -and -not $erradas) "- $n em testes\fotos $(if ($erradas) { "; sem o conteúdo certo: $erradas" })"
     }
 } finally {
     if ($p -and -not $p.HasExited) { $p.Kill() }
