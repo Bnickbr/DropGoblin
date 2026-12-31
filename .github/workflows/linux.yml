@@ -20,7 +20,8 @@ jobs:
           echo "deb http://apt.llvm.org/jammy/ llvm-toolchain-jammy-18 main" | sudo tee /etc/apt/sources.list.d/llvm.list
           sudo apt-get update -q
           sudo apt-get install -yq --no-install-recommends clang-18 lld-18 libgtk-3-dev libx11-dev fonts-texgyre rpm unzip \
-            xvfb xfwm4 xfce4-panel xfce4-notifyd xdotool imagemagick dbus-x11 x11-utils python3-gi gir1.2-gtk-3.0 gir1.2-atspi-2.0 at-spi2-core
+            xvfb xfwm4 xfce4-panel xfce4-notifyd xdotool imagemagick dbus-x11 x11-utils python3-gi gir1.2-gtk-3.0 gir1.2-atspi-2.0 at-spi2-core \
+            desktop-file-utils appstream libglib2.0-bin gsettings-desktop-schemas x11-xserver-utils
           curl -fsSL -o /tmp/instalar.sh https://raw.githubusercontent.com/anomalyco/blood/v0.0.28/tools/install/install.sh
           sh /tmp/instalar.sh --version 0.0.28
           echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
@@ -30,6 +31,8 @@ jobs:
         run: blood test
       - name: Instaladores
         run: bash empacotar.sh
+      - name: Uso de verdade, com fotos
+        run: bash testar.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
