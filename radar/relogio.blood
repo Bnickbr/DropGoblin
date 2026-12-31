@@ -1,0 +1,120 @@
+// A plaquinha de escolher a hora da ronda: dois rolos de números, como nos celulares, que
+// também aceitam digitar. Aqui ficam as contas; quem desenha é o aplicativo.
+namespace radar
+
+@derive(Copy)
+pub enum Rolo { Hora, Minuto }
+
+@derive(Copy)
+pub struct Relogio {
+    pub hora: i64,
+    pub minuto: i64,
+    // Com a hora automática, os rolos só mostram qual ela é.
+    pub automatico: bool,
+    // O primeiro algarismo digitado, à espera do segundo.
+    pub digito: Option<i64>,
+    // O último algarismo não daria uma hora, e foi recusado.
+    pub erro: bool,
+}
+
+pub fn abrir_relogio(hora: Option<i64>) -> Relogio needs { std.sys.Clock } fails { std.sys.IoError } {
+    let n = if hora is .Some(h) { h } else { minuto_automatico()? }
+    Relogio { hora: n / 60, minuto: n % 60, automatico: hora.is_none(), digito: .None, erro: false }
+}
+
+pub fn escolha(r: Relogio) -> Option<i64> { if r.automatico { .None } else { .Some(r.hora * 60 + r.minuto) } }
+
+priv fn limite(c: Rolo) -> i64 { match c { .Hora => 24, .Minuto => 60 } }
+
+priv fn com(r: Relogio, c: Rolo, valor: i64) -> Relogio {
+    let novo = r
+    match c { .Hora => { novo.hora = valor }, .Minuto => { novo.minuto = valor } }
+    novo.automatico = false
+    novo.digito = .None
+    novo.erro = false
+    novo
+}
+
+// O número que está a tantos passos do escolhido. Depois do último, vem o primeiro.
+pub fn vizinho(r: Relogio, c: Rolo, passos: i64) -> i64 {
+    let n = limite(c)
+    ((match c { .Hora => r.hora, .Minuto => r.minuto } + passos) % n + n) % n
+}
+
+pub fn girar(r: Relogio, c: Rolo, passos: i64) -> Relogio { com(r, c, vizinho(r, c, passos)) }
+
+pub fn no_valor(r: Relogio, c: Rolo, ultimo: bool) -> Relogio { com(r, c, if ultimo { limite(c) - 1 } else { 0 }) }
+
+pub fn trocar_metade(r: Relogio) -> Relogio { girar(r, .Hora, 12) }
+
+@derive(Copy)
+pub struct Digitado { pub relogio: Relogio, pub completo: bool }
+
+// "metades" é para as línguas de AM e PM: nelas, 2 pode ser de manhã ou de tarde, e vale a
+// metade do dia que já estava escolhida.
+pub fn digitar(r: Relogio, c: Rolo, algarismo: i64, metades: bool) -> Digitado {
+    let n = if r.digito is .Some(d) { d * 10 + algarismo } else { algarismo }
+    if n >= limite(c) {
+        let recusado = r
+        recusado.erro = true
+        return Digitado { relogio: recusado, completo: false }
+    }
+    let valor = if c is .Hora && metades && n >= 1 && n <= 12 { n % 12 + if r.hora >= 12 { 12 } else { 0 } } else { n }
+    let novo = com(r, c, valor)
+    let completo = !r.digito.is_none() || n * 10 >= limite(c)
+    if !completo { novo.digito = .Some(n) }
+    Digitado { relogio: novo, completo }
+}
+
+pub fn tem_metades() -> bool needs { Lingua } { !dizer(.MetadeDoDia(0)).is_empty() }
+
+pub fn no_rolo(c: Rolo, valor: i64) -> str needs { Lingua } { match c { .Hora => dizer(.SoHora(valor)), .Minuto => dois(valor) } }
+
+// O que o leitor de telas fala.
+pub fn nome_do_rolo(r: Relogio, c: Rolo) -> str needs { Lingua } {
+    match c {
+        .Hora => {
+            let metade = dizer(.MetadeDoDia(r.hora))
+            let hora = dizer(.SoHora(r.hora))
+            dizer(.RoloDaHora(if metade.is_empty() { hora } else { "$hora $metade" }))
+        },
+        .Minuto => dizer(.RoloDoMinuto(dois(r.minuto))),
+    }
+}
+
+// Medidas em pontos, como em toca.blood. A borda de cima passa debaixo das mãos do goblin.
+
+pub const PLACA: Lugar = Lugar { x: 70, y: 154, l: 420, a: 280 }
+const NUMERO: i32 = 50
+// Quanto o dedo anda para o rolo mudar um número.
+pub const PASSO_DO_ROLO: i32 = 24
+
+pub fn lugar_do_rolo(c: Rolo, metades: bool) -> Lugar {
+    let x = if metades { 131 } else { 172 }
+    Lugar { x: match c { .Hora => x, .Minuto => x + 124 }, y: 172, l: 92, a: 3 * NUMERO }
+}
+
+pub fn lugar_da_metade() -> Lugar { Lugar { x: 359, y: 226, l: 76, a: 44 } }
+
+pub fn lugar_do_automatico() -> Lugar { Lugar { x: 84, y: 336, l: 392, a: 28 } }
+
+pub fn lugar_do_cancelar() -> Lugar { Lugar { x: 134, y: 376, l: 140, a: 42 } }
+
+pub fn lugar_do_combinar() -> Lugar { Lugar { x: 286, y: 376, l: 140, a: 42 } }
+
+pub fn rolo_no_ponto(x: i32, y: i32, metades: bool) -> Option<Rolo> {
+    for c in [Rolo.Hora, Rolo.Minuto] {
+        let l = lugar_do_rolo(c, metades)
+        if x >= l.x && x < l.x + l.l && y >= l.y && y < fundo_de(l) { return .Some(c) }
+    }
+    .None
+}
+
+// Puxar para cima traz o próximo número.
+pub fn passos_do_arrasto(de: i32, ate: i32) -> i64 { ((de - ate) / PASSO_DO_ROLO).to_i64() }
+
+// Um clique no número de cima ou no de baixo leva a ele.
+pub fn passo_do_clique(y: i32) -> i64 {
+    let andou = y - lugar_do_rolo(.Hora, false).y
+    if andou < NUMERO { -1 } else if andou < 2 * NUMERO { 0 } else { 1 }
+}

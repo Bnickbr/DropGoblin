@@ -499,7 +499,7 @@ Pronto em 31/12/2026, na versão 0.9.0. São 166 testes sem acesso às lojas, to
 
 Pronto em 31/12/2026, na versão 0.10.0. São 171 testes sem acesso às lojas, todos passando.
 
-- **Onde fica:** o botão "Lojas" virou **Ajustes**. O menu tem as lojas e, embaixo, a ronda diária, com as 24 horas do dia e o modo automático. A escolha fica em `schedule.json`.
+- **Onde fica:** o botão "Lojas" virou **Ajustes**. O menu tem as lojas e, embaixo, a ronda diária, que desde a 0.13.0 abre uma plaquinha (veja no fim). A escolha fica em `schedule.json`.
 - **Automático é o padrão:** 17:00 em UTC, 14:00 em Brasília, depois da troca de jogos da Epic.
 - **A hora escolhida é a do relógio do PC.** Se ela for antes da troca, os jogos novos da Epic só aparecem na ronda do dia seguinte.
 - **PC desligado na hora marcada:** a ronda acontece quando ele liga, uma vez só. Já era assim, e vale para qualquer hora.
@@ -558,3 +558,15 @@ Pronta em 31/12/2026, na versão 0.12.0. São 216 testes sem acesso às lojas, t
 2. **Autor:** que nome deve aparecer na licença MIT?
 
 As duas podem esperar: a primeira só importa na etapa 7 e a segunda, antes de abrir o repositório.
+
+## Plaquinha da hora: resultado
+
+Pronta em 31/12/2026, na versão 0.13.0. São 225 testes sem acesso às lojas, todos passando.
+
+- **O que mudou:** o menu branco com as 24 horas deu lugar a uma plaquinha desenhada em Blood, que o goblin segura. Agora dá para escolher os minutos.
+- **Como mexer:** roda do mouse, arrasto, clique no número vizinho, setas ou digitação. Digitar a hora completa passa para os minutos. Enter combina e Esc cancela.
+- **Hora que não existe:** o algarismo que não daria uma hora é recusado, e o goblin avisa.
+- **Em inglês,** há um botão AM/PM. Digitar 2 mantém a metade do dia que estava escolhida, e digitar 18 vira 6 PM.
+- **Quem já tinha escolhido uma hora** continua com ela: `schedule.json` ganhou `minuto`, e sem ele vale zero.
+- **Conferido no programa de verdade:** digitar, girar, arrastar, recusar, cancelar e combinar, e as fotos nos cinco idiomas.
+- **Não conferido:** a plaquinha no alto contraste do Windows e com um leitor de telas.

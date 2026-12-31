@@ -28,9 +28,9 @@ enum { ROSTOS = 8 };
 // A última é o WM_DPICHANGED dos testes: o Windows não entrega o de verdade vindo de outro programa.
 enum { MSG_ICONE = WM_APP + 1, MSG_MOSTRAR, MSG_SAIR, MSG_ESCALA };
 // Os mesmos números estão em main.blood.
-enum { FAREJAR = 105, FALA = 106, OUTRA_ABA = 116 };
+enum { FAREJAR = 105, FALA = 106, OUTRA_ABA = 116, ROLO_HORA = 600, ROLO_MINUTO, COMBINAR = 604, CANCELAR };
 enum { EV_MOSTRAR = 1, EV_MENU, EV_COMANDO, EV_RELOGIO, EV_CHECOU, EV_SAIR, EV_ESCONDEU, EV_QUADRO,
-       EV_TECLA, EV_RODA, EV_APERTOU, EV_ARRASTOU, EV_APARENCIA, EV_PROCUROU, EV_VOLTOU, EV_ESCALA };
+       EV_TECLA, EV_RODA, EV_APERTOU, EV_ARRASTOU, EV_APARENCIA, EV_PROCUROU, EV_VOLTOU, EV_ESCALA, EV_SOLTOU };
 
 // Fila própria: enquanto um menu está aberto, o Windows entrega mensagens direto à
 // janela, e elas se perderiam se dependessem da fila dele.
@@ -53,6 +53,8 @@ static int dpi, largura_util, altura_util, tematica;
 // O tamanho em pontos, e se a escala foi pedida na abertura e não muda.
 static int largura_em_pontos, altura_em_pontos, escala_fixa;
 static HWND ultimo_foco;
+// Onde o mouse estava, em pontos, quando a roda girou pela última vez.
+static int x_da_roda;
 
 static void anotar(unsigned evento, unsigned dado) {
     // Arrastar gera muitos avisos: só o último interessa.
@@ -62,6 +64,11 @@ static void anotar(unsigned evento, unsigned dado) {
     fila[i].evento = evento;
     fila[i].dado = dado;
 }
+
+// A plaquinha da hora está aberta. Enquanto isso, só ela recebe o teclado.
+static int escolhendo_hora(void) { return (GetWindowLongPtrW(GetDlgItem(janela, ROLO_HORA), GWL_STYLE) & WS_VISIBLE) != 0; }
+
+static int e_rolo(HWND h) { int id = GetDlgCtrlID(h); return id == ROLO_HORA || id == ROLO_MINUTO; }
 
 static const DWORD ESTILO = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN;
 
@@ -137,6 +144,8 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
             return 0;
         }
         if (HIWORD(w) == BN_CLICKED) anotar(EV_COMANDO, LOWORD(w));
+        // O rolo com o teclado tem outra borda.
+        if (HIWORD(w) == BN_SETFOCUS || HIWORD(w) == BN_KILLFOCUS) anotar(EV_APARENCIA, 0);
         return 0;
     case WM_CTLCOLOREDIT: {
         if (!tematica) break;
@@ -172,12 +181,16 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
         roda += GET_WHEEL_DELTA_WPARAM(w);
         int passos = roda / WHEEL_DELTA;
         roda -= passos * WHEEL_DELTA;
+        x_da_roda = ponto(MAKELPARAM(c.x, c.y)) >> 16;
         if (passos) anotar(EV_RODA, (ponto(MAKELPARAM(c.x, c.y)) & 0xFFFF) << 16 | (-passos & 0xFFFF));
         return 0;
     }
     case WM_LBUTTONDOWN: SetCapture(h); anotar(EV_APERTOU, ponto(l)); return 0;
     case WM_MOUSEMOVE: if (GetCapture() == h) anotar(EV_ARRASTOU, ponto(l)); return 0;
-    case WM_LBUTTONUP: ReleaseCapture(); return 0;
+    case WM_LBUTTONUP:
+        if (GetCapture() == h) anotar(EV_SOLTOU, ponto(l));
+        ReleaseCapture();
+        return 0;
     // Voltar para a janela devolve o foco ao botão em que você estava.
     case WM_ACTIVATE:
         if (LOWORD(w) == WA_INACTIVE) ultimo_foco = GetFocus();
@@ -263,10 +276,11 @@ static void avisar_quando_mudar(HWND h) {
     IAccPropServices_Release(s);
 }
 
-// tipo: 0 texto, 1 botão, 2 caixa de marcar, 3 botão que o Tab pula, 4 campo de escrever
+// tipo: 0 texto, 1 botão, 2 caixa de marcar, 3 botão que o Tab pula, 4 campo de escrever,
+// 5 rolo de números
 int resgate_controle(int tipo, int id) {
     static const DWORD estilos[] = {SS_OWNERDRAW, WS_TABSTOP | BS_PUSHBUTTON | BS_MULTILINE, WS_TABSTOP | BS_AUTOCHECKBOX, BS_PUSHBUTTON,
-                                    WS_TABSTOP | ES_AUTOHSCROLL};
+                                    WS_TABSTOP | ES_AUTOHSCROLL, WS_TABSTOP | BS_PUSHBUTTON | BS_NOTIFY};
     HWND h = CreateWindowExW(tipo == 4 ? WS_EX_CLIENTEDGE : 0, tipo == 4 ? WC_EDITW : tipo ? WC_BUTTONW : WC_STATICW, L"", WS_CHILD | WS_CLIPSIBLINGS | estilos[tipo],
                              0, 0, 0, 0, janela, (HMENU)(INT_PTR)id, NULL, NULL);
     if (h) SendMessageW(h, WM_SETFONT, (WPARAM)fonte, 0);
@@ -301,6 +315,7 @@ void resgate_dica(const wchar_t *texto) { lstrcpynW(dica, texto, ARRAYSIZE(dica)
 
 void resgate_ler_campo(wchar_t *texto, int tamanho) { GetWindowTextW(campo, texto, tamanho); }
 
+int resgate_x_da_roda(void) { return x_da_roda; }
 int resgate_com_foco(int id) { return GetFocus() == GetDlgItem(janela, id); }
 int resgate_na_frente(void) { return GetForegroundWindow() == janela; }
 int resgate_marcada(int id) { return IsDlgButtonChecked(janela, id) == BST_CHECKED; }
@@ -426,7 +441,7 @@ static HMENU menu;
 
 void resgate_menu_item(int id, const wchar_t *texto, int marca) {
     if (!menu) menu = CreatePopupMenu();
-    if (id) AppendMenuW(menu, MF_STRING | (marca & 1 ? MF_CHECKED : 0) | (marca & 2 ? MF_GRAYED : 0) | (marca & 4 ? MF_MENUBREAK : 0), id, texto);
+    if (id) AppendMenuW(menu, MF_STRING | (marca & 1 ? MF_CHECKED : 0) | (marca & 2 ? MF_GRAYED : 0), id, texto);
     else AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
 }
 
@@ -452,6 +467,27 @@ int resgate_menu_abrir(int onde) {
 
 // Setas, Home, End e páginas andam pelas listas. Quem decide para onde é o Blood.
 static int tecla(MSG *m) {
+    // O rolo é um botão, mas quem cuida do arrasto é a janela.
+    if ((m->message == WM_LBUTTONDOWN || m->message == WM_LBUTTONDBLCLK) && GetParent(m->hwnd) == janela && e_rolo(m->hwnd)) {
+        POINT c = {(short)LOWORD(m->lParam), (short)HIWORD(m->lParam)};
+        MapWindowPoints(m->hwnd, janela, &c, 1);
+        SetFocus(m->hwnd);
+        SendMessageW(janela, WM_LBUTTONDOWN, m->wParam, MAKELPARAM(c.x, c.y));
+        return 1;
+    }
+    if (m->message == WM_KEYDOWN && (m->hwnd == janela || IsChild(janela, m->hwnd)) && escolhendo_hora()) {
+        unsigned t = (unsigned)m->wParam;
+        int solto = m->hwnd == janela || e_rolo(m->hwnd);
+        if (t >= VK_NUMPAD0 && t <= VK_NUMPAD9) t += '0' - VK_NUMPAD0;
+        if (t == VK_ESCAPE) { anotar(EV_COMANDO, CANCELAR); return 1; }
+        if (t == VK_F5 || t == VK_TAB && GetKeyState(VK_CONTROL) < 0) return 1;
+        if (t == VK_RETURN && solto) { if (!(m->lParam & 1 << 30)) anotar(EV_COMANDO, COMBINAR); return 1; }
+        if (solto && (t >= '0' && t <= '9' || t >= VK_PRIOR && t <= VK_DOWN)) {
+            anotar(EV_TECLA, (m->hwnd == janela ? 0 : GetDlgCtrlID(m->hwnd)) << 16 | t);
+            return 1;
+        }
+        if (t != VK_RETURN) return 0;
+    }
     // Enter aperta o botão em que você está, mesmo que tenha chegado a ele pelas setas. No
     // campo, é como apertar o botão ao lado dele.
     if (m->message == WM_KEYDOWN && m->wParam == VK_RETURN && IsChild(janela, m->hwnd)) {

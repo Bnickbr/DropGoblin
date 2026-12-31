@@ -22,6 +22,7 @@ extern service Ponte {
     fn marcar(id: i32, sim: i32) = "resgate_marcar"
     fn focar(id: i32) = "resgate_focar"
     fn com_foco(id: i32) -> i32 = "resgate_com_foco"
+    fn x_da_roda() -> i32 = "resgate_x_da_roda"
     fn alto_contraste() -> i32 = "resgate_alto_contraste"
     fn tela(qual: i32) -> u64 = "resgate_tela"
     fn pintar(sim: i32) = "resgate_pintar"
@@ -56,6 +57,7 @@ const BOTAO: i32 = 1
 const CAIXA: i32 = 2
 const BOTAO_SEM_TAB: i32 = 3
 const CAMPO_DE_TEXTO: i32 = 4
+const ROLO: i32 = 5
 
 // Quem é quem na janela. Os tesouros e o histórico contam a partir do seu número.
 const INICIAR: i32 = 104
@@ -77,6 +79,13 @@ const PEGAR: i32 = 200
 const ACHADO: i32 = 300
 const SETAS: i32 = 400
 const ETIQUETA: i32 = 500
+// A plaquinha de escolher a hora.
+const ROLO_HORA: i32 = 600
+const ROLO_MINUTO: i32 = 601
+const METADE: i32 = 602
+const AUTOMATICO: i32 = 603
+const COMBINAR: i32 = 604
+const CANCELAR: i32 = 605
 
 // Eventos que a ponte devolve, com os mesmos números de ponte.c.
 const EV_MOSTRAR: u64 = 1
@@ -95,16 +104,16 @@ const EV_APARENCIA: u64 = 13
 const EV_PROCUROU: u64 = 14
 const EV_VOLTOU: u64 = 15
 const EV_ESCALA: u64 = 16
+const EV_SOLTOU: u64 = 17
 
 // Os trabalhos em segundo plano. Os dois últimos dividem a mesma vaga.
 const CHECAR: i32 = 0
 const PROCURAR: i32 = 1
 const OLHAR_PRECOS: i32 = 2
 
-// Como o item aparece no menu. Os valores podem ser somados.
+// Como o item aparece no menu.
 const MARCADO: i32 = 1
 const APAGADO: i32 = 2
-const OUTRA_COLUNA: i32 = 4
 // O título de um menu, que não dá para escolher.
 const TITULO: i32 = 999
 
@@ -116,12 +125,19 @@ const LETRAS_NO_RECADO: u64 = 26
 @derive(Copy)
 enum Tarefa { Nada, Busca, Precos }
 
+// "y" é de onde o arrasto conta o próximo número.
+@derive(Copy)
+struct Giro { rolo: radar.Rolo, y: i32, andou: bool }
+
 struct Tela {
     pasta: str,
     aba: radar.Aba,
     lojas: radar.Lojas,
-    // A da ronda diária, ou nada, que é a automática.
+    // A da ronda diária, em minutos depois da meia-noite, ou nada, que é a automática.
     hora: Option<i64>,
+    // A plaquinha de escolher a hora, quando aberta, e o rolo que o mouse segura.
+    relogio: Option<radar.Relogio>,
+    girando: Option<Giro>,
     agora: Vec<radar.Linha>,
     estado: radar.Estado,
     caderno: radar.Caderno,
@@ -203,6 +219,8 @@ fn ficar_aberto(escondido: bool, aba: radar.Aba, escala: i32, minuto: i32) -> u8
         aba,
         lojas,
         hora,
+        relogio: .None,
+        girando: .None,
         agora: [],
         estado: radar.estado_vazio(),
         caderno: radar.carregar_caderno(pasta),
@@ -241,6 +259,8 @@ fn ficar_aberto(escondido: bool, aba: radar.Aba, escala: i32, minuto: i32) -> u8
             Ponte.soltar_telas()
             guardar_tudo(mut t.desenho)
             t.por_escolher = false
+            t.relogio = .None
+            t.girando = .None
             let _ = notificar(try { radar.primeira_despedida(t.pasta)? } catch { std.sys.IoError { .. } => .None })
         }
         if evento == EV_QUADRO { proximo_quadro(mut t) }
@@ -266,9 +286,17 @@ fn ficar_aberto(escondido: bool, aba: radar.Aba, escala: i32, minuto: i32) -> u8
         }
         if evento == EV_COMANDO { comando(mut t, baixo) }
         if evento == EV_TECLA { tecla(mut t, alto, baixo.to_u32()) }
-        if evento == EV_RODA { rolar(mut t, radar.lista_da_altura(alto), if baixo > 0x7FFF { baixo - 0x10000 } else { baixo }) }
-        if evento == EV_APERTOU { t.arrastando = radar.lista_no_ponto(alto, baixo); arrastar(mut t, baixo) }
-        if evento == EV_ARRASTOU { arrastar(mut t, baixo) }
+        if evento == EV_RODA {
+            let passos = if baixo > 0x7FFF { baixo - 0x10000 } else { baixo }
+            if t.relogio is .Some(r) { rodar_relogio(mut t, r, alto, passos) } else { rolar(mut t, radar.lista_da_altura(alto), passos) }
+        }
+        if evento == EV_APERTOU {
+            t.girando = .None
+            t.arrastando = .None
+            if t.relogio.is_none() { t.arrastando = radar.lista_no_ponto(alto, baixo); arrastar(mut t, baixo) } else if radar.rolo_no_ponto(alto, baixo, radar.tem_metades()) is .Some(c) { t.girando = .Some(Giro { rolo: c, y: baixo, andou: false }) }
+        }
+        if evento == EV_ARRASTOU { arrastar(mut t, baixo); arrastar_rolo(mut t, baixo) }
+        if evento == EV_SOLTOU { soltar_rolo(mut t, baixo) }
         if evento == EV_RELOGIO {
             if t.espera > 0 { t.espera = t.espera - 1 }
             if t.minutos_do_recado > 0 { t.minutos_do_recado = t.minutos_do_recado - 1 } else { t.recado = .None }
@@ -306,6 +334,7 @@ fn ficar_aberto(escondido: bool, aba: radar.Aba, escala: i32, minuto: i32) -> u8
 }
 
 fn comando(mut t: Tela, id: i32) needs { Ponte, Gdi, Dentro, radar.Janela, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    if t.relogio is .Some(r) { comando_do_relogio(mut t, r, id); return }
     if id == VERIFICAR { verificar(mut t) }
     if id == INICIAR { trocar_inicio(mut t) }
     if id == AJUSTES { ajustar(mut t, AJUSTES) }
@@ -362,6 +391,7 @@ fn arrastar(mut t: Tela, y: i32) needs { Ponte, Gdi, Dentro, radar.Lingua, std.s
 
 // "id" é o botão com o foco do teclado, ou 0. Fora das listas, as setas entram no mapa.
 fn tecla(mut t: Tela, id: i32, codigo: u32) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    if t.relogio is .Some(r) { tecla_do_relogio(mut t, r, id, codigo); return }
     let l: radar.Lista = if id >= ACHADO && id < SETAS { .Historico } else { .Mapa }
     let base = if id >= ETIQUETA { ETIQUETA } else if l is .Mapa { PEGAR } else { ACHADO }
     if total(t, l) == 0 { return }
@@ -471,6 +501,12 @@ fn montar() needs { Ponte, radar.Lingua } {
     por(TEXTO, RONDA)
     por(BOTAO, AJUSTES)
     por(BOTAO, VERIFICAR)
+    por(ROLO, ROLO_HORA)
+    por(ROLO, ROLO_MINUTO)
+    por(BOTAO, METADE)
+    por(CAIXA, AUTOMATICO)
+    por(BOTAO, CANCELAR)
+    por(BOTAO, COMBINAR)
     Ponte.marcar(INICIAR, Ponte.inicia_com_windows())
 }
 
@@ -519,7 +555,8 @@ fn montar_cena(t: Tela) -> Cena needs { Ponte, radar.Lingua, std.sys.Clock, std.
     if promocoes { tesouros = []; achados = [] } else { etiquetas = [] }
     Cena {
         aba: t.aba,
-        fala: if t.recado is .Some(r) { r.clone() } else if promocoes { fala_da_vigia(t) } else if !radar.alguma_loja(t.lojas) { radar.sem_lojas() } else { radar.fala(t.agora, t.estado, t.verificando, t.hora)? },
+        relogio: if t.relogio is .Some(r) { .Some(placa_da_hora(r)?) } else { .None },
+        fala: if t.relogio is .Some(r) { radar.Fala { titulo: radar.dizer(.AQueHoras), texto: radar.dizer(if r.erro { .HoraNaoExiste } else { .GireOuDigite }) } } else if t.recado is .Some(r) { r.clone() } else if promocoes { fala_da_vigia(t) } else if !radar.alguma_loja(t.lojas) { radar.sem_lojas() } else { radar.fala(t.agora, t.estado, t.verificando, t.hora)? },
         rosto: radar.rosto_da_janela(t.quadro, animo),
         vazio: if promocoes { radar.Fala { titulo: radar.dizer(.NenhumVigiado), texto: radar.dizer(.EscolhaUmJogo) } } else { radar.mapa_vazio(animo) },
         terminou: animo is .Dorme,
@@ -563,12 +600,39 @@ fn desenhar_janela(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sy
     Ponte.pintar(if tematica { 1 } else { 0 })
 }
 
+fn placa_da_hora(r: radar.Relogio) -> PlacaDaHora needs { Ponte, radar.Lingua, std.sys.Clock } fails { std.sys.IoError } {
+    let com_teclado: Option<radar.Rolo> = if Ponte.com_foco(ROLO_HORA) != 0 { .Some(.Hora) } else if Ponte.com_foco(ROLO_MINUTO) != 0 { .Some(.Minuto) } else { .None }
+    PlacaDaHora { r, com_teclado, automatico: radar.dizer(.HoraAutomatica(radar.hora_da_ronda(.None)?)) }
+}
+
+// Com a plaquinha aberta, o resto da janela espera.
+fn arrumar_relogio(c: Cena) needs { Ponte, radar.Lingua } {
+    let .Some(h) = c.relogio else {
+        for id in ROLO_HORA..CANCELAR + 1 { esconder(id) }
+        return
+    }
+    for id in [ABA_GRATIS, ABA_PROMOCOES, TITULO_MAPA, TITULO_HISTORICO, TITULO_CAMPO, CAMPO, VIGIAR, INICIAR, RONDA, AJUSTES, VERIFICAR] { esconder(id) }
+    for i in 0..radar.CABEM_NO_MAPA.to_i32() { esconder(PEGAR + i); esconder(ETIQUETA + i) }
+    for i in 0..radar.CABEM_NO_HISTORICO.to_i32() { esconder(ACHADO + i) }
+    for i in 0i32..4 { esconder(SETAS + i) }
+    let metades = radar.tem_metades()
+    colocar(ROLO_HORA, radar.lugar_do_rolo(.Hora, metades), radar.nome_do_rolo(h.r, .Hora))
+    colocar(ROLO_MINUTO, radar.lugar_do_rolo(.Minuto, metades), radar.nome_do_rolo(h.r, .Minuto))
+    if metades { colocar(METADE, radar.lugar_da_metade(), radar.dizer(.MetadeDoDia(h.r.hora))) } else { esconder(METADE) }
+    colocar(AUTOMATICO, radar.lugar_do_automatico(), h.automatico)
+    Ponte.marcar(AUTOMATICO, if h.r.automatico { 1 } else { 0 })
+    colocar(CANCELAR, radar.lugar_do_cancelar(), radar.dizer(.Cancelar))
+    colocar(COMBINAR, radar.lugar_do_combinar(), radar.dizer(.BotaoCombinado))
+}
+
 // Põe os controles do Windows em cima do desenho. O texto deles é o que o leitor de telas
 // fala e o que aparece no alto contraste, em que não há desenho.
 fn arrumar(c: Cena, tematica: bool) needs { Ponte, radar.Lingua } {
+    arrumar_relogio(c)
     let promocoes = c.aba is .Promocoes
     let vazio = if c.mapa.total == 0 { ". ${c.vazio.titulo}. ${c.vazio.texto}" } else { "" }
     colocar(SITUACAO, if tematica { em(250, 12, 290, 80) } else { em(14, 14, 532, 40) }, "${c.fala.titulo} ${c.fala.texto}")
+    if !c.relogio.is_none() { return }
     for (id, a, x) in [(ABA_GRATIS, radar.Aba.Gratis, em(14, 116, 170, 32)), (ABA_PROMOCOES, radar.Aba.Promocoes, em(190, 116, 220, 32))] {
         let nome = nome_da_aba(c, a)
         colocar(id, if tematica { radar.lugar_da_aba(a) } else { x }, if mesma_aba(a, c.aba) { radar.dizer(.AbaAberta(nome)) } else { nome })
@@ -859,23 +923,99 @@ fn ajustar(mut t: Tela, onde: i32) needs { Ponte, Gdi, Dentro, radar.Lingua, std
     if t.verificando { t.buscar_de_novo = true } else { verificar(mut t) }
 }
 
-// Se a hora escolhida já passou e a ronda de hoje não foi feita, ela começa na hora.
+// Abre a plaquinha em cima do mapa. A pergunta quem faz é o goblin, no balão.
 fn escolher_hora(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    t.relogio = try { .Some(radar.abrir_relogio(t.hora)?) } catch { std.sys.IoError { .. } => return }
+    if Ponte.visivel() == 0 { mostrar(mut t) } else { pintar(mut t) }
+    Ponte.focar(ROLO_HORA)
+}
+
+fn mudar_relogio(mut t: Tela, r: radar.Relogio) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    t.relogio = .Some(r)
+    pintar(mut t)
+}
+
+fn fechar_relogio(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    t.relogio = .None
+    t.girando = .None
+    pintar(mut t)
+    Ponte.focar(AJUSTES)
+}
+
+fn comando_do_relogio(mut t: Tela, r: radar.Relogio, id: i32) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    if id == METADE { mudar_relogio(mut t, radar.trocar_metade(r)) }
+    if id == AUTOMATICO {
+        let novo = r
+        novo.automatico = !r.automatico
+        // Desmarcar deixa os rolos como estão, prontos para mudar.
+        if novo.automatico { novo = try { radar.abrir_relogio(.None)? } catch { std.sys.IoError { .. } => r } }
+        mudar_relogio(mut t, novo)
+    }
+    if id == CANCELAR { fechar_relogio(mut t) }
+    if id == COMBINAR { combinar_hora(mut t, radar.escolha(r)) }
+}
+
+// Se a hora escolhida já passou e a ronda de hoje não foi feita, ela começa agora.
+fn combinar_hora(mut t: Tela, nova: Option<i64>) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    fechar_relogio(mut t)
     try {
-        Ponte.menu_item(1, radar.utf16z(radar.dizer(.HoraAutomatica(radar.hora_da_ronda(.None)?))), if t.hora.is_none() { MARCADO } else { 0 })
-        for h in 0i64..24 {
-            let marca = if t.hora is .Some(x) && x == h { MARCADO } else { 0 }
-            Ponte.menu_item(h.to_i32() + 2, radar.utf16z(radar.dizer(.Hora { hora: h, minuto: 0 })), marca + if h % 6 == 0 { OUTRA_COLUNA } else { 0 })
-        }
-        let n = Ponte.menu_abrir(-1)
-        if n == 0 { return }
-        let nova: Option<i64> = if n == 1 { .None } else { .Some((n - 2).to_i64()) }
         radar.salvar_hora(t.pasta, nova)?
         t.hora = nova
         let f = radar.combinado(t.estado.ultima, t.hora)?
         dizer_recado(mut t, f.titulo, f.texto)
         if hora_da_ronda_chegou(t) { verificar(mut t) }
     } catch { std.sys.IoError { .. } => nao_salvei(mut t) }
+}
+
+const TECLA_ZERO: u32 = 48
+const TECLA_ESQUERDA: u32 = 37
+const TECLA_DIREITA: u32 = 39
+// Page Up e Page Down andam vários números de uma vez.
+const SALTO: i64 = 10
+
+fn tecla_do_relogio(mut t: Tela, r: radar.Relogio, id: i32, codigo: u32) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    let c: radar.Rolo = if id == ROLO_MINUTO { .Minuto } else { .Hora }
+    if codigo == TECLA_ESQUERDA || codigo == TECLA_DIREITA { ir_ao_rolo(mut t, r, if codigo == TECLA_DIREITA { .Minuto } else { .Hora }); return }
+    if codigo >= TECLA_ZERO && codigo < TECLA_ZERO + 10 {
+        let d = radar.digitar(r, c, (codigo - TECLA_ZERO).to_i64(), radar.tem_metades())
+        mudar_relogio(mut t, d.relogio)
+        if d.completo && c is .Hora { Ponte.focar(ROLO_MINUTO) }
+        return
+    }
+    if codigo == radar.TECLA_INICIO || codigo == radar.TECLA_FIM { mudar_relogio(mut t, radar.no_valor(r, c, codigo == radar.TECLA_FIM)); return }
+    let passos: i64 = if codigo == radar.TECLA_CIMA { -1 } else if codigo == radar.TECLA_BAIXO { 1 } else if codigo == radar.TECLA_PAGINA_CIMA { -SALTO } else { SALTO }
+    mudar_relogio(mut t, radar.girar(r, c, passos))
+}
+
+// O algarismo que esperava o segundo já vale sozinho.
+fn ir_ao_rolo(mut t: Tela, r: radar.Relogio, c: radar.Rolo) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    let novo = r
+    novo.digito = .None
+    novo.erro = false
+    mudar_relogio(mut t, novo)
+    Ponte.focar(match c { .Hora => ROLO_HORA, .Minuto => ROLO_MINUTO })
+}
+
+fn rodar_relogio(mut t: Tela, r: radar.Relogio, y: i32, passos: i32) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    if radar.rolo_no_ponto(Ponte.x_da_roda(), y, radar.tem_metades()) is .Some(c) { mudar_relogio(mut t, radar.girar(r, c, passos.to_i64())) }
+}
+
+fn arrastar_rolo(mut t: Tela, y: i32) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    let .Some(g) = t.girando else { return }
+    let .Some(r) = t.relogio else { return }
+    let passos = radar.passos_do_arrasto(g.y, y)
+    if passos == 0 { return }
+    t.girando = .Some(Giro { rolo: g.rolo, y: g.y - passos.to_i32() * radar.PASSO_DO_ROLO, andou: true })
+    mudar_relogio(mut t, radar.girar(r, g.rolo, passos))
+}
+
+fn soltar_rolo(mut t: Tela, y: i32) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    let .Some(g) = t.girando else { return }
+    t.girando = .None
+    let .Some(r) = t.relogio else { return }
+    if g.andou { return }
+    let passo = radar.passo_do_clique(y)
+    if passo == 0 { ir_ao_rolo(mut t, r, g.rolo) } else { mudar_relogio(mut t, radar.girar(r, g.rolo, passo)) }
 }
 
 fn nao_salvei(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {

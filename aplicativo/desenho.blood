@@ -15,6 +15,7 @@ const ABA_APAGADA: u32 = 0xFF7A5A32
 const ETIQUETA_BOA: u32 = 0xFFC93A28
 const ETIQUETA_COMUM: u32 = 0xFFC9A66B
 const CONTORNO: u32 = 0xFF2C1B0C
+const SOMBRA: u32 = 0xA0120A06
 
 const FUNDO: i32 = 101
 const MOEDA: i32 = 105
@@ -25,8 +26,12 @@ const LUGAR_DO_GOBLIN: radar.Lugar = radar.Lugar { x: 78, y: 24, l: 190, a: 150 
 
 struct Achado { nome: str, detalhe: str, aberta: bool }
 
+// A plaquinha de escolher a hora. "com_teclado" é o rolo que recebe o que for digitado.
+struct PlacaDaHora { r: radar.Relogio, com_teclado: Option<radar.Rolo>, automatico: str }
+
 // Tudo que a janela mostra, já em palavras.
 struct Cena {
+    relogio: Option<PlacaDaHora>,
     aba: radar.Aba,
     fala: radar.Fala,
     rosto: i32,
@@ -95,8 +100,10 @@ fn em(x: i32, y: i32, l: i32, a: i32) -> radar.Lugar { radar.Lugar { x, y, l, a 
 fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro, radar.Lingua } {
     let p = abrir_papel(comum, d.dpi)
     por_figura(mut d, p, FUNDO, em(0, 0, radar.LARGURA, radar.ALTURA))
-    por_figura(mut d, p, c.rosto + if c.aba is .Gratis { GOBLIN } else { GOBLIN_DE_LUPA }, LUGAR_DO_GOBLIN)
-    balao(p, c.fala)
+    if c.relogio.is_none() {
+        por_figura(mut d, p, c.rosto + if c.aba is .Gratis { GOBLIN } else { GOBLIN_DE_LUPA }, LUGAR_DO_GOBLIN)
+        balao(p, c.fala)
+    }
     abas(p, c, false)
     match c.aba {
         .Gratis => { mapa(mut d, p, c); prancha(mut d, p, c) },
@@ -107,10 +114,22 @@ fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro
     let _ = texto(p, c.ronda, em(44, 597, 238, 19), .Comum, 120, CREME_APAGADO, ESQUERDA, false)
     botao_escuro(p, radar.dizer(.Ajustes), radar.lugar_dos_ajustes(), false, false)
     botao_farejar(p, c.verificando, false)
+    if c.relogio is .Some(h) {
+        // A toca escurece, e o goblin segura a plaquinha para perguntar.
+        placa(p, em(-10, -10, radar.LARGURA + 20, radar.ALTURA + 20), 1, SOMBRA, SOMBRA, 0, 0)
+        placa_da_hora_comum(p, h)
+        por_figura(mut d, p, GOBLIN + radar.CALMO, LUGAR_DO_GOBLIN)
+        balao(p, c.fala)
+    }
     let _ = Gdi.fechar_tela(p.g)
 
     let _ = Dentro.copiar(aceso, 0, 0, px(p, radar.LARGURA), px(p, radar.ALTURA), comum, 0, 0, COPIA_SIMPLES)
     let q = abrir_papel(aceso, d.dpi)
+    if c.relogio is .Some(h) {
+        placa_da_hora_acesa(q, h)
+        let _ = Gdi.fechar_tela(q.g)
+        return
+    }
     let rola = c.mapa.total > radar.CABEM_NO_MAPA
     abas(q, c, true)
     let i: u64 = 0
@@ -136,6 +155,49 @@ fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro
     botao_escuro(q, radar.dizer(.Ajustes), radar.lugar_dos_ajustes(), false, true)
     if !c.verificando { botao_farejar(q, false, true) }
     let _ = Gdi.fechar_tela(q.g)
+}
+
+fn placa_da_hora_comum(p: Papel, h: PlacaDaHora) needs { Gdi, radar.Lingua } {
+    let l = radar.PLACA
+    placa(p, em(l.x + 3, l.y + 6, l.l, l.a), 16, 0x70000000, 0x70000000, 0, 0)
+    placa(p, l, 16, 0xFF6B4A2C, 0xFF3C2718, CONTORNO, 24)
+    placa(p, em(l.x + 8, l.y + 8, l.l - 16, l.a - 16), 10, 0xFFF3E2B8, 0xFFDFC48C, COBRE, 14)
+    let metades = radar.tem_metades()
+    for c in [radar.Rolo.Hora, radar.Rolo.Minuto] { rolo(p, h, c, metades, false) }
+    let m = radar.lugar_do_rolo(.Minuto, metades)
+    let _ = texto(p, radar.dizer(.EntreHoraEMinuto), em(m.x - 32, m.y + 48, 32, 50), .Titulo, 320, TINTA, CENTRO, false)
+    if metades { botao_pegar(p, radar.dizer(.MetadeDoDia(h.r.hora)), radar.lugar_da_metade(), .Discreto) }
+    marca_do_automatico(p, h, false)
+    botao_pegar(p, radar.dizer(.Cancelar), radar.lugar_do_cancelar(), .Discreto)
+    botao_pegar(p, radar.dizer(.BotaoCombinado), radar.lugar_do_combinar(), .Ouro)
+}
+
+fn placa_da_hora_acesa(p: Papel, h: PlacaDaHora) needs { Gdi, radar.Lingua } {
+    let metades = radar.tem_metades()
+    for c in [radar.Rolo.Hora, radar.Rolo.Minuto] { rolo(p, h, c, metades, true) }
+    if metades { botao_pegar(p, radar.dizer(.MetadeDoDia(h.r.hora)), radar.lugar_da_metade(), .Aceso) }
+    marca_do_automatico(p, h, true)
+    botao_pegar(p, radar.dizer(.Cancelar), radar.lugar_do_cancelar(), .Aceso)
+    botao_pegar(p, radar.dizer(.BotaoCombinado), radar.lugar_do_combinar(), .Aceso)
+}
+
+// Um rolo de números: o escolhido no meio e os vizinhos apagados, como nos celulares.
+priv fn rolo(p: Papel, h: PlacaDaHora, c: radar.Rolo, metades: bool, aceso: bool) needs { Gdi, radar.Lingua } {
+    let l = radar.lugar_do_rolo(c, metades)
+    placa(p, em(l.x + 2, l.y + 2, l.l - 4, l.a - 4), 10, if aceso { 0xFFDDBF85 } else { 0xFFCFAF74 }, if aceso { 0xFFDDBF85 } else { 0xFFCFAF74 }, COBRE, 14)
+    for (passo, y) in [(-1i64, l.y + 4), (1i64, l.y + 104)] {
+        let _ = texto(p, radar.no_rolo(c, radar.vizinho(h.r, c, passo)), em(l.x, y, l.l, 42), .Titulo, 210, TINTA_CLARA, CENTRO, false)
+    }
+    let com_teclado = if h.com_teclado is .Some(f) { (f is .Hora) == (c is .Hora) } else { false }
+    placa(p, em(l.x + 2, l.y + 48, l.l - 4, 54), 8, 0xFFFFF8E6, 0xFFF7E9C6, if com_teclado { PRESSA } else { COBRE }, if com_teclado { 30 } else { 16 })
+    let _ = texto(p, radar.no_rolo(c, radar.vizinho(h.r, c, 0)), em(l.x, l.y + 48, l.l, 54), .Titulo, 340, TINTA, CENTRO, false)
+}
+
+fn marca_do_automatico(p: Papel, h: PlacaDaHora, acesa: bool) needs { Gdi } {
+    let l = radar.lugar_do_automatico()
+    placa(p, em(l.x + 4, l.y + 6, 16, 16), 3, if h.r.automatico { 0xFFFFD25A } else { 0xFFFFF8E6 }, if h.r.automatico { 0xFFE8A020 } else { 0xFFF3E2B8 }, if acesa { PRESSA } else { COBRE }, if acesa { 24 } else { 14 })
+    if h.r.automatico { risco(p, [l.x + 8, l.y + 14, l.x + 11, l.y + 18, l.x + 16, l.y + 10], TINTA, 22) }
+    if !acesa { let _ = texto(p, h.automatico, em(l.x + 28, l.y, l.l - 30, l.a), .Comum, 130, TINTA, ESQUERDA, false) }
 }
 
 // O balão cresce para baixo quando o recado ocupa duas linhas.

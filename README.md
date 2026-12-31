@@ -30,7 +30,7 @@ It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new
 | See older finds again | Click a line under **Past finds** to open its page |
 | Check right away | Click **Sniff now** |
 | Choose the stores | Click **Settings** and tick only the ones you use. It is also in the icon's right-click menu |
-| Choose the time of the daily hunt | Click **Settings**, then **Daily hunt** |
+| Choose the time of the daily hunt | Click **Settings**, then **Daily hunt**. Scroll the numbers, drag them or type |
 | Put the window away | Close it with the X. The app stays next to the clock |
 | Quit | Right-click the icon, then **Exit** |
 | Turn automatic start on or off | Use **Start with Windows** in the window |

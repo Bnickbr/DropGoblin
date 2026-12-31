@@ -78,6 +78,22 @@ public static class J {
     public static string Escrito(int controle) { var s = new StringBuilder(512); SendMessageW(GetDlgItem(H, controle), 0xD, (IntPtr)512, s); return s.ToString(); }
     public static void Apertar(int controle) { PostMessageW(GetDlgItem(H, controle), 0xF5, IntPtr.Zero, IntPtr.Zero); }
     public static void Tecla(int codigo) { PostMessageW(H, 0x100, (IntPtr)codigo, (IntPtr)1); }
+    public static void TeclaEm(int controle, int codigo) { PostMessageW(GetDlgItem(H, controle), 0x100, (IntPtr)codigo, (IntPtr)1); }
+    // Em pontos da janela, com a tela na escala em que ela estiver.
+    [DllImport("user32.dll")] static extern int GetDpiForWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr h, ref Point p);
+    public static void Roda(int x, int y, int passos) {
+        int d = GetDpiForWindow(H); var p = new Point(x * d / 96, y * d / 96); ClientToScreen(H, ref p);
+        PostMessageW(H, 0x20A, (IntPtr)(-120 * passos << 16), (IntPtr)(p.Y << 16 | p.X & 0xFFFF));
+    }
+    // Segura o meio do controle e puxa para baixo.
+    public static void Arrastar(int controle, int pontos) {
+        IntPtr c = GetDlgItem(H, controle); R r; GetWindowRect(c, out r); var o = new Point(0, 0); ClientToScreen(H, ref o);
+        int d = GetDpiForWindow(H), x = (r.l + r.r) / 2 - o.X, y = (r.t + r.b) / 2 - o.Y;
+        PostMessageW(c, 0x201, (IntPtr)1, (IntPtr)((r.b - r.t) / 2 << 16 | (r.r - r.l) / 2));
+        for (int i = 1; i <= 4; i++) PostMessageW(H, 0x200, (IntPtr)1, (IntPtr)(y + pontos * d / 96 * i / 4 << 16 | x));
+        PostMessageW(H, 0x202, IntPtr.Zero, (IntPtr)(y + pontos * d / 96 << 16 | x));
+    }
     public static void FotoDaTela(string arquivo) {
         R r, m; GetWindowRect(H, out r); if (GetWindowRect(Menu, out m)) { r.t = Math.Min(r.t, m.t); r.r = Math.Max(r.r, m.r); r.b = Math.Max(r.b, m.b); }
         using (var b = new Bitmap(r.r - r.l, r.b - r.t)) { using (var g = Graphics.FromImage(b)) g.CopyFromScreen(r.l, r.t, 0, 0, b.Size); b.Save(arquivo); }
@@ -258,20 +274,6 @@ try {
         Fechar $p; $p = $null
         Remove-Item "$dados\stores.json" -ErrorAction SilentlyContinue
 
-        # Escolhe 00:00: em Ajustes, o último item; na lista de horas, o segundo.
-        Gravar @() $agora
-        $p = Abrir ''
-        [void](Esperar { [J]::Visivel -and [J]::Situacao } 10)
-        [J]::Apertar(110); Teclas 0x26, 0x0D; Start-Sleep -Milliseconds 300
-        $horas = [J]::MenuAberto
-        if ($Fotos) { Start-Sleep -Milliseconds 300; [J]::FotoDaTela("$album\menu-horas.png") }
-        Teclas 0x28, 0x28, 0x0D
-        $gravou = Esperar { (Test-Path "$dados\schedule.json") -and ([IO.File]::ReadAllText("$dados\schedule.json") | ConvertFrom-Json).hora -eq 0 } 3
-        [void](Esperar { [J]::Situacao -match '00:00' } 2)
-        if ($Fotos) { [J]::Foto("$album\hora-escolhida.png") }
-        ConferirMenu 'escolha da hora' ($horas -and $gravou -and [J]::Situacao -match '00:00') "- $([J]::Situacao)"
-        Fechar $p
-
         # A hora desta ronda acabou de passar. Só busca se a última foi antes dela.
         [IO.File]::WriteAllText("$dados\schedule.json", "{`"hora`":$((Get-Date).Hour)}")
         foreach ($caso in @(@('PC ligado depois da hora confere', 26, $true), @('com a ronda de hoje feita, espera', 0, $false))) {
@@ -285,6 +287,47 @@ try {
         $p = $null
         Remove-Item "$dados\schedule.json"
     }
+
+    # A plaquinha da hora: abre em Ajustes, no último item. Digita, gira, arrasta e combina.
+    $horario = "$dados\schedule.json"
+    $gravada = { try { $h = [IO.File]::ReadAllText($horario) | ConvertFrom-Json; '{0:00}:{1:00}' -f $h.hora, $h.minuto } catch { '' } }
+    $rolos = { "$([J]::Escrito(600) -replace '\D')$([J]::Escrito(601) -replace '\D')" }
+    Gravar @() $agora
+    $p = Abrir ''
+    [void](Esperar { [J]::Visivel -and [J]::Situacao } 10)
+    $abrirPlaca = { [J]::Apertar(110); Teclas 0x26, 0x0D; Esperar { [J]::Linhas(600, 2) -eq 2 } 3 }
+    $abriu = & $abrirPlaca
+    if ($abriu) {
+        if ($Fotos) { Start-Sleep -Milliseconds 300; [J]::Foto("$album\hora-automatica.png") }
+        $sozinha = [J]::Linhas(104, 12) -eq 1
+        [J]::TeclaEm(600, 0x31); [J]::TeclaEm(600, 0x34); [J]::TeclaEm(601, 0x33); [J]::TeclaEm(601, 0x35)
+        $digitou = Esperar { (& $rolos) -eq '1435' } 2
+        [J]::TeclaEm(600, 0x28); [J]::Roda(218, 248, 1); $girou = Esperar { (& $rolos) -eq '1635' } 2
+        [J]::Arrastar(601, 48); $arrastou = Esperar { (& $rolos) -eq '1633' } 2
+        if ($Fotos) { Start-Sleep -Milliseconds 300; [J]::Foto("$album\hora-placa.png") }
+        [J]::TeclaEm(600, 0x32); [J]::TeclaEm(600, 0x37); $recusou = Esperar { (& $rolos) -eq '0233' } 2
+        if ($Fotos) { Start-Sleep -Milliseconds 300; [J]::Foto("$album\hora-errada.png") }
+        [J]::TeclaEm(600, 0x1B)
+        $fechou = (Esperar { [J]::Linhas(600, 6) -eq 0 } 2) -and [J]::Visivel -and -not (& $gravada)
+        Conferir 'plaquinha da hora digita, gira, arrasta e cancela' ($sozinha -and $digitou -and $girou -and $arrastou -and $recusou -and $fechou) "- $sozinha $digitou $girou $arrastou $recusou $fechou"
+        [void](& $abrirPlaca)
+        foreach ($t in 0x30, 0x30) { [J]::TeclaEm(600, $t) }
+        foreach ($t in 0x30, 0x35, 0x0D) { [J]::TeclaEm(601, $t) }
+        Conferir 'escolha da hora' ((Esperar { (& $gravada) -eq '00:05' } 3) -and (Esperar { [J]::Situacao -match '00:05' } 2)) "- $(& $gravada) $([J]::Situacao)"
+        if ($Fotos) { [J]::Foto("$album\hora-escolhida.png") }
+    } else { ConferirMenu 'escolha da hora' $false '- a plaquinha não abriu' }
+    Fechar $p; $p = $null
+    if ($Fotos) {
+        foreach ($lingua in $linguas) {
+            Set-ItemProperty HKCU:\Software\DropGoblin Language $lingua
+            $p = Abrir ''
+            [void](Esperar { [J]::Visivel -and [J]::Situacao } 10)
+            if (& $abrirPlaca) { Start-Sleep -Milliseconds 300; [J]::Foto("$album\$lingua-hora.png") }
+            Fechar $p; $p = $null
+        }
+        Set-ItemProperty HKCU:\Software\DropGoblin Language $linguas[0]
+    }
+    Remove-Item $horario -ErrorAction SilentlyContinue
 
     # A aba das promoções, com a Steam de verdade: procura, escolhe no menu e muda o desconto.
     $lista = "$dados\watched.json"; $precos = "$dados\prices.json"

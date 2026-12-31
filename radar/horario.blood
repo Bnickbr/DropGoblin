@@ -9,29 +9,38 @@ const HORA_AUTOMATICA: i64 = 17
 pub const PAUSA: u64 = 15
 
 const NS_POR_HORA: i64 = 3_600_000_000_000
+const NS_POR_MINUTO: i64 = 60_000_000_000
 
 @derive(Copy, std.Json)
-priv struct Horario { hora: Option<i64> = .None }
+priv struct Horario { hora: Option<i64> = .None, minuto: i64 = 0 }
 
+// No programa, a hora da ronda é quantos minutos ela fica depois da meia-noite.
 pub fn carregar_hora(pasta: str) -> Option<i64> needs { std.sys.Fs } {
-    let h = try { std.json.decode<Horario>(std.sys.Fs.read_text("$pasta\\schedule.json")?)?.hora } catch {
-        std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => .None,
+    let h = try { std.json.decode<Horario>(std.sys.Fs.read_text("$pasta\\schedule.json")?)? } catch {
+        std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => return .None,
     }
-    if h is .Some(n) && n >= 0 && n < 24 { h } else { .None }
+    if h.hora is .Some(n) && n >= 0 && n < 24 && h.minuto >= 0 && h.minuto < 60 { .Some(n * 60 + h.minuto) } else { .None }
 }
 
 pub fn salvar_hora(pasta: str, hora: Option<i64>) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let h = if hora is .Some(n) { Horario { hora: .Some(n / 60), minuto: n % 60 } } else { Horario {} }
     std.sys.Fs.make_dir_all(pasta)?
-    std.sys.Fs.write_atomic("$pasta\\schedule.json", std.json.encode(Horario { hora }))?
+    std.sys.Fs.write_atomic("$pasta\\schedule.json", std.json.encode(h))?
 }
 
 // A que distância da meia-noite em UTC fica a hora da ronda. É ali que o dia vira.
 pub fn inicio_do_dia(hora: Option<i64>) -> i64 needs { std.sys.Clock } fails { std.sys.IoError } {
     let .Some(h) = hora else { return inicio_automatico() }
-    h * NS_POR_HORA - std.sys.Clock.zone_offset(std.sys.Clock.wall())? * 1_000_000_000
+    h * NS_POR_MINUTO - std.sys.Clock.zone_offset(std.sys.Clock.wall())? * 1_000_000_000
 }
 
 pub fn inicio_automatico() -> i64 { HORA_AUTOMATICA * NS_POR_HORA }
+
+// A hora automática no relógio do PC.
+pub fn minuto_automatico() -> i64 needs { std.sys.Clock } fails { std.sys.IoError } {
+    let n = HORA_AUTOMATICA * 60 + std.sys.Clock.zone_offset(std.sys.Clock.wall())? / 60
+    (n % 1440 + 1440) % 1440
+}
 
 // Uma ronda por dia. Com o PC desligado na hora, ela acontece quando ele ligar.
 pub fn hora_de_checar(ultima: i64, agora: std.time.Timestamp, inicio: i64) -> bool {

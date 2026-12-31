@@ -30,7 +30,7 @@ Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma l
 | Rever um jogo antigo | Clique em uma linha de **Já farejados** para abrir a página |
 | Verificar na hora | Clique em **Farejar agora** |
 | Escolher as lojas | Clique em **Ajustes** e marque só as que você usa. Também está no menu do botão direito no ícone |
-| Escolher a hora da ronda diária | Clique em **Ajustes** e depois em **Ronda diária** |
+| Escolher a hora da ronda diária | Clique em **Ajustes** e depois em **Ronda diária**. Gire os números, arraste ou digite |
 | Guardar a janela | Feche no X. O programa continua perto do relógio |
 | Encerrar de vez | Clique com o botão direito no ícone e depois em **Sair** |
 | Ligar ou desligar o início automático | Marque ou desmarque **Iniciar com o Windows** na janela |

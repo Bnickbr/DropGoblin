@@ -72,6 +72,19 @@ pub enum Frase {
     Ajustes,
     RondaDiaria(str),
     HoraAutomatica(str),
+    // A plaquinha de escolher a hora. A pergunta e a dica ficam no balão do goblin.
+    AQueHoras,
+    GireOuDigite,
+    HoraNaoExiste,
+    // Os pedaços da hora, um em cada rolo. A metade do dia é AM ou PM, ou nada.
+    SoHora(i64),
+    EntreHoraEMinuto,
+    MetadeDoDia(i64),
+    // O que o leitor de telas fala.
+    RoloDaHora(str),
+    RoloDoMinuto(str),
+    BotaoCombinado,
+    Cancelar,
     TituloDasLojas,
     TesourosDeAgora,
     JaFarejados,

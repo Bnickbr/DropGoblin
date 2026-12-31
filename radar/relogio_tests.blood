@@ -1,0 +1,108 @@
+// A plaquinha de escolher a hora. Nos testes, Brasília está três horas atrás do UTC.
+namespace radar
+
+fn mostra(r: Relogio, hora: i64, minuto: i64) -> bool { r.hora == hora && r.minuto == minuto }
+
+fn as(hora: i64, minuto: i64) -> Relogio { Relogio { hora, minuto, automatico: false, digito: .None, erro: false } }
+
+test "relogio: abre na hora escolhida, ou na automatica do seu fuso" {
+    provide { RelogioEm("2026-12-31T17:30:00Z", -3) } {
+        let r = abrir_relogio(.Some(9 * 60 + 5))?
+        assert mostra(r, 9, 5) && !r.automatico
+        assert escolha(r) is .Some(545)
+        r = abrir_relogio(.None)?
+        assert mostra(r, 14, 0) && r.automatico
+        assert escolha(r).is_none()
+    }
+    // 17:00 em UTC já é o dia seguinte em Tóquio.
+    provide { RelogioEm("2026-12-31T17:30:00Z", 9) } { assert mostra(abrir_relogio(.None)?, 2, 0) }
+}
+
+test "relogio: girar da a volta e deixa de ser automatico" {
+    assert mostra(girar(as(23, 0), .Hora, 1), 0, 0)
+    assert mostra(girar(as(0, 0), .Hora, -1), 23, 0)
+    // O minuto que dá a volta não mexe na hora.
+    assert mostra(girar(as(9, 59), .Minuto, 1), 9, 0)
+    assert mostra(girar(as(9, 5), .Minuto, -10), 9, 55)
+    let r = as(14, 0)
+    r.automatico = true
+    r.erro = true
+    r = girar(r, .Hora, 1)
+    assert !r.automatico && !r.erro
+}
+
+test "relogio: digitar a hora completa passa para o minuto" {
+    let d = digitar(as(9, 0), .Hora, 1, false)
+    assert mostra(d.relogio, 1, 0) && !d.completo
+    d = digitar(d.relogio, .Hora, 4, false)
+    assert mostra(d.relogio, 14, 0) && d.completo
+    d = digitar(d.relogio, .Minuto, 3, false)
+    assert mostra(d.relogio, 14, 3) && !d.completo
+    d = digitar(d.relogio, .Minuto, 5, false)
+    assert mostra(d.relogio, 14, 35) && d.completo
+    // Nenhuma hora de dois algarismos começa com 7, e nenhum minuto.
+    assert digitar(as(0, 0), .Hora, 7, false).completo
+    assert digitar(as(0, 0), .Minuto, 7, false).completo
+}
+
+test "relogio: algarismo que nao da uma hora e recusado" {
+    let d = digitar(digitar(as(9, 0), .Hora, 2, false).relogio, .Hora, 7, false)
+    assert d.relogio.erro && !d.completo && mostra(d.relogio, 2, 0)
+    // O próximo algarismo ainda completa a hora.
+    d = digitar(d.relogio, .Hora, 3, false)
+    assert mostra(d.relogio, 23, 0) && !d.relogio.erro
+}
+
+test "relogio: em ingles, digitar respeita AM e PM" {
+    // De tarde, 2 é 2 PM.
+    assert mostra(digitar(as(15, 0), .Hora, 2, true).relogio, 14, 0)
+    assert mostra(digitar(as(9, 0), .Hora, 2, true).relogio, 2, 0)
+    let d = digitar(digitar(as(15, 0), .Hora, 1, true).relogio, .Hora, 2, true)
+    assert mostra(d.relogio, 12, 0)
+    d = digitar(digitar(as(9, 0), .Hora, 1, true).relogio, .Hora, 2, true)
+    assert mostra(d.relogio, 0, 0)
+    // Quem digita 18 quer 6 PM.
+    d = digitar(digitar(as(9, 0), .Hora, 1, true).relogio, .Hora, 8, true)
+    assert mostra(d.relogio, 18, 0)
+    assert mostra(trocar_metade(as(9, 5)), 21, 5)
+    assert mostra(trocar_metade(as(21, 5)), 9, 5)
+}
+
+test "relogio: cada lingua escreve a hora do seu jeito" {
+    provide { LinguaPortuguesa } {
+        assert dizer(.SoHora(9)) == "09" && dizer(.EntreHoraEMinuto) == ":" && !tem_metades()
+    }
+    provide { LinguaInglesa } {
+        assert dizer(.SoHora(0)) == "12" && dizer(.SoHora(13)) == "1" && dizer(.MetadeDoDia(13)) == "PM" && tem_metades()
+        assert nome_do_rolo(as(14, 5), .Hora) == "Hour: 2 PM"
+    }
+    provide { LinguaFrancesa } {
+        assert dizer(.SoHora(9)) == "9" && dizer(.EntreHoraEMinuto) == "h"
+        assert nome_do_rolo(as(9, 5), .Minuto) == "Minute\u{A0}: 05"
+    }
+}
+
+test "relogio: arrastar um numero inteiro anda um, e o clique depende do lugar" {
+    assert passos_do_arrasto(300, 300) == 0
+    // Puxar para cima traz o próximo, como no celular.
+    assert passos_do_arrasto(300, 300 - PASSO_DO_ROLO) == 1
+    assert passos_do_arrasto(300, 300 + 2 * PASSO_DO_ROLO + 3) == -2
+    let l = lugar_do_rolo(.Hora, false)
+    assert passo_do_clique(l.y + 5) == -1
+    assert passo_do_clique(l.y + l.a / 2) == 0
+    assert passo_do_clique(fundo_de(l) - 5) == 1
+}
+
+test "relogio: os rolos ficam lado a lado, dentro da placa" {
+    for metades in [false, true] {
+        let h = lugar_do_rolo(.Hora, metades)
+        let m = lugar_do_rolo(.Minuto, metades)
+        assert h.x > PLACA.x && h.x + h.l < m.x
+        assert if metades { m.x + m.l < lugar_da_metade().x } else { m.x + m.l < PLACA.x + PLACA.l }
+        assert rolo_no_ponto(h.x + 5, h.y + 5, metades) is .Some(.Hora)
+        assert rolo_no_ponto(m.x + 5, m.y + 5, metades) is .Some(.Minuto)
+        assert rolo_no_ponto(h.x - 5, h.y + 5, metades).is_none()
+        assert rolo_no_ponto(m.x + 5, m.y - 5, metades).is_none()
+    }
+    assert fundo_de(lugar_do_combinar()) < fundo_de(PLACA)
+}
