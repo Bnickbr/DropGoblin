@@ -162,6 +162,17 @@ test "vigia: um jogo que entrou na lista e ficou sem preco pede outra rodada" {
     }
 }
 
+test "vigia: enquanto a steam nao responde, os precos continuam atrasados" {
+    provide { std.sys.MemFs, http.Client.Stub(.empty()), LinguaPortuguesa, RelogioEm("2026-12-30T17:00:00Z", -3) } {
+        vigiar(PASTA, 10, "A")?
+        let _ = olhou([a_venda(10, "A", 0)])?
+        let c = carregar_caderno(PASTA)
+        c.falhou = true
+        salvar_caderno(PASTA, c)?
+        assert precos_atrasados(PASTA, em(DIA_30), 0)
+    }
+}
+
 test "vigia: a janela percebe o negocio novo" {
     provide { std.sys.MemFs, http.Client.Stub(.empty()) } {
         vigiar(PASTA, 10, "A")?

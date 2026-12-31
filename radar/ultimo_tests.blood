@@ -94,3 +94,12 @@ test "ultimo: nome comprido encolhe no balao para a hora caber" {
         assert fala_do_ultimo(a)?.texto == "Train Sim World® 7: Metrolink Hol… some amanhã às 13:00."
     }
 }
+
+test "ultimo: a despedida aparece so na primeira vez que a janela fecha" {
+    provide { LinguaPortuguesa, std.sys.MemFs } {
+        let .Some(a) = primeira_despedida("C:\\d")? else { assert false; return }
+        assert a.titulo == "Continuo de olho!"
+        assert xml_do_aviso(a).contains("silent")
+        assert primeira_despedida("C:\\d")?.is_none()
+    }
+}

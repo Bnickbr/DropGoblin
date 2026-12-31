@@ -43,7 +43,6 @@ public static class J {
     [DllImport("user32.dll")] static extern IntPtr GetDlgItem(IntPtr h, int i);
     [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowTextW(IntPtr h, StringBuilder s, int n);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
-    [DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr h);
     [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr FindWindowExW(IntPtr pai, IntPtr depois, string c, IntPtr t);
     [DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr h, out int p);
     [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
@@ -66,7 +65,8 @@ public static class J {
     public static bool PorCima { get { R r; GetWindowRect(H, out r); return GetAncestor(WindowFromPoint(new Point((r.l + r.r) / 2, (r.t + r.b) / 2)), 2) == H; } }
     public static bool TelaCheia { get { int s; SHQueryUserNotificationState(out s); return s >= 2 && s <= 4; } }
     public static string Situacao { get { var s = new StringBuilder(512); GetWindowTextW(GetDlgItem(H, 106), s, 512); return s.ToString(); } }
-    public static bool Verificando { get { return !IsWindowEnabled(GetDlgItem(H, 105)); } }
+    // Enquanto procura, o botão diz "Farejando...", em qualquer idioma com reticências.
+    public static bool Verificando { get { return Escrito(105).EndsWith("..."); } }
     // Quantas linhas aparecem no mapa e no histórico.
     public static int Linhas(int primeira, int n) { int v = 0; for (int i = 0; i < n; i++) if (IsWindowVisible(GetDlgItem(H, primeira + i))) v++; return v; }
     // O menu aberto pelo programa, e as teclas para ele.
@@ -238,7 +238,8 @@ try {
         [J]::Apertar(110)
         $menu = Esperar { [J]::MenuAberto } 3
         if ($Fotos) { Start-Sleep -Milliseconds 400; [J]::FotoDaTela("$album\menu-lojas.png") }
-        Teclas 0x28, 0x0D
+        # O primeiro item é o título do menu.
+        Teclas 0x28, 0x28, 0x0D
         $sumiu = Esperar { [J]::Linhas(200, 4) -eq 1 } 3
         $reabriu = Esperar { [J]::MenuAberto } 3
         [J]::Tecla(0x1B)
@@ -247,7 +248,7 @@ try {
         ConferirMenu 'escolha de lojas' ($antes -eq 2 -and $menu -and $sumiu -and $reabriu -and $fechou -and $gravou -and -not [J]::Verificando) "- $antes $menu $sumiu $reabriu $fechou $gravou"
 
         # Marca de novo: o jogo volta na hora, e começa uma busca.
-        [J]::Apertar(110); Teclas 0x28, 0x0D
+        [J]::Apertar(110); Teclas 0x28, 0x28, 0x0D
         $voltou = Esperar { [J]::Linhas(200, 4) -eq 2 } 3
         [void](Esperar { [J]::MenuAberto } 3); [J]::Tecla(0x1B)
         ConferirMenu 'loja marcada pede uma busca' ($voltou -and (Esperar { [J]::Verificando } 3)) "- $voltou"
@@ -302,10 +303,10 @@ try {
     [J]::Apertar(500)
     $menu = Esperar { [J]::MenuAberto } 3
     if ($Fotos) { Start-Sleep -Milliseconds 400; [J]::FotoDaTela("$album\menu-desconto.png") }
-    Teclas 0x28, 0x0D
+    Teclas 0x28, 0x28, 0x0D
     ConferirMenu 'muda o desconto' ($menu -and (Esperar { (& $vigiado)[0].alvo -eq 25 } 3)) "- $([J]::Situacao)"
     [J]::Apertar(500); Teclas 0x26, 0x0D
-    ConferirMenu 'para de vigiar' (Esperar { [J]::Linhas(500, 4) -eq 0 -and (& $vigiado).Count -eq 0 } 3) "- $([J]::Situacao)"
+    ConferirMenu 'para de vigiar' (Esperar { [J]::Linhas(500, 4) -eq 0 -and (& $vigiado).Count -eq 0 -and [J]::Escrito(114) } 3) "- $([J]::Situacao)"
     Fechar $p; $p = $null
 
     if ($Completo) {
@@ -317,7 +318,8 @@ try {
         if (-not (Esperar { [J]::GetForegroundWindow() -eq $outra.Handle } 2)) { $script:ocupado = (Get-Process -Id ([J]::DonoDaFrente) -ErrorAction SilentlyContinue).Name }
         [IO.File]::WriteAllText("$dados\found.json", '')
         [J]::Escrever(114, 'hades'); [J]::Apertar(115)
-        $achou = Esperar { [IO.File]::ReadAllText("$dados\found.json").Length -gt 9 } 20
+        # O programa pode estar gravando o arquivo neste instante.
+        $achou = Esperar { try { [IO.File]::ReadAllText("$dados\found.json").Length -gt 9 } catch { $false } } 20
         $esperou = -not (Esperar { [J]::MenuAberto } 0.6)
         [J]::Trazer()
         $abriu = Esperar { [J]::MenuAberto } 2

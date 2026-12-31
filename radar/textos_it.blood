@@ -45,6 +45,8 @@ pub fn em_italiano(f: Frase) -> str {
         .DicaDoIcone(n) => if n == 0 { "DropGoblin: nessun gioco gratis ora" } else if n == 1 { "DropGoblin: 1 gioco gratis ora" } else { "DropGoblin: $n giochi gratis ora" },
         .Abrir => "Apri",
         .Sair => "Esci",
+        .ContinuoDeOlho => "Resto di guardia!",
+        .PertoDoRelogio => "Resto qui, accanto all'orologio. Clicca sulla mia icona per aprire la finestra.",
 
         .FarejarAgora => "Fiuta ora",
         .BotaoFarejando => "Sto fiutando...",
@@ -52,10 +54,10 @@ pub fn em_italiano(f: Frase) -> str {
         .Ajustes => "Opzioni",
         .RondaDiaria(hora) => "Ronda quotidiana: $hora…",
         .HoraAutomatica(hora) => "Automatico: $hora, dopo il cambio di giochi di Epic",
+        .TituloDasLojas => "Dove fiuto i giochi gratis:",
         .TesourosDeAgora => "Tesori del momento",
         .JaFarejados => "Già fiutati",
         .Pegar => "Prendi",
-        .Olhar => "Guarda",
         .MarcaDeAberta => "✓ aperta",
         .LidaComoAberta => ", pagina aperta",
         .Subir => "Su",
@@ -77,7 +79,10 @@ pub fn em_italiano(f: Frase) -> str {
         .DaParaPegar(prazo) => "Puoi prenderlo $prazo.",
         .OPrimeiroVai(prazo) => "Il primo è disponibile $prazo.",
         .NaoFarejeiTudo => "Qualcosa mi è sfuggito...",
-        .TiveProblemaCom(nomes) => "Ho avuto un problema qui: $nomes.",
+        .NaoConseguiOlhar(nomes) => "Non ho potuto controllare: $nomes. Riprovo tra poco.",
+        .SemInternet => "Non riesco a contattare i negozi. Controlla la connessione.",
+        .OutrasLojas => "altri negozi",
+        .MinhasAnotacoes => "i miei appunti",
         .AindaNaoFarejei => "Non ho ancora fiutato nulla.",
         .CliqueEmFarejar => "Clicca su \"Fiuta ora\".",
         .Combinado => "Ricevuto!",
@@ -99,6 +104,9 @@ pub fn em_italiano(f: Frase) -> str {
         .NaoConseguiComecar => "Non riesco a iniziare.",
         .TentoDeNovo(minutos) => "Riprovo tra $minutos minuti.",
         .SemRelogio => "Non sono riuscito a leggere l'orologio di Windows.",
+        .NaoConseguiSalvar => "Non sono riuscito a salvare.",
+        .VejaODisco => "Controlla che ci sia spazio sul disco e riprova.",
+        .WindowsNaoDeixou => "Windows non mi ha permesso di cambiarlo.",
 
         .AbaGratis => "Gratis",
         .AbaPromocoes => "Offerte",
@@ -107,7 +115,7 @@ pub fn em_italiano(f: Frase) -> str {
         .VigiarUmJogo => "Segui un gioco",
         .Vigiar => "Segui",
         .NomeOuLink => "Nome del gioco o link di Steam",
-        .DicaDaEtiqueta => "Clicca sull'etichetta per cambiare lo sconto o smettere di seguire.",
+        .DicaDaEtiqueta => "Clicca sul gioco per cambiare lo sconto o smettere di seguirlo.",
         .NenhumVigiado => "Nessun gioco nel mirino",
         .EscolhaUmJogo => "Scrivi il nome di un gioco o incolla il link qui sotto.",
         .QualJogoVigio => "Quale gioco seguo?",
@@ -127,16 +135,15 @@ pub fn em_italiano(f: Frase) -> str {
         .JaEDeGraca => "Quello è già gratis!",
         .NaoCustaNada(nome) => "$nome non costa nulla su Steam.",
         .AvisoEm { nome, alvo } => "Ti avviso quando $nome arriva ${artigo_it("a", alvo)} di sconto.",
-        .TudoBem => "Va bene!",
-        .NaoVigioMais(nome) => "Non seguo più $nome.",
+        .PareiDeVigiar => "Non lo seguo più.",
+        .FoiEngano => "Per errore? Il nome è di nuovo nel campo: clicca su \"Segui\".",
         .ListaCheia => "La lista è piena.",
         .VigioNoMaximo(n) => "Seguo fino a $n giochi. Togline uno per aggiungerne un altro.",
         .SteamMuda => "Steam non ha risposto.",
         .TenteDepois => "Riprova tra poco.",
         .Esperando(alvo) => "in attesa ${artigo_it("de", alvo)}",
-        .Dolares(valor) => "${valor.replace(".", ",")}\u{A0}USD",
         .MenorJaVisto => "È il prezzo più basso mai visto!",
-        .RecordeEHoje { menor, hoje } => "Prezzo minimo: $menor. Oggi: $hoje",
+        .JaCustouMenos(menos) => "Negli USA è già costato ${il_it(menos)} in meno.",
         .SemPreco => "ancora senza prezzo",
         .ForaDaVenda => "non in vendita ora",
         .OlhandoOPreco => "guardo il prezzo...",
@@ -147,6 +154,9 @@ pub fn em_italiano(f: Frase) -> str {
         .FicouDeGraca(nome) => "$nome ora è gratis su Steam.",
         .AvisarCom(alvo) => "Avvisa ${artigo_it("da", alvo)} di sconto in su",
         .PararDeVigiar => "Smetti di seguire",
+        .TituloDoDesconto(nome) => "Avvisami quando $nome arriva a:",
+        .DescontoOuMais(alvo) => "$alvo% di sconto o più",
+        .PassoPeloCheapShark => "Passo da CheapShark, che ti porta su Steam.",
 
         .Memoria => "Memoria",
         .ComRotulo { nome, texto } => "$nome: $texto",
@@ -200,4 +210,9 @@ priv fn alle(hora: str) -> str { if hora.starts_with("01") { "all'$hora" } else 
 priv fn comeca_com_vogal(data: str) -> bool { data.starts_with("08") || data.starts_with("11") }
 
 // "del 50%", mas "dell'80%" e "dell'11%". Vale também para "a" e "da".
-priv fn artigo_it(p: str, n: i64) -> str { if n == 8 || n == 11 || (n >= 80 && n < 90) { "${p}ll'$n%" } else { "${p}l $n%" } }
+priv fn artigo_it(p: str, n: i64) -> str { if numero_com_vogal(n) { "${p}ll'$n%" } else { "${p}l $n%" } }
+
+priv fn il_it(n: i64) -> str { if numero_com_vogal(n) { "l'$n%" } else { "il $n%" } }
+
+// Oito, onze, ottanta...
+priv fn numero_com_vogal(n: i64) -> bool { n == 8 || n == 11 || (n >= 80 && n < 90) }

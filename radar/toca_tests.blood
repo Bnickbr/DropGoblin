@@ -44,12 +44,18 @@ test "toca: a luna tem o proprio desenho e o lembrete nao se passa por jogo" {
         assert l.figura == LUA
         assert l.nome == "Olhar os jogos do Prime"
         assert l.detalhe == "Luna · lembrete semanal"
-        assert l.botao == "Olhar"
+        assert l.botao == "Ver"
+        assert !l.da_para_pegar
         let jogo = lembrete_da_luna()
         jogo.titulo = "Bloodshed"
         jogo.tipo = .Some(.Jogo)
         jogo.quando = .Desde(8, 1)
         assert tesouro(jogo)?.detalhe == "Luna · jogo · a partir de 08/01"
+        // Ainda não dá para pegar: o botão não promete.
+        assert tesouro(jogo)?.botao == "Ver"
+        jogo.quando = .Desde(29, 12)
+        assert tesouro(jogo)?.botao == "Pegar"
+        assert tesouro(jogo)?.da_para_pegar
         jogo.tipo = .None
         jogo.quando = .ListaDoMes
         assert tesouro(jogo)?.detalhe == "Luna"
@@ -112,10 +118,24 @@ test "toca: falha de loja aparece na fala, com ou sem jogo" {
         e.problemas = ["Epic", "Adrenaline"]
         let f = fala([], e, false, .None)?
         assert f.titulo == "Não farejei tudo..."
-        assert f.texto == "Tive problema aqui: Epic, Adrenaline."
+        assert f.texto == "Não consegui olhar: Epic, Luna. Logo tento de novo."
         let g = fala([linha(.SemPrazo, 0)], e, false, .None)?
         assert g.titulo == "Farejei 1 tesouro!"
-        assert g.texto == "Tive problema aqui: Epic, Adrenaline."
+        assert g.texto == "Não consegui olhar: Epic, Luna. Logo tento de novo."
+        // O mesmo nome não aparece duas vezes, e os nomes internos viram palavras comuns.
+        e.problemas = ["Luna", "Adrenaline"]
+        assert fala([], e, false, .None)?.texto == "Não consegui olhar: Luna. Logo tento de novo."
+        e.problemas = ["GamerPower", MEMORIA.clone()]
+        assert fala([], e, false, .None)?.texto == "Não consegui olhar: outras lojas, minhas anotações. Logo tento de novo."
+    }
+}
+
+test "toca: com quase tudo fora do ar, o problema deve ser a internet" {
+    provide { LinguaPortuguesa, RelogioEm(NOITE_30, -3) } {
+        let e = estado_vazio()
+        e.ultima_tentativa = em(NOITE_30).ns
+        e.problemas = ["Epic", "Steam", "GOG", "GamerPower"]
+        assert fala([], e, false, .None)?.texto == "Não consegui falar com as lojas. Confira a internet."
     }
 }
 
@@ -191,6 +211,7 @@ test "toca: tudo cabe na janela e nada fica por cima de nada" {
         let c = curso(l)
         assert fundo_de(seta(l, false)) <= c.y && fundo_de(c) <= seta(l, true).y
         assert c.a > MOEDA
+        for baixo in [false, true] { assert seta(l, baixo).l >= 24 && seta(l, baixo).a >= 24 }
     }
     for i in 1..mapa.len() { assert mapa[i].y >= fundo_de(mapa[i - 1]) }
     for i in 1..achados.len() { assert achados[i].y >= fundo_de(achados[i - 1]) }

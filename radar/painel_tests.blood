@@ -173,7 +173,7 @@ test "painel: o estado gravado serve para os dois idiomas" {
         let _ = checou(DIA_30)?
         provide { LinguaInglesa } {
             let e = estado()
-            assert fala([], e, false, .None)?.texto.ends_with(" here: Epic.")
+            assert fala([], e, false, .None)?.texto == "I couldn't check: Epic. I'll try again soon."
             assert texto_do_quando(e.historico[0])? == "Dec 30, 2026"
             for l in e.agora { assert !texto_do_quando(l)?.contains("até") }
         }

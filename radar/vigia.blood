@@ -150,11 +150,11 @@ priv fn aviso_dos_baratos(move baratos: Vec<PrecoDoJogo>) -> Option<Aviso> needs
     .Some(Aviso { titulo: dizer(.BonsNegocios), texto: "${std.text.join(partes, ", ")} ${dizer(.E(ultimo))}", tesouro: false, promocao: true })
 }
 
-// Verdadeiro se a última rodada boa foi antes da ronda de hoje, ou se um jogo entrou na lista
-// depois dela e ainda não tem preço. "inicio" é o de horario.blood.
+// Verdadeiro se a última rodada boa foi antes da ronda de hoje, se a última tentativa falhou, ou
+// se um jogo entrou na lista depois dela e ainda não tem preço. "inicio" é o de horario.blood.
 pub fn precos_atrasados(pasta: str, agora: std.time.Timestamp, inicio: i64) -> bool needs { std.sys.Fs } {
     let c = carregar_caderno(pasta)
-    for j in carregar_vigia(pasta) { if hora_de_checar(c.ultima, agora, inicio) || anotacao(c, j.id).is_none() { return true } }
+    for j in carregar_vigia(pasta) { if c.falhou || hora_de_checar(c.ultima, agora, inicio) || anotacao(c, j.id).is_none() { return true } }
     false
 }
 

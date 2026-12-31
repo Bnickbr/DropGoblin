@@ -58,23 +58,30 @@ test "vitrine: promocao vencida nao continua na janela" {
         assert !e.bom
         assert e.preco == "R$ 73,99"
         assert e.cheio == ""
-        assert e.recorde.starts_with("Menor preço")
+        assert e.recorde == ""
         assert e.link == "https://store.steampowered.com/app/10"
     }
 }
 
-test "vitrine: o recorde em dolar, e o link do cheapshark" {
+test "vitrine: o recorde vira comparacao, sem misturar moedas, e o link do cheapshark" {
     provide { LinguaPortuguesa } {
         let e = uma(preco(10, "Hollow Knight", 50), recorde(299, 749))?
-        assert e.recorde == "Menor preço já visto: US$$ 2,99. Hoje: US$$ 7,49"
+        assert e.recorde == "Nos EUA, já custou 60% menos que hoje."
+        assert e.pelo_cheapshark
         assert e.link == "https://www.cheapshark.com/redirect?dealID=ab%3D"
         assert link_seguro(e.link)
         assert uma(preco(10, "Hades", 75), recorde(624, 624))?.recorde == "É o menor preço já visto!"
         // Sem desconto na Steam, não há oferta: abre a página da loja.
         assert uma(preco(10, "Hades", 0), recorde(624, 2499))?.link == "https://store.steampowered.com/app/10"
+        assert !uma(preco(10, "Hades", 0), recorde(624, 2499))?.pelo_cheapshark
+        // Sem desconto e já no menor preço, ou com diferença de centavos, não há o que contar.
+        assert uma(preco(10, "Hades", 0), recorde(2499, 2499))?.recorde == ""
+        assert uma(preco(10, "Hades", 0), recorde(2498, 2499))?.recorde == ""
+        assert uma(preco(10, "Hades", 0), recorde(10, 0))?.recorde == ""
     }
-    provide { LinguaInglesa } { assert uma(preco(10, "A", 50), recorde(5, 749))?.recorde == "Lowest ever seen: US$$0.05. Today: US$$7.49" }
-    provide { LinguaFrancesa } { assert uma(preco(10, "A", 50), recorde(300, 749))?.recorde == "Prix le plus bas\u{A0}: 3,00\u{A0}USD. Aujourd'hui\u{A0}: 7,49\u{A0}USD" }
+    provide { LinguaInglesa } { assert uma(preco(10, "A", 50), recorde(5, 749))?.recorde == "In the US, it once cost 99% less than today." }
+    provide { LinguaItaliana } { assert uma(preco(10, "A", 50), recorde(150, 750))?.recorde == "Negli USA è già costato l'80% in meno." }
+    provide { LinguaFrancesa } { assert uma(preco(10, "A", 50), recorde(300, 749))?.recorde == "Aux États-Unis, il a déjà coûté 59\u{A0}% de moins." }
 }
 
 test "vitrine: sem preco, fora da venda, de graca e recem-chegado" {
@@ -133,8 +140,11 @@ test "vitrine: o italiano muda o artigo antes de vogal" {
 test "vitrine: a aba cabe no pergaminho e na prancha" {
     for i in 0..CABEM_NO_MAPA {
         for rola in [false, true] {
-            assert dentro(lugar_da_etiqueta(i), MAPA)
-            let e = lugar_da_etiqueta(i)
+            assert dentro(lugar_da_etiqueta(i, rola), MAPA)
+            // A linha inteira abre a escolha do desconto, e não só a etiqueta.
+            let e = lugar_da_etiqueta(i, rola)
+            assert e.l > 300
+            assert dentro(e, lugar_do_tesouro(i))
             assert e.x + e.l <= lugar_do_pegar(i, rola).x
         }
     }

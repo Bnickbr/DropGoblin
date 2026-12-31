@@ -15,6 +15,7 @@ pub struct Etiqueta {
     pub resto: str,
     pub recorde: str,
     pub link: str,
+    pub pelo_cheapshark: bool,
 }
 
 // Primeiro os bons negócios. Em cada grupo, do maior desconto ao menor.
@@ -27,7 +28,7 @@ pub fn vitrine(lista: Vec<Vigiado>, c: Caderno) -> Vec<Etiqueta> needs { Lingua,
 }
 
 priv fn etiqueta(j: Vigiado, a: Option<Anotado>, agora: std.time.Timestamp) -> Etiqueta needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
-    let e = Etiqueta { id: j.id, nome: j.nome.clone(), alvo: j.alvo, desconto: 0, bom: false, marca: "…", preco: "", cheio: "", resto: dizer(.OlhandoOPreco), recorde: "", link: "$STEAM/app/${j.id}" }
+    let e = Etiqueta { id: j.id, nome: j.nome.clone(), alvo: j.alvo, desconto: 0, bom: false, marca: "…", preco: "", cheio: "", resto: dizer(.OlhandoOPreco), recorde: "", link: "$STEAM/app/${j.id}", pelo_cheapshark: false }
     let .Some(x) = a else { return e }
     let p = x.preco
     // Com o PC desligado, a promoção pode ter acabado depois da última rodada.
@@ -45,9 +46,13 @@ priv fn etiqueta(j: Vigiado, a: Option<Anotado>, agora: std.time.Timestamp) -> E
     e.preco = if e.desconto > 0 { p.atual.clone() } else { p.cheio.clone() }
     if e.desconto > 0 { e.cheio = p.cheio.clone() }
     if x.recorde is .Some(r) {
-        e.recorde = if e.desconto > 0 && r.hoje <= r.menor { dizer(.MenorJaVisto) } else { dizer(.RecordeEHoje { menor: em_dolares(r.menor), hoje: em_dolares(r.hoje) }) }
+        let menos = quanto_menos(r)
+        e.recorde = if menos > 0 { dizer(.JaCustouMenos(menos)) } else if e.desconto > 0 && r.hoje <= r.menor { dizer(.MenorJaVisto) } else { "" }
         // Em troca dos dados, o CheapShark pede que a oferta seja aberta por ele.
-        if e.desconto > 0 && !r.negocio.is_empty() { e.link = "$SHARK/redirect?dealID=${r.negocio}" }
+        if e.desconto > 0 && !r.negocio.is_empty() {
+            e.link = "$SHARK/redirect?dealID=${r.negocio}"
+            e.pelo_cheapshark = true
+        }
     }
     e
 }
@@ -56,7 +61,9 @@ priv fn dia_de(ns: i64) -> str needs { Lingua, std.sys.Clock } fails { std.sys.I
     data_curta(std.time.format_date(std.time.local(std.time.Timestamp { ns })?.date), false)
 }
 
-priv fn em_dolares(centavos: i64) -> str needs { Lingua } { dizer(.Dolares("${centavos / 100}.${dois(centavos % 100)}")) }
+// O recorde vem em dólar, e o preço, na moeda da pessoa. A porcentagem compara dólar com
+// dólar e não mistura os dois na tela.
+priv fn quanto_menos(r: Recorde) -> i64 { if r.hoje <= r.menor { 0 } else { (r.hoje - r.menor) * 100 / r.hoje } }
 
 // O que o leitor de telas fala no botão, que na tela só mostra "Ver".
 pub fn descricao_da_etiqueta(e: Etiqueta) -> str needs { Lingua } {

@@ -29,6 +29,16 @@ pub fn marcar_avisadas(pasta: str, linhas: Vec<Linha>) needs { std.sys.Fs } fail
     salvar_abertas(pasta, a)?
 }
 
+// Quem fecha a janela pela primeira vez pode achar que o programa terminou. Só anota e diz uma vez.
+pub fn primeira_despedida(pasta: str) -> Option<Aviso> needs { Lingua, std.sys.Fs } fails { std.sys.IoError } {
+    let marca = "$pasta\\closed.json"
+    if std.sys.Fs.exists(marca)? { return .None }
+    std.sys.Fs.make_dir_all(pasta)?
+    std.sys.Fs.write_atomic(marca, "{}")?
+    // Sem som: a pessoa acabou de clicar, e nada aconteceu.
+    .Some(Aviso { titulo: dizer(.ContinuoDeOlho), texto: dizer(.PertoDoRelogio), tesouro: true })
+}
+
 priv fn chave_do_fim(l: Linha) -> str { "${chave_da_linha(l)}|${l.vence}" }
 
 pub fn ultimo_aviso(linhas: Vec<Linha>) -> Aviso needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {

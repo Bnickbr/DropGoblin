@@ -5,6 +5,9 @@
 #define UNICODE
 #define COBJMACROS
 #include <windows.h>
+#include <initguid.h>
+#include <oleacc.h>
+#include <uiautomation.h>
 #include <commctrl.h>
 #include <dwmapi.h>
 #include <mmsystem.h>
@@ -24,6 +27,7 @@ enum { RELOGIO = 1, QUADRO };
 enum { ROSTOS = 8 };
 enum { MSG_ICONE = WM_APP + 1, MSG_MOSTRAR, MSG_SAIR };
 // Os mesmos números estão em main.blood.
+enum { FAREJAR = 105, FALA = 106, OUTRA_ABA = 116 };
 enum { EV_MOSTRAR = 1, EV_MENU, EV_COMANDO, EV_RELOGIO, EV_CHECOU, EV_SAIR, EV_ESCONDEU, EV_QUADRO,
        EV_TECLA, EV_RODA, EV_APERTOU, EV_ARRASTOU, EV_APARENCIA, EV_PROCUROU, EV_VOLTOU };
 
@@ -121,7 +125,12 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     case MSG_MOSTRAR: anotar(EV_MOSTRAR, (unsigned)w); return 0;
     case MSG_SAIR: anotar(EV_SAIR, 0); return 0;
     case WM_COMMAND:
-        if (campo && (HWND)l == campo) { if (HIWORD(w) == EN_CHANGE) InvalidateRect(campo, NULL, TRUE); return 0; }
+        if (campo && (HWND)l == campo) {
+            if (HIWORD(w) == EN_CHANGE) InvalidateRect(campo, NULL, TRUE);
+            // O contorno do campo muda com o teclado nele.
+            if (tematica && (HIWORD(w) == EN_SETFOCUS || HIWORD(w) == EN_KILLFOCUS)) anotar(EV_APARENCIA, 0);
+            return 0;
+        }
         if (HIWORD(w) == BN_CLICKED) anotar(EV_COMANDO, LOWORD(w));
         return 0;
     case WM_CTLCOLOREDIT: {
@@ -214,13 +223,24 @@ int resgate_criar_janela(int largura, int altura, int porcento) {
 // De quanto em quanto tempo o programa olha o relógio.
 void resgate_minuto(int ms) { SetTimer(janela, RELOGIO, ms, NULL); }
 
+// Pede ao leitor de telas que leia este texto quando ele mudar, sem interromper o que estiver lendo.
+static void avisar_quando_mudar(HWND h) {
+    IAccPropServices *s = NULL;
+    VARIANT v = {.vt = VT_I4, .lVal = Polite};
+    CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
+    if (FAILED(CoCreateInstance(&CLSID_AccPropServices, NULL, CLSCTX_INPROC_SERVER, &IID_IAccPropServices, (void **)&s))) return;
+    IAccPropServices_SetHwndProp(s, h, OBJID_CLIENT, CHILDID_SELF, LiveSetting_Property_GUID, v);
+    IAccPropServices_Release(s);
+}
+
 // tipo: 0 texto, 1 botão, 2 caixa de marcar, 3 botão que o Tab pula, 4 campo de escrever
 int resgate_controle(int tipo, int id) {
-    static const DWORD estilos[] = {SS_OWNERDRAW, WS_TABSTOP | BS_PUSHBUTTON, WS_TABSTOP | BS_AUTOCHECKBOX, BS_PUSHBUTTON,
+    static const DWORD estilos[] = {SS_OWNERDRAW, WS_TABSTOP | BS_PUSHBUTTON | BS_MULTILINE, WS_TABSTOP | BS_AUTOCHECKBOX, BS_PUSHBUTTON,
                                     WS_TABSTOP | ES_AUTOHSCROLL};
     HWND h = CreateWindowExW(tipo == 4 ? WS_EX_CLIENTEDGE : 0, tipo == 4 ? WC_EDITW : tipo ? WC_BUTTONW : WC_STATICW, L"", WS_CHILD | WS_CLIPSIBLINGS | estilos[tipo],
                              0, 0, 0, 0, janela, (HMENU)(INT_PTR)id, NULL, NULL);
     if (h) SendMessageW(h, WM_SETFONT, (WPARAM)fonte, 0);
+    if (h && id == FALA) avisar_quando_mudar(h);
     if (h && tipo == 4) {
         campo = h;
         SendMessageW(h, EM_SETLIMITTEXT, 300, 0);
@@ -242,14 +262,16 @@ void resgate_texto(int id, const wchar_t *texto) {
     wchar_t antes[512];
     HWND h = GetDlgItem(janela, id);
     GetWindowTextW(h, antes, ARRAYSIZE(antes));
-    if (lstrcmpW(antes, texto)) SetWindowTextW(h, texto);
+    if (!lstrcmpW(antes, texto)) return;
+    SetWindowTextW(h, texto);
+    if (id == FALA) NotifyWinEvent(EVENT_OBJECT_LIVEREGIONCHANGED, h, OBJID_CLIENT, CHILDID_SELF);
 }
 
 void resgate_dica(const wchar_t *texto) { lstrcpynW(dica, texto, ARRAYSIZE(dica)); }
 
 void resgate_ler_campo(wchar_t *texto, int tamanho) { GetWindowTextW(campo, texto, tamanho); }
 
-void resgate_ativar(int id, int sim) { EnableWindow(GetDlgItem(janela, id), sim); }
+int resgate_com_foco(int id) { return GetFocus() == GetDlgItem(janela, id); }
 int resgate_na_frente(void) { return GetForegroundWindow() == janela; }
 int resgate_marcada(int id) { return IsDlgButtonChecked(janela, id) == BST_CHECKED; }
 void resgate_marcar(int id, int sim) { CheckDlgButton(janela, id, sim ? BST_CHECKED : BST_UNCHECKED); }
@@ -364,12 +386,13 @@ int resgate_icone(const wchar_t *dica) {
     return Shell_NotifyIconW(novo ? NIM_ADD : NIM_MODIFY, &icone);
 }
 
-// Um menu é montado item a item e depois aberto. O item 0 é uma linha separadora.
+// Um menu é montado item a item e depois aberto. O item 0 é uma linha separadora. "marca" soma
+// 1, com o sinal de marcado; 2, apagado, que serve de título; e 4, no alto de outra coluna.
 static HMENU menu;
 
-void resgate_menu_item(int id, const wchar_t *texto, int marcado) {
+void resgate_menu_item(int id, const wchar_t *texto, int marca) {
     if (!menu) menu = CreatePopupMenu();
-    if (id) AppendMenuW(menu, MF_STRING | (marcado ? MF_CHECKED : 0), id, texto);
+    if (id) AppendMenuW(menu, MF_STRING | (marca & 1 ? MF_CHECKED : 0) | (marca & 2 ? MF_GRAYED : 0) | (marca & 4 ? MF_MENUBREAK : 0), id, texto);
     else AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
 }
 
@@ -402,6 +425,11 @@ static int tecla(MSG *m) {
         if (m->hwnd == campo) anotar(EV_COMANDO, GetDlgCtrlID(campo));
         else SendMessageW(m->hwnd, BM_CLICK, 0, 0);
         return 1;
+    }
+    if (m->message == WM_KEYDOWN && (m->hwnd == janela || IsChild(janela, m->hwnd))) {
+        if (m->wParam == VK_ESCAPE) { PostMessageW(janela, WM_CLOSE, 0, 0); return 1; }
+        if (m->wParam == VK_F5) { anotar(EV_COMANDO, FAREJAR); return 1; }
+        if (m->wParam == VK_TAB && GetKeyState(VK_CONTROL) < 0) { anotar(EV_COMANDO, OUTRA_ABA); return 1; }
     }
     if (m->hwnd == campo) return 0;
     if (m->message != WM_KEYDOWN || m->wParam < VK_PRIOR || m->wParam > VK_DOWN || m->wParam == VK_LEFT || m->wParam == VK_RIGHT) return 0;

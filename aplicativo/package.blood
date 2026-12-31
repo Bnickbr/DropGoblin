@@ -6,7 +6,7 @@ Package {
         symbols: ["resgate_*", "GdiplusStartup", "Gdip*", "FindResourceW", "LoadResource", "LockResource", "SizeofResource", "SHCreateMemStream", "IUnknown_AtomicRelease", "BitBlt"]
         windows: Link {
             c_sources: ["ponte.c"]
-            libs: ["user32", "shell32", "gdi32", "comctl32", "advapi32", "runtimeobject", "gdiplus", "shlwapi", "dwmapi", "winmm"]
+            libs: ["user32", "shell32", "gdi32", "comctl32", "advapi32", "runtimeobject", "ole32", "gdiplus", "shlwapi", "dwmapi", "winmm"]
             // Programa sem terminal.
             ld_flags: ["-Wl,/SUBSYSTEM:WINDOWS"]
         }

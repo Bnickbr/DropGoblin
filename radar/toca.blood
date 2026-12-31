@@ -7,7 +7,7 @@ pub const BAU: i32 = 102
 pub const GEMA: i32 = 103
 pub const LUA: i32 = 104
 
-pub struct Tesouro { pub figura: i32, pub nome: str, pub detalhe: str, pub pressa: bool, pub botao: str }
+pub struct Tesouro { pub figura: i32, pub nome: str, pub detalhe: str, pub pressa: bool, pub da_para_pegar: bool, pub botao: str }
 
 pub struct Fala { pub titulo: str, pub texto: str }
 
@@ -33,12 +33,14 @@ pub fn tesouro(l: Linha) -> Tesouro needs { Lingua, std.sys.Clock } fails { std.
     if l.tipo is .Some(tipo) { partes.push(nome_do_tipo(tipo)) }
     let p = prazo(l)?
     if !p.is_empty() { partes.push(p) }
+    let da = da_para_pegar(l)?
     Tesouro {
         figura: if l.loja == "Luna" { LUA } else if dlc { GEMA } else { BAU },
         nome: if dlc { l.titulo[0..l.titulo.len() - 6].clone() } else { titulo_da_linha(l) },
         detalhe: std.text.join(partes, " · "),
         pressa: dias_que_faltam(l)? is .Some(0 | 1),
-        botao: if so_para_olhar(l) { dizer(.Olhar) } else { dizer(.Pegar) },
+        da_para_pegar: da,
+        botao: if da { dizer(.Pegar) } else { dizer(.Ver) },
     }
 }
 
@@ -49,7 +51,14 @@ pub fn texto_do_achado(l: Linha) -> str needs { Lingua, std.sys.Clock } fails { 
     "${l.loja} · ${texto_do_quando(l)?}"
 }
 
-priv fn so_para_olhar(l: Linha) -> bool { l.quando is .Lembrete | .ListaDoMes }
+priv fn da_para_pegar(l: Linha) -> bool needs { std.sys.Clock } fails { std.sys.IoError } {
+    match l.quando {
+        .Lembrete => false,
+        .ListaDoMes => false,
+        .Desde(dia, mes) => ja_passou(dia, mes)?,
+        _ => true,
+    }
+}
 
 pub fn quantos_tesouros(linhas: Vec<Linha>) -> u64 {
     let n: u64 = 0
@@ -96,10 +105,7 @@ pub fn fala(linhas: Vec<Linha>, e: Estado, verificando: bool, hora: Option<i64>)
         return Fala { titulo: dizer(.Farejando), texto: dizer(.UmInstante) }
     }
     let n = quantos_tesouros(linhas)
-    let problema = ""
-    if !e.problemas.is_empty() {
-        problema = dizer(.TiveProblemaCom(std.text.join([nome_da_fonte(f) for f in e.problemas], ", ")))
-    }
+    let problema = o_que_faltou(e.problemas)
     if n > 0 {
         return Fala {
             titulo: if n == 1 { dizer(.FarejeiUm) } else { dizer(.Farejei(n)) },
@@ -114,6 +120,19 @@ pub fn fala(linhas: Vec<Linha>, e: Estado, verificando: bool, hora: Option<i64>)
         return Fala { titulo: dizer(.JaOlhouALuna), texto: dizer(.EOLembreteDoPrime) }
     }
     Fala { titulo: dizer(.NadaPorAqui), texto: farejo_de_novo(e.ultima, hora)? }
+}
+
+const MUITAS_LOJAS: u64 = 3
+
+// O balão é curto e fala com quem não conhece os sites por trás. A lista completa diz tudo.
+priv fn o_que_faltou(fontes: Vec<str>) -> str needs { Lingua } {
+    let nomes: Vec<str> = []
+    for f in fontes {
+        let nome = if f == MEMORIA { dizer(.MinhasAnotacoes) } else if f == "Adrenaline" { "Luna" } else if f == "GamerPower" { dizer(.OutrasLojas) } else { f.clone() }
+        if !nomes.contains(nome) { nomes.push(nome) }
+    }
+    if nomes.is_empty() { return "" }
+    if nomes.len() >= MUITAS_LOJAS { dizer(.SemInternet) } else { dizer(.NaoConseguiOlhar(std.text.join(nomes, ", "))) }
 }
 
 priv fn sobre_o_primeiro(l: Linha, quantos: u64) -> str needs { Lingua, std.sys.Clock } fails { std.sys.IoError } {
@@ -238,8 +257,8 @@ pub fn cabem(l: Lista) -> u64 { match l { .Mapa => CABEM_NO_MAPA, .Historico => 
 // As duas setas da rolagem e, entre elas, o curso por onde a moeda anda.
 pub fn seta(l: Lista, baixo: bool) -> Lugar {
     match l {
-        .Mapa => Lugar { x: 506, y: if baixo { 402 } else { 198 }, l: 22, a: 22 },
-        .Historico => Lugar { x: 494, y: if baixo { 548 } else { 498 }, l: 18, a: 18 },
+        .Mapa => Lugar { x: 505, y: if baixo { 401 } else { 197 }, l: 24, a: 24 },
+        .Historico => Lugar { x: 491, y: if baixo { 545 } else { 495 }, l: 24, a: 24 },
     }
 }
 
@@ -268,10 +287,13 @@ pub fn inicio_no_ponto(l: Lista, y: i32, total: u64) -> u64 {
 pub enum Aba { Gratis, Promocoes }
 
 pub fn lugar_da_aba(a: Aba) -> Lugar {
-    match a { .Gratis => Lugar { x: 262, y: 158, l: 92, a: 34 }, .Promocoes => Lugar { x: 354, y: 158, l: 140, a: 34 } }
+    match a { .Gratis => Lugar { x: 250, y: 158, l: 104, a: 34 }, .Promocoes => Lugar { x: 354, y: 158, l: 140, a: 34 } }
 }
 
-pub fn lugar_da_etiqueta(i: u64) -> Lugar { Lugar { x: 34, y: lugar_do_tesouro(i).y + 6, l: 62, a: 46 } }
+// A linha inteira do jogo vigiado abre a escolha do desconto, até onde começa o "Ver".
+pub fn lugar_da_etiqueta(i: u64, rola: bool) -> Lugar {
+    Lugar { x: 34, y: lugar_do_tesouro(i).y + 2, l: lugar_do_pegar(i, rola).x - 38, a: 54 }
+}
 
 pub fn lugar_do_campo() -> Lugar { Lugar { x: 44, y: 507, l: 352, a: 34 } }
 

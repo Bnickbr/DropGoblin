@@ -36,10 +36,13 @@ struct Cena {
     tesouros: Vec<radar.Tesouro>,
     achados: Vec<Achado>,
     etiquetas: Vec<radar.Etiqueta>,
-    // Quantos bons negócios há na lista inteira.
+    // Quantos jogos grátis e quantos bons negócios há nas listas inteiras.
+    gratis: u64,
     bons: u64,
     // Há uma busca de jogo em curso.
     procurando: bool,
+    // O teclado está no campo de escrever.
+    escrevendo: bool,
     // A lista do pergaminho, seja qual for a aba.
     mapa: Rolagem,
     historico: Rolagem,
@@ -100,8 +103,8 @@ fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro
         .Promocoes => { promocoes(p, c); prancha_de_vigiar(p, c) },
     }
     caixa_de_marcar(p, c.iniciar, false)
-    let _ = texto(p, radar.dizer(.IniciarComOWindows), em(44, 576, 238, 23), .Comum, 135, CREME, ESQUERDA, false)
-    let _ = texto(p, c.ronda, em(44, 597, 238, 19), .Comum, 118, CREME_APAGADO, ESQUERDA, false)
+    let _ = texto(p, radar.dizer(.IniciarComOWindows), em(44, 576, 238, 23), .Comum, 140, CREME, ESQUERDA, false)
+    let _ = texto(p, c.ronda, em(44, 597, 238, 19), .Comum, 120, CREME_APAGADO, ESQUERDA, false)
     botao_escuro(p, radar.dizer(.Ajustes), radar.lugar_dos_ajustes(), false, false)
     botao_farejar(p, c.verificando, false)
     let _ = Gdi.fechar_tela(p.g)
@@ -111,7 +114,7 @@ fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro
     let rola = c.mapa.total > radar.CABEM_NO_MAPA
     abas(q, c, true)
     let i: u64 = 0
-    for x in c.tesouros { botao_pegar(q, x.botao, radar.lugar_do_pegar(i, rola), true); i = i + 1 }
+    for x in c.tesouros { botao_pegar(q, x.botao, radar.lugar_do_pegar(i, rola), .Aceso); i = i + 1 }
     i = 0
     for _x in c.achados {
         let l = radar.lugar_do_achado(i)
@@ -120,11 +123,13 @@ fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro
     }
     i = 0
     for e in c.etiquetas {
+        let l = radar.lugar_da_etiqueta(i, rola)
+        placa(q, em(l.x + 1, l.y + 1, l.l - 2, l.a - 2), 8, 0x12FFF3C9, 0x12FFF3C9, COBRE, 14)
         etiqueta(q, e, i, true)
-        botao_pegar(q, radar.dizer(.Ver), radar.lugar_do_pegar(i, rola), true)
+        botao_pegar(q, radar.dizer(.Ver), radar.lugar_do_pegar(i, rola), .Aceso)
         i = i + 1
     }
-    if c.aba is .Promocoes && !c.procurando { botao_pegar(q, radar.dizer(.Vigiar), radar.lugar_do_vigiar(), true) }
+    if c.aba is .Promocoes && !c.procurando { botao_pegar(q, radar.dizer(.Vigiar), radar.lugar_do_vigiar(), .Aceso) }
     setas(q, .Mapa, c.mapa, true)
     setas(q, .Historico, c.historico, true)
     caixa_de_marcar(q, c.iniciar, true)
@@ -135,16 +140,18 @@ fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro
 
 // O balão cresce para baixo quando o recado ocupa duas linhas.
 fn balao(p: Papel, f: radar.Fala) needs { Gdi } {
-    let recado = em(280, 45, 250, 38)
-    let linhas = texto(p, f.texto, recado, .Comum, 125, 0, ESQUERDA, true)
-    let altura = if linhas > 1 { 76 } else { 60 }
+    let recado = em(282, 44, 250, 40)
+    let linhas = texto(p, f.texto, recado, .Comum, 140, 0, ESQUERDA, true)
+    let altura = if linhas > 1 { 78 } else { 62 }
     placa(p, em(270, 14, 268, altura), 13, 0xFFFFF8E6, 0xFFF1DFB6, TINTA, 18)
     // O bico cobre um pedaço da borda.
     forma(p, [272, 48, 248, 68, 272, 64], 0xFFF7EACB)
     risco(p, [270, 48, 248, 68, 270, 64], TINTA, 18)
-    let _ = texto(p, f.titulo, em(280, 19, 254, 26), .Titulo, 170, TINTA, ESQUERDA, false)
-    let _ = texto(p, f.texto, recado, .Comum, 125, TINTA_CLARA, ESQUERDA, true)
+    let _ = texto(p, f.titulo, em(282, 19, 252, 26), .Titulo, 170, TINTA, ESQUERDA, false)
+    let _ = texto(p, f.texto, recado, .Comum, 140, TINTA_CLARA, ESQUERDA, true)
 }
+
+const LUGAR_DA_DICA: radar.Lugar = radar.Lugar { x: 98, y: 428, l: 430, a: 22 }
 
 fn mapa(mut d: Desenho, p: Papel, c: Cena) needs { Gdi, Dentro, radar.Lingua } {
     if c.tesouros.is_empty() { sem_tesouro(p, c); return }
@@ -155,18 +162,22 @@ fn mapa(mut d: Desenho, p: Papel, c: Cena) needs { Gdi, Dentro, radar.Lingua } {
         let l = radar.lugar_do_tesouro(i)
         let b = radar.lugar_do_pegar(i, rola)
         por_figura(mut d, p, x.figura, em(40, l.y + 5, 48, 48))
-        let _ = texto(p, x.nome, em(98, l.y + 7, b.x - 102, 24), .Forte, 155, TINTA, ESQUERDA, false)
-        let _ = texto(p, x.detalhe, em(98, l.y + 29, b.x - 102, 20), if x.pressa { .Forte } else { .Comum }, 130, if x.pressa { PRESSA } else { TINTA_CLARA }, ESQUERDA, false)
-        botao_pegar(p, x.botao, b, false)
+        let _ = texto(p, x.nome, em(98, l.y + 7, b.x - 102, 24), .Forte, 160, TINTA, ESQUERDA, false)
+        let _ = texto(p, x.detalhe, em(98, l.y + 29, b.x - 102, 20), if x.pressa { .Forte } else { .Comum }, 140, if x.pressa { PRESSA } else { TINTA_CLARA }, ESQUERDA, false)
+        botao_pegar(p, x.botao, b, if x.da_para_pegar { .Ouro } else { .Discreto })
         i = i + 1
     }
     setas(p, .Mapa, c.mapa, false)
-    let _ = texto(p, radar.dizer(.ComoPegar), em(98, 429, 390, 20), .Inclinada, 120, TINTA_CLARA, ESQUERDA, false)
+    let _ = texto(p, radar.dizer(.ComoPegar), LUGAR_DA_DICA, .Comum, 130, TINTA, ESQUERDA, false)
 }
 
 fn nome_da_aba(c: Cena, a: radar.Aba) -> str needs { radar.Lingua } {
-    if a is .Gratis { return radar.dizer(.AbaGratis) }
-    if c.bons == 0 { radar.dizer(.AbaPromocoes) } else { "${radar.dizer(.AbaPromocoes)} (${c.bons})" }
+    let (nome, n) = match a {
+        // Com a aba aberta, a própria lista já mostra quantos são.
+        .Gratis => (radar.dizer(.AbaGratis), if c.aba is .Gratis { 0 } else { c.gratis }),
+        .Promocoes => (radar.dizer(.AbaPromocoes), c.bons),
+    }
+    if n == 0 { nome } else { "$nome ($n)" }
 }
 
 fn mesma_aba(a: radar.Aba, b: radar.Aba) -> bool { (a is .Gratis) == (b is .Gratis) }
@@ -195,30 +206,34 @@ fn promocoes(p: Papel, c: Cena) needs { Gdi, radar.Lingua } {
         // Com o recorde, são três linhas.
         let y = if e.recorde.is_empty() { l.y + 7 } else { l.y + 1 }
         etiqueta(p, e, i, false)
-        let _ = texto(p, e.nome, em(100, y, largura, 22), .Forte, 150, TINTA, ESQUERDA, false)
-        let resto = trecho(p, "Steam", em(100, y + 20, largura, 19), .Comum, 125, TINTA_CLARA)
-        for (s, letra, cor) in [(e.preco.clone(), Letra.Forte, if e.bom { PRESSA } else { TINTA_CLARA }), (e.cheio.clone(), Letra.Riscada, TINTA_CLARA), (e.resto.clone(), Letra.Comum, TINTA_CLARA)] {
+        let _ = texto(p, e.nome, em(100, y, largura, 22), .Forte, 160, TINTA, ESQUERDA, false)
+        let inicio = em(100, y + if e.recorde.is_empty() { 21 } else { 17 }, largura, 20)
+        let resto = trecho(p, e.preco, inicio, .Forte, 150, if e.bom { PRESSA } else { TINTA })
+        for (s, letra) in [(e.cheio.clone(), Letra.Riscada), (e.resto.clone(), Letra.Comum)] {
             if s.is_empty() { continue }
-            // A medida do Windows não conta os espaços das pontas.
-            resto = trecho(p, "·", radar.Lugar { x: resto.x + 5, y: resto.y, l: resto.l - 5, a: resto.a }, .Comum, 125, TINTA_CLARA)
-            resto = radar.Lugar { x: resto.x + 5, y: resto.y, l: resto.l - 5, a: resto.a }
-            resto = trecho(p, s, resto, letra, 125, cor)
+            if resto.x > inicio.x { resto = depois(resto, 8) }
+            resto = trecho(p, s, resto, letra, 140, TINTA_CLARA)
         }
-        let _ = texto(p, e.recorde, em(100, y + 37, largura, 18), .Inclinada, 115, TINTA_CLARA, ESQUERDA, false)
-        botao_pegar(p, radar.dizer(.Ver), b, false)
+        // O desconto esperado é o que o clique na linha muda.
+        if !e.bom && !e.preco.is_empty() && resto.l > 14 { risco(p, [resto.x + 6, resto.y + 9, resto.x + 9, resto.y + 12, resto.x + 12, resto.y + 9], TINTA_CLARA, 16) }
+        let _ = texto(p, e.recorde, em(100, y + 33, largura, 18), .Comum, 120, TINTA_CLARA, ESQUERDA, false)
+        botao_pegar(p, radar.dizer(.Ver), b, if e.bom { .Ouro } else { .Discreto })
         i = i + 1
     }
     setas(p, .Mapa, c.mapa, false)
-    let _ = texto(p, radar.dizer(.DicaDaEtiqueta), em(60, 429, 450, 20), .Inclinada, 120, TINTA_CLARA, ESQUERDA, false)
+    let _ = texto(p, radar.dizer(.DicaDaEtiqueta), LUGAR_DA_DICA, .Comum, 130, TINTA, ESQUERDA, false)
 }
+
+fn depois(l: radar.Lugar, n: i32) -> radar.Lugar { radar.Lugar { x: l.x + n, y: l.y, l: l.l - n, a: l.a } }
 
 // Uma etiqueta de preço, um pouco torta. Vermelha quando o desconto chegou ao que você pediu.
 fn etiqueta(p: Papel, e: radar.Etiqueta, i: u64, acesa: bool) needs { Gdi } {
-    let l = radar.lugar_da_etiqueta(i)
-    let _ = Gdi.mover(p.g, px(p, l.x + 30).to_f32(), px(p, l.y + 23).to_f32(), 0)
+    let l = radar.lugar_do_tesouro(i)
+    let _ = Gdi.mover(p.g, px(p, l.x + 30).to_f32(), px(p, l.y + 29).to_f32(), 0)
     let _ = Gdi.girar(p.g, -14.0, 0)
     let corpo: Vec<i32> = [-26, 0, -14, -14, 24, -14, 27, -11, 27, 11, 24, 14, -14, 14, -26, 0, -14, -14]
-    if acesa { risco(p, corpo, LUZ, 60) }
+    // O contorno escuro por fora separa a luz do pergaminho, que também é claro.
+    if acesa { risco(p, corpo, TINTA, 90); risco(p, corpo, LUZ, 60) }
     forma(p, corpo, if e.bom { ETIQUETA_BOA } else { ETIQUETA_COMUM })
     risco(p, corpo, CONTORNO, 22)
     placa(p, em(-17, -3, 6, 6), 3, 0xFFF3E2B8, 0xFFF3E2B8, CONTORNO, 15)
@@ -229,9 +244,8 @@ fn etiqueta(p: Papel, e: radar.Etiqueta, i: u64, acesa: bool) needs { Gdi } {
 
 fn prancha_de_vigiar(p: Papel, c: Cena) needs { Gdi, radar.Lingua } {
     let _ = texto(p, radar.dizer(.VigiarUmJogo), em(50, 472, 400, 24), .Titulo, 160, CREME, ESQUERDA, false)
-    placa(p, radar.lugar_do_campo(), 7, 0xFF1D130D, 0xFF1D130D, 0xFFA07F48, 14)
-    let nome = if c.procurando { "..." } else { radar.dizer(.Vigiar) }
-    botao_pegar(p, nome, radar.lugar_do_vigiar(), false)
+    placa(p, radar.lugar_do_campo(), 7, 0xFF1D130D, 0xFF1D130D, if c.escrevendo { 0xFFFFD25A } else { 0xFFC49C5C }, if c.escrevendo { 22 } else { 14 })
+    botao_pegar(p, radar.dizer(.Vigiar), radar.lugar_do_vigiar(), if c.procurando { .Discreto } else { .Ouro })
 }
 
 // O caminho sai da mão do goblin e passa por cada tesouro.
@@ -252,8 +266,8 @@ fn sem_tesouro(p: Papel, c: Cena) needs { Gdi } {
         risco(p, [268, 328, 292, 352], TRILHA, 80)
         risco(p, [292, 328, 268, 352], TRILHA, 80)
     }
-    let _ = texto(p, c.vazio.titulo, em(40, 366, 480, 26), .Forte, 155, TINTA, CENTRO, false)
-    let _ = texto(p, c.vazio.texto, em(40, 391, 480, 22), .Comum, 130, TINTA_CLARA, CENTRO, false)
+    let _ = texto(p, c.vazio.titulo, em(40, 365, 480, 26), .Forte, 160, TINTA, CENTRO, false)
+    let _ = texto(p, c.vazio.texto, em(40, 391, 480, 22), .Comum, 140, TINTA_CLARA, CENTRO, false)
 }
 
 fn largura_do_achado(c: Cena) -> i32 {
@@ -265,14 +279,19 @@ fn prancha(mut d: Desenho, p: Papel, c: Cena) needs { Gdi, Dentro, radar.Lingua 
     let i: u64 = 0
     for x in c.achados {
         let y = radar.lugar_do_achado(i).y
-        por_figura(mut d, p, MOEDA, em(36, y + 2, 20, 20))
-        let _ = texto(p, x.nome, em(62, y, 236, 23), .Comum, 130, CREME, ESQUERDA, false)
-        let _ = texto(p, x.detalhe, em(300, y, 130, 23), .Comum, 125, CREME_APAGADO, ESQUERDA, false)
-        if x.aberta { let _ = texto(p, radar.dizer(.MarcaDeAberta), em(424, y, 66, 23), .Comum, 125, VERDE, ESQUERDA, false) }
+        por_figura(mut d, p, MOEDA, em(42, y + 2, 20, 20))
+        let _ = texto(p, x.nome, em(68, y, 230, 23), .Comum, 140, CREME, ESQUERDA, false)
+        let _ = texto(p, x.detalhe, em(304, y, 126, 23), .Comum, 130, CREME_APAGADO, ESQUERDA, false)
+        if x.aberta {
+            let _ = texto(p, radar.dizer(.MarcaDeAberta), em(424, y, 66, 23), .Comum, 130, VERDE, ESQUERDA, false)
+        } else {
+            // A linha é um botão, e nada mais nela diria isso.
+            risco(p, [474, y + 8, 478, y + 12, 474, y + 16], CREME_APAGADO, 16)
+        }
         i = i + 1
     }
     if c.achados.is_empty() {
-        let _ = texto(p, radar.dizer(.HistoricoVazio), em(50, 508, 440, 24), .Inclinada, 130, CREME_APAGADO, ESQUERDA, false)
+        let _ = texto(p, radar.dizer(.HistoricoVazio), em(50, 508, 440, 24), .Inclinada, 140, CREME_APAGADO, ESQUERDA, false)
     }
     setas(p, .Historico, c.historico, false)
 }
@@ -296,15 +315,24 @@ fn setas(p: Papel, l: radar.Lista, r: Rolagem, acesas: bool) needs { Gdi } {
     }
 }
 
+// O ouro é só para o que dá para pegar agora.
+@derive(Copy)
+enum Brilho { Ouro, Discreto, Aceso }
+
 // O lugar inclui a margem em que cabem a sombra e a luz.
-fn botao_pegar(p: Papel, nome: str, l: radar.Lugar, aceso: bool) needs { Gdi } {
+fn botao_pegar(p: Papel, nome: str, l: radar.Lugar, brilho: Brilho) needs { Gdi } {
     let b = em(l.x + 3, l.y + 3, l.l - 6, l.a - 8)
-    if aceso {
-        placa(p, em(b.x - 2, b.y - 2, b.l + 4, b.a + 4), 11, LUZ, LUZ, COBRE, 10)
-    } else {
-        placa(p, em(b.x, b.y + 2, b.l, b.a), 9, 0x60000000, 0x60000000, 0, 0)
+    match brilho {
+        .Aceso => placa(p, em(b.x - 2, b.y - 2, b.l + 4, b.a + 4), 11, LUZ, LUZ, TINTA, 20),
+        .Ouro => placa(p, em(b.x, b.y + 2, b.l, b.a), 9, 0x60000000, 0x60000000, 0, 0),
+        .Discreto => {},
     }
-    placa(p, b, 9, if aceso { 0xFFFFEBA6 } else { 0xFFFFDB6E }, if aceso { 0xFFFFB93C } else { 0xFFE89F1E }, COBRE, 16)
+    let (de, ate): (u32, u32) = match brilho {
+        .Aceso => (0xFFFFEBA6, 0xFFFFB93C),
+        .Ouro => (0xFFFFDB6E, 0xFFE89F1E),
+        .Discreto => (0xFFF6E6BE, 0xFFE2C78F),
+    }
+    placa(p, b, 9, de, ate, COBRE, if brilho is .Discreto { 14 } else { 16 })
     let _ = texto(p, nome, em(b.x + 3, b.y, b.l - 6, b.a - 1), .Forte, 140, TINTA, CENTRO, false)
 }
 

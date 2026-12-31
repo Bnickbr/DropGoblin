@@ -65,8 +65,8 @@ test "gramatica: nome de jogo ou de lista vem depois de dois pontos, e nao de um
     for f in [Frase.NaoAbriAPagina("Lista"), .LinkInseguro("Lista")] {
         for t in nos_cinco(f) { assert t.ends_with(": Lista.") }
     }
-    for t in nos_cinco(.TiveProblemaCom("Epic, Steam")) {
-        assert t.ends_with(": Epic, Steam.")
+    for t in nos_cinco(.NaoConseguiOlhar("Epic, Steam")) {
+        assert t.contains(": Epic, Steam. ")
         for preposicao in [" com:", " with:", " con:", " avec\u{A0}:"] { assert !t.contains(preposicao) }
     }
 }
@@ -74,7 +74,7 @@ test "gramatica: nome de jogo ou de lista vem depois de dois pontos, e nao de um
 test "gramatica: em frances todo dois pontos leva espaco antes" {
     provide { LinguaFrancesa } {
         assert texto_da_falha(Falha { fonte: "Epic", motivo: .ListaVazia }).starts_with("Epic\u{A0}: ")
-        assert descricao(Tesouro { figura: BAU, nome: "Crab", detalhe: "Epic", pressa: false, botao: "Voir" }) == "Voir\u{A0}: Crab. Epic"
+        assert descricao(Tesouro { figura: BAU, nome: "Crab", detalhe: "Epic", pressa: false, da_para_pegar: false, botao: "Voir" }) == "Voir\u{A0}: Crab. Epic"
     }
 }
 
@@ -128,4 +128,10 @@ test "gramatica: o goblin fala ingles com contracoes" {
 
 test "gramatica: o nome do botao vem entre aspas" {
     assert nos_cinco(.CliqueEmFarejar) == ["Clique em \"Farejar agora\".", "Click \"Sniff now\".", "Haz clic en «Olfatear ahora».", "Clicca su \"Fiuta ora\".", "Clique sur «\u{A0}Flairer maintenant\u{A0}»."]
+}
+
+test "gramatica: o italiano muda o artigo da comparacao de preco" {
+    assert em_italiano(.JaCustouMenos(60)) == "Negli USA è già costato il 60% in meno."
+    assert em_italiano(.JaCustouMenos(80)) == "Negli USA è già costato l'80% in meno."
+    assert em_italiano(.JaCustouMenos(8)) == "Negli USA è già costato l'8% in meno."
 }

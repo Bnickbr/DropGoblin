@@ -39,7 +39,9 @@ extern service Gdi {
     fn soltar_familia(f: u64) -> i32 = "GdipDeleteFontFamily"
     fn fonte(familia: u64, tamanho: f32, estilo: i32, unidade: i32, mut f: u64) -> i32 = "GdipCreateFont"
     fn soltar_fonte(f: u64) -> i32 = "GdipDeleteFont"
-    fn formato(opcoes: i32, lingua: u16, mut f: u64) -> i32 = "GdipCreateStringFormat"
+    fn formato_exato(mut f: u64) -> i32 = "GdipStringFormatGetGenericTypographic"
+    fn copiar_formato(f: u64, mut novo: u64) -> i32 = "GdipCloneStringFormat"
+    fn opcoes(f: u64, valor: i32) -> i32 = "GdipSetStringFormatFlags"
     fn alinhar(f: u64, modo: i32) -> i32 = "GdipSetStringFormatAlign"
     fn alinhar_altura(f: u64, modo: i32) -> i32 = "GdipSetStringFormatLineAlign"
     fn cortar(f: u64, modo: i32) -> i32 = "GdipSetStringFormatTrimming"
@@ -63,6 +65,9 @@ const PONTO: i32 = 2
 const COM_TRANSPARENCIA: i32 = 0xE200B
 const DADOS: u64 = 10
 const COPIA_SIMPLES: u32 = 0xCC0020
+// Letras sem corte nas bordas, e os espaços do fim entram na medida.
+const LETRA_INTEIRA: i32 = 0x4804
+const UMA_LINHA: i32 = 0x1000
 
 // "g" é onde se desenha, e "dpi", a escala: 96 é 100%.
 @derive(Copy)
@@ -79,7 +84,6 @@ fn abrir_papel(dc: u64, dpi: i32) -> Papel needs { Gdi } {
     let g: u64 = 0
     let _ = Gdi.abrir_tela(dc, mut g)
     let _ = Gdi.suavizar(g, 4)
-    let _ = Gdi.suavizar_texto(g, 5)
     Papel { g, dpi }
 }
 
@@ -181,13 +185,19 @@ fn escrever(p: Papel, s: str, l: radar.Lugar, letra: Letra, tamanho: i32, cor: u
         .Inclinada => ("Segoe UI", 2),
         .Riscada => ("Segoe UI", 8),
     }
+    // Encaixar as letras nos pixels gruda o número na palavra seguinte com a letra dos títulos.
+    let _ = Gdi.suavizar_texto(p.g, if letra is .Titulo { 4 } else { 5 })
     let familia: u64 = 0
     let fonte: u64 = 0
     let formato: u64 = 0
     let pincel: u64 = 0
     if Gdi.familia(radar.utf16z(nome), 0, mut familia) != 0 { let _ = Gdi.familia_comum(mut familia) }
     let _ = Gdi.fonte(familia, decimos(p, tamanho), estilo, PONTO, mut fonte)
-    let _ = Gdi.formato(if varias { 0 } else { 0x1000 }, 0, mut formato)
+    // O formato comum do Windows alarga o espaço entre as letras. Este usa a medida da própria fonte.
+    let modelo: u64 = 0
+    let _ = Gdi.formato_exato(mut modelo)
+    let _ = Gdi.copiar_formato(modelo, mut formato)
+    let _ = Gdi.opcoes(formato, if varias { LETRA_INTEIRA } else { LETRA_INTEIRA + UMA_LINHA })
     let _ = Gdi.cortar(formato, 3)
     let _ = Gdi.alinhar(formato, lado)
     let _ = Gdi.alinhar_altura(formato, if varias { 0 } else { CENTRO })
@@ -203,8 +213,7 @@ fn escrever(p: Papel, s: str, l: radar.Lugar, letra: Letra, tamanho: i32, cor: u
     let _ = Gdi.soltar_formato(formato)
     let _ = Gdi.soltar_fonte(fonte)
     let _ = Gdi.soltar_familia(familia)
-    // O Windows soma uma folga de um terço da letra.
-    Medida { linhas, largura: (caixa[2] * 96.0 / p.dpi.to_f32()).to_i32() - tamanho / 30 }
+    Medida { linhas, largura: (caixa[2] * 96.0 / p.dpi.to_f32()).to_i32() }
 }
 
 // Devolve quantas linhas o texto ocupa.
