@@ -74,6 +74,7 @@ const VIGIAR: i32 = 115
 // Não é um controle: é o que a ponte manda com Ctrl+Tab.
 const OUTRA_ABA: i32 = 116
 const BAU: i32 = 117
+const BAIXAR: i32 = 118
 // Na aba das promoções, este é o botão "Ver".
 const PEGAR: i32 = 200
 const ACHADO: i32 = 300
@@ -198,7 +199,9 @@ fn checar() -> u8 needs { Ponte, http.Client, radar.Lingua, std.sys.Clock, std.s
     // Primeiro os jogos grátis: nada que aconteça com os preços pode calar este aviso.
     let erro = notificar(aviso)
     let barato = try { radar.olhar_precos(radar.pasta_dos_dados()?)? } catch { radar.FalhaMemoria { .. } | std.sys.IoError { .. } => .None }
-    if notificar(barato) != 0 { 1 } else { erro }
+    if notificar(barato) != 0 { erro = 1 }
+    let versao = try { radar.procurar_versao(radar.pasta_dos_dados()?)? } catch { radar.FalhaMemoria { .. } | std.sys.IoError { .. } => .None }
+    if notificar(versao) != 0 { 1 } else { erro }
 }
 
 fn notificar(x: Option<radar.Aviso>) -> u8 needs { Ponte } {
@@ -351,6 +354,7 @@ fn comando(mut t: Tela, id: i32) needs { Ponte, Gdi, Dentro, radar.Janela, radar
     if id == VERIFICAR { verificar(mut t) }
     if id == INICIAR { trocar_inicio(mut t) }
     if id == AJUSTES { ajustar(mut t) }
+    if id == BAIXAR { baixar_versao_nova(mut t) }
     if id == ABA_GRATIS { trocar_aba(mut t, .Gratis) }
     if id == ABA_PROMOCOES { trocar_aba(mut t, .Promocoes) }
     if id == OUTRA_ABA { trocar_aba(mut t, if t.aba is .Gratis { .Promocoes } else { .Gratis }) }
@@ -531,6 +535,7 @@ fn montar() needs { Ponte, radar.Lingua } {
     Ponte.dica(radar.utf16z(radar.dizer(.NomeOuLink)))
     por(CAIXA, INICIAR)
     por(TEXTO, RONDA)
+    por(BOTAO, BAIXAR)
     por(BOTAO, AJUSTES)
     por(BOTAO, VERIFICAR)
     por(ROLO, ROLO_HORA)
@@ -612,6 +617,7 @@ fn montar_cena(t: Tela) -> Cena needs { Ponte, radar.Lingua, std.sys.Clock, std.
         iniciar: Ponte.marcada(INICIAR) != 0,
         verificando: t.verificando,
         ronda: radar.ronda(t.estado)?,
+        versao: if radar.versao_nova(t.pasta) is .Some(v) { radar.dizer(.BaixarVersao(v)) } else { "" },
     }
 }
 
@@ -707,7 +713,7 @@ fn arrumar_placa(c: Cena) needs { Ponte, radar.Lingua } {
     for i in achados..radar.CABEM_NA_BUSCA { esconder(JOGO_ACHADO + i.to_i32()) }
     if c.busca.is_none() { esconder(SETAS + 4); esconder(SETAS + 5) }
     if !com_placa(c) { esconder(CANCELAR); return }
-    for id in [ABA_GRATIS, ABA_PROMOCOES, TITULO_MAPA, TITULO_HISTORICO, TITULO_CAMPO, CAMPO, VIGIAR, INICIAR, RONDA, AJUSTES, VERIFICAR, BAU] { esconder(id) }
+    for id in [ABA_GRATIS, ABA_PROMOCOES, TITULO_MAPA, TITULO_HISTORICO, TITULO_CAMPO, CAMPO, VIGIAR, INICIAR, RONDA, BAIXAR, AJUSTES, VERIFICAR, BAU] { esconder(id) }
     for i in 0..radar.CABEM_NO_MAPA.to_i32() { esconder(PEGAR + i); esconder(ETIQUETA + i); esconder(JA_PEGUEI + i) }
     for i in 0..radar.CABEM_NO_HISTORICO.to_i32() { esconder(ACHADO + i) }
     for i in 0i32..4 { esconder(SETAS + i) }
@@ -748,7 +754,13 @@ fn arrumar(c: Cena, tematica: bool) needs { Ponte, radar.Lingua } {
     if c.bau.is_empty() { esconder(BAU) } else { colocar(BAU, radar.lugar_do_bau(), c.bau) }
     arrumar_campo(c, tematica)
     colocar(INICIAR, radar.lugar_do_iniciar(), radar.dizer(.IniciarComOWindows))
-    colocar(RONDA, radar.lugar_da_ronda(), c.ronda)
+    if c.versao.is_empty() {
+        colocar(RONDA, radar.lugar_da_ronda(), c.ronda)
+        esconder(BAIXAR)
+    } else {
+        esconder(RONDA)
+        colocar(BAIXAR, radar.lugar_da_versao(), c.versao)
+    }
     colocar(AJUSTES, radar.lugar_dos_ajustes(), radar.dizer(.Ajustes))
     colocar(VERIFICAR, radar.lugar_do_farejar(), if c.verificando { radar.dizer(.BotaoFarejando) } else { radar.dizer(.FarejarAgora) })
     let rola = c.mapa.total > radar.CABEM_NO_MAPA
@@ -977,6 +989,11 @@ fn parar(mut t: Tela, e: radar.Etiqueta) needs { Ponte, Gdi, Dentro, radar.Lingu
     Ponte.texto(CAMPO, radar.utf16z(e.nome))
     dizer_recado(mut t, radar.dizer(.PareiDeVigiar), radar.dizer(.FoiEngano))
     Ponte.focar(CAMPO)
+}
+
+fn baixar_versao_nova(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Janela, radar.Lingua, std.sys.Clock, std.sys.Fs } {
+    try { radar.Janela.abrir(radar.PAGINA_DA_VERSAO)? } catch { radar.FalhaAviso { .. } => { dizer_recado(mut t, radar.dizer(.NaoDeuCerto), radar.dizer(.NaoAbriAPagina("GitHub"))); return } }
+    dizer_recado(mut t, radar.dizer(.AbriAPagina), radar.dizer(.BaixeEAbra))
 }
 
 fn abrir_negocio(mut t: Tela, e: radar.Etiqueta) needs { Ponte, Gdi, Dentro, radar.Janela, radar.Lingua, std.sys.Clock, std.sys.Fs } {

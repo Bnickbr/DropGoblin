@@ -51,6 +51,13 @@ pub enum Frase {
     MaisJogos(u64),
     NaoConseguiVerTudo,
 
+    // O aviso de versão nova. O número vem como "0.17.0".
+    SaiuVersaoNova,
+    CliqueParaVerAVersao(str),
+    // Cabe em 220 pontos, embaixo de "Iniciar com o Windows".
+    BaixarVersao(str),
+    BaixeEAbra,
+
     // O prazo vem depois do nome do jogo: "Anna's Quest some hoje às 13:00."
     UltimoAviso,
     // Sempre dois ou mais.

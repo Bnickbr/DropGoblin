@@ -1,0 +1,58 @@
+// O aviso de versão nova. As respostas têm o formato da API do GitHub, lida em 31/12/2026.
+namespace radar
+
+const CAMINHO_DA_VERSAO: str = "/repos/Bnickbr/DropGoblin/releases/latest"
+
+fn lancamento(tag: str) -> str { "{\"id\":503697782,\"html_url\":\"https://exemplo.com/outro\",\"tag_name\":\"$tag\",\"draft\":false}" }
+
+// Uma versão que será sempre maior que a do programa.
+const FUTURA: str = "9000.1.2"
+
+test "versao: compara numeros, e nao letras" {
+    assert mais_nova("0.10.0", "0.9.9") && mais_nova("1.0.0", "0.99.99") && mais_nova("0.9.10", "0.9.9")
+    assert !mais_nova("0.9.9", "0.10.0") && !mais_nova("0.17.0", "0.17.0")
+    assert limpar_versao("v0.17.0") is .Some(v) && v == "0.17.0"
+    assert limpar_versao("0.017.0") is .Some(v) && v == "0.17.0"
+    for estranha in ["", "v", "1.2", "1.2.3.4", "1.2.x", "1.2.3-beta", "1..3", "99999.1.1", "<b>1.2.3", "-1.2.3"] { assert limpar_versao(estranha).is_none() }
+    assert limpar_versao(VERSAO) is .Some(v) && v == VERSAO
+}
+
+test "versao: avisa uma vez por versao, e a janela continua mostrando" {
+    provide { LinguaPortuguesa, std.sys.MemFs, http.Client.Stub(.empty()) } {
+        assert versao_nova(PASTA).is_none()
+        http.ClientStubCtrl.on_get(CAMINHO_DA_VERSAO, 200, lancamento("v$FUTURA"))
+        assert procurar_versao(PASTA)? is .Some(a) && a.texto.contains(FUTURA) && !a.promocao
+        assert procurar_versao(PASTA)?.is_none()
+        assert versao_nova(PASTA) is .Some(v) && v == FUTURA
+    }
+}
+
+test "versao: a mesma versao, uma antiga ou uma resposta estranha nao dizem nada" {
+    for tag in [VERSAO, "v0.0.1", "outra coisa"] {
+        provide { LinguaPortuguesa, std.sys.MemFs, http.Client.Stub(.empty()) } {
+            http.ClientStubCtrl.on_get(CAMINHO_DA_VERSAO, 200, lancamento(tag))
+            assert procurar_versao(PASTA)?.is_none() && versao_nova(PASTA).is_none()
+        }
+    }
+}
+
+test "versao: sem versao publicada, ou sem internet, fica quieto e lembra o que ja sabia" {
+    provide { LinguaPortuguesa, std.sys.MemFs, http.Client.Stub(.empty()) } {
+        http.ClientStubCtrl.on_get(CAMINHO_DA_VERSAO, 404, "{\"message\":\"Not Found\"}")
+        assert procurar_versao(PASTA)?.is_none() && versao_nova(PASTA).is_none()
+        std.sys.Fs.make_dir_all(PASTA)?
+        std.sys.write_text("$PASTA\\latest.json", "{\"versao\":\"$FUTURA\"}")?
+        assert procurar_versao(PASTA)?.is_none() && versao_nova(PASTA) is .Some(v) && v == FUTURA
+    }
+}
+
+test "versao: o arquivo gravado tambem e conferido, e a pagina e sempre a do projeto" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all(PASTA)?
+        for ruim in ["{estragado", "{\"versao\":\"clique aqui\"}", "{\"versao\":\"0.0.1\"}"] {
+            std.sys.write_text("$PASTA\\latest.json", ruim)?
+            assert versao_nova(PASTA).is_none()
+        }
+        assert link_seguro(PAGINA_DA_VERSAO) && PAGINA_DA_VERSAO.starts_with("https://github.com/Bnickbr/DropGoblin/")
+    }
+}

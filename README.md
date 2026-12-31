@@ -90,6 +90,8 @@ In the **Deals** tab, the goblin grabs a magnifying glass and watches the price 
 
 **Security:** it only opens `https` links that passed a check, trims odd names coming from the stores, and never asks for a password, an account or administrator rights.
 
+**New version:** along with the daily hunt, the app asks GitHub for the latest version. If there is a newer one, it sends a notification and shows **Get version** below "Start with Windows". The button opens the download page. The app never downloads or installs anything by itself.
+
 The app does not use your accounts. Its data stays in `%LOCALAPPDATA%\DropGoblin`, and the uninstaller asks whether you want to delete it.
 
 ## What it shows

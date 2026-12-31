@@ -90,6 +90,8 @@ Na aba **Promoções**, o goblin pega uma lupa e vigia o preço dos jogos que vo
 
 **Segurança:** ele só abre links `https` que passaram por uma conferência, corta nomes estranhos vindos das lojas e não pede senha, conta nem permissão de administrador.
 
+**Versão nova:** junto com a ronda diária, o programa pergunta ao GitHub qual é a última versão. Se houver uma mais nova, manda uma notificação e mostra **Baixar a versão** embaixo de "Iniciar com o Windows". O botão abre a página de download. Ele nunca baixa nem instala nada sozinho.
+
 O programa não usa suas contas. Os dados ficam em `%LOCALAPPDATA%\DropGoblin`, e a desinstalação pergunta se você quer apagá-los.
 
 ## O que ele mostra

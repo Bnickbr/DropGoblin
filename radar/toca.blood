@@ -313,6 +313,9 @@ pub fn lugar_do_iniciar() -> Lugar { Lugar { x: 20, y: 576, l: 220, a: 24 } }
 
 pub fn lugar_da_ronda() -> Lugar { Lugar { x: 46, y: 599, l: 234, a: 17 } }
 
+// Toma o lugar da última ronda quando há versão nova.
+pub fn lugar_da_versao() -> Lugar { Lugar { x: 42, y: 597, l: 238, a: 21 } }
+
 pub fn lugar_dos_ajustes() -> Lugar { Lugar { x: 284, y: 575, l: 104, a: 41 } }
 
 pub fn lugar_do_farejar() -> Lugar { Lugar { x: 388, y: 575, l: 154, a: 41 } }

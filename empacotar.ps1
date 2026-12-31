@@ -7,6 +7,10 @@ $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $exe = Join-Path $PSScriptRoot 'aplicativo\DropGoblin.exe'
 
+# Com números diferentes, o programa avisaria de uma versão nova sem haver, ou nunca avisaria.
+$versoes = @{ 'radar\versao.blood' = 'VERSAO: str = "([\d.]+)"'; 'aplicativo\package.blood' = 'version: "([\d.]+)"'; 'instalador\instalador.iss' = 'AppVersion=([\d.]+)' }.GetEnumerator() | ForEach-Object { [regex]::Match([IO.File]::ReadAllText("$PSScriptRoot\$($_.Key)"), $_.Value).Groups[1].Value }
+if (@($versoes | Select-Object -Unique).Count -ne 1) { throw "A versão não é a mesma nos três arquivos: $versoes" }
+
 # Sem isto, o programa só abriria em processadores com AVX2, de 2013 para cá.
 $env:BLOOD_CPU = 'generic'
 blood build --release aplicativo.main -o aplicativo/DropGoblin.exe

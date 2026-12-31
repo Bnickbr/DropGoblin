@@ -40,6 +40,10 @@ pub fn em_espanhol(f: Frase) -> str {
         .MaisJogos(n) => "$n juegos más",
         .NaoConseguiVerTudo => "No pude revisarlo todo",
 
+        .SaiuVersaoNova => "Hay una versión nueva de DropGoblin",
+        .CliqueParaVerAVersao(v) => "Es la $v. Haz clic para abrir el goblin y descargarla.",
+        .BaixarVersao(v) => "Descargar la versión $v",
+        .BaixeEAbra => "Descarga el instalador y ábrelo. Tu lista y el cofre siguen ahí.",
         .UltimoAviso => "¡Último aviso!",
         .VariosSomem(n) => "$n juegos desaparecen en menos de un día.",
         .DicaDoIcone(n) => if n == 0 { "DropGoblin: ningún juego gratis ahora" } else if n == 1 { "DropGoblin: 1 juego gratis ahora" } else { "DropGoblin: $n juegos gratis ahora" },

@@ -66,6 +66,8 @@ struct Cena {
     iniciar: bool,
     verificando: bool,
     ronda: str,
+    // O que diz o botão de baixar a versão nova, se houver uma.
+    versao: str,
 }
 
 @derive(Copy)
@@ -123,7 +125,7 @@ fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro
     }
     caixa_de_marcar(p, c.iniciar, false)
     let _ = texto(p, radar.dizer(.IniciarComOWindows), em(44, 576, 238, 23), .Comum, 140, CREME, ESQUERDA, false)
-    let _ = texto(p, c.ronda, em(44, 597, 238, 19), .Comum, 120, CREME_APAGADO, ESQUERDA, false)
+    if c.versao.is_empty() { let _ = texto(p, c.ronda, em(44, 597, 238, 19), .Comum, 120, CREME_APAGADO, ESQUERDA, false) } else { baixar_versao(p, c.versao, false) }
     botao_escuro(p, radar.dizer(.Ajustes), radar.lugar_dos_ajustes(), false, false)
     botao_farejar(p, c.verificando, false)
     if com_placa(c) {
@@ -174,6 +176,7 @@ fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro
     setas(q, .Mapa, c.mapa, true)
     setas(q, .Historico, c.historico, true)
     caixa_de_marcar(q, c.iniciar, true)
+    if !c.versao.is_empty() { baixar_versao(q, c.versao, true) }
     botao_escuro(q, radar.dizer(.Ajustes), radar.lugar_dos_ajustes(), false, true)
     if !c.verificando { botao_farejar(q, false, true) }
     let _ = Gdi.fechar_tela(q.g)
@@ -534,6 +537,17 @@ priv fn botao_farejar(p: Papel, parado: bool, aceso: bool) needs { Gdi, radar.Li
 priv fn botao_escuro(p: Papel, nome: str, l: radar.Lugar, parado: bool, aceso: bool) needs { Gdi } {
     placa(p, em(l.x + 3, l.y + 3, l.l - 6, l.a - 7), 9, if aceso { 0xFF6B4C34 } else { 0xFF4A3526 }, if aceso { 0xFF4A3322 } else { 0xFF2E1F16 }, if aceso { LUZ } else if parado { 0xFF7D6236 } else { 0xFFE0A63A }, if aceso { 22 } else { 16 })
     let _ = texto(p, nome, em(l.x + 6, l.y + 3, l.l - 12, l.a - 8), .Forte, 140, if parado { CREME_APAGADO } else { 0xFFFFD98A }, CENTRO, false)
+}
+
+// Uma seta para baixo e o texto dourado, no lugar da última ronda.
+priv fn baixar_versao(p: Papel, nome: str, aceso: bool) needs { Gdi } {
+    let l = radar.lugar_da_versao()
+    if aceso { placa(p, em(l.x + 1, l.y + 1, l.l - 2, l.a - 2), 6, 0xFF4A3322, 0xFF4A3322, LUZ, 16) }
+    let cor: u32 = if aceso { LUZ } else { 0xFFFFD25A }
+    risco(p, [l.x + 10, l.y + 5, l.x + 10, l.y + 13], cor, 18)
+    risco(p, [l.x + 6, l.y + 10, l.x + 10, l.y + 14, l.x + 14, l.y + 10], cor, 18)
+    risco(p, [l.x + 5, l.y + 17, l.x + 15, l.y + 17], cor, 18)
+    let _ = texto(p, nome, em(l.x + 21, l.y + 1, l.l - 24, l.a - 3), .Forte, 125, cor, ESQUERDA, false)
 }
 
 priv fn caixa_de_marcar(p: Papel, sim: bool, acesa: bool) needs { Gdi } {

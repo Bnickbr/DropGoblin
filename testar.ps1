@@ -429,6 +429,7 @@ try {
         $pegos = @((& $pego 'Avisado' 'Epic' 8999), (& $pego 'Outro (DLC)' 'Steam' 2490), (& $pego 'Sem preco' 'Luna' 0), (& $pego 'The Witcher 3: Wild Hunt - Complete Edition' 'GOG' 12999), (& $pego 'Hollow Knight' 'GOG' 4699), (& $pego 'Hades' 'Epic' 7399))
         $casos = [ordered]@{
             bau         = @((& $caro (& $ate 14) 8999), (& $caro (Jogo 'Divinity: Original Sin - Enhanced Edition' 'GOG' 'Ate' 90) 12999), (Jogo 'Bloodshed' 'Luna' 'Disponivel' 99), $lembrete)
+            versao      = @(& $ate 80)
             bau_cheio   = @(Jogo 'Avisado' 'Epic' 'Ate' 80)
             prazos      = @((& $ate 0.5), (& $ate 14), (Jogo 'Dia certo' 'GOG' @{ NoDia = @{ '0' = '2027-01-09' } } 300), (Jogo 'Desde (DLC)' 'Luna' @{ Desde = @{ '0' = 8; '1' = 1 } } 700 'Dlc'))
             luna        = @($lembrete, (Jogo '' 'Luna' 'ListaDoMes' 99 $null), (Jogo 'Bloodshed' 'Luna' 'Disponivel' 99), (Jogo 'Sem prazo' 'Epic' 'SemPrazo' 0 $null))
@@ -449,12 +450,13 @@ try {
             foreach ($c in $casos.Keys) {
                 $problemas = if ($c -like 'falha*') { 'Epic', 'Adrenaline' } elseif ($c -eq 'memoria') { 'memoria' } else { @() }
                 if ($c -like 'bau*') { [IO.File]::WriteAllText($guardado, (ConvertTo-Json @{ pegos = $pegos } -Depth 5 -Compress)) } else { Remove-Item $guardado -ErrorAction SilentlyContinue }
+                if ($c -eq 'versao') { [IO.File]::WriteAllText("$dados\latest.json", '{"versao":"10.12.3"}') } else { Remove-Item "$dados\latest.json" -ErrorAction SilentlyContinue }
                 Gravar $casos[$c] $agora $(if ($c -eq 'vazio') { @() } else { $vistos }) $problemas
                 $p = Abrir ''
                 if (Esperar { [J]::Visivel -and [J]::Situacao } 10) { [J]::Foto("$album\$lingua-$c.png"); $n++ }
                 if ($c -eq 'bau') { [J]::Apertar(117); [void](Esperar { [J]::Linhas(630, 5) -eq 5 } 3); [J]::Apertar(631); Start-Sleep -Milliseconds 300; [J]::Foto("$album\$lingua-bau-placa.png"); [J]::TeclaEm(630, 0x1B); [void](Esperar { [J]::Linhas(300, 3) -eq 3 } 3) }
                 $esperadas = "$(if ($c -eq 'bau_cheio') { 0 } else { [Math]::Min(4, $casos[$c].Count) }) $(if ($c -eq 'vazio') { 0 } else { 3 }) False"
-                if ("$([J]::Linhas(200, 4)) $([J]::Linhas(300, 3)) $([J]::Verificando)" -ne $esperadas) { $erradas += "$lingua-$c" }
+                if ("$([J]::Linhas(200, 4)) $([J]::Linhas(300, 3)) $([J]::Verificando)" -ne $esperadas -or [J]::Linhas(118, 1) -ne [int]($c -eq 'versao') -or [J]::Linhas(107, 1) -ne [int]($c -ne 'versao')) { $erradas += "$lingua-$c" }
                 Fechar $p; $p = $null
             }
         }

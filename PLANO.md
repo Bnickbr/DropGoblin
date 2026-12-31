@@ -605,3 +605,19 @@ Pronto em 31/12/2026, na versão 0.16.0. São 239 testes sem acesso às lojas, t
 - **Arquivos:** `claimed.json`, gravado só pela janela. Em `state.json`, cada jogo ganhou `valor`, e os arquivos antigos continuam valendo.
 - **Conferido no programa de verdade:** guardar com dois cliques, desfazer pela plaquinha e as fotos nos cinco idiomas.
 - **Não conferido:** alto contraste do Windows e leitor de telas.
+
+## Aviso de versão nova: resultado
+
+Pronto em 31/12/2026, na versão 0.17.0. São 244 testes sem acesso às lojas, todos passando.
+
+- **Como funciona:** junto com cada ronda, o programa pergunta à [API do GitHub](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) qual é a última versão publicada. Se for mais nova, manda uma notificação, uma vez por versão, e o botão de baixar toma o lugar da linha "Última ronda".
+- **Segurança:** da resposta, só entram os três números da versão. O endereço que se abre é fixo no programa. Nada é baixado nem instalado sozinho.
+- **Com o repositório privado, não funciona:** o GitHub responde que não existe, e o programa fica quieto. Passa a valer quando o repositório for aberto e tiver uma versão publicada.
+- **Conferido no programa de verdade:** o botão nos cinco idiomas e um clique, que abriu a página.
+- **Não conferido:** a volta completa, com uma versão publicada de verdade.
+
+### Para publicar uma versão
+
+1. Mude o número em `radar/versao.blood`, `aplicativo/package.blood` e `instalador/instalador.iss`. O `empacotar.ps1` para se eles forem diferentes.
+2. Rode `testar.ps1 -Completo` e depois `empacotar.ps1`.
+3. No GitHub, crie uma versão (Release) com a etiqueta `v` e o número, como `v0.17.0`, e anexe o `DropGoblin-Setup.exe`. Sem a etiqueta nesse formato, ninguém é avisado. Rascunhos e versões de teste também não contam.

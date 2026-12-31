@@ -1,0 +1,74 @@
+// O aviso de versão nova. O programa só avisa e abre a página: quem baixa e instala é você.
+// O que já se sabe fica em latest.json, gravado só por quem faz a ronda.
+namespace radar
+
+// Tem de ser a mesma de aplicativo/package.blood e do instalador. O empacotar.ps1 confere.
+pub const VERSAO: str = "0.17.0"
+
+// Fixa de propósito: nenhum endereço vindo da resposta é aberto.
+pub const PAGINA_DA_VERSAO: str = "https://github.com/Bnickbr/DropGoblin/releases/latest"
+const CONSULTA_DA_VERSAO: str = "https://api.github.com/repos/Bnickbr/DropGoblin/releases/latest"
+
+@derive(std.Json)
+priv struct Lancamento { tag_name: str }
+
+// "avisada" é a última versão que virou notificação.
+@derive(std.Json)
+priv struct VersaoVista { versao: str = "", avisada: str = "" }
+
+// Pergunta ao GitHub e devolve o aviso, uma vez por versão. Sem resposta, fica quieto.
+pub fn procurar_versao(pasta: str) -> Option<Aviso> needs { http.Client, Lingua, std.sys.Fs } fails { std.sys.IoError } {
+    let v = try { consultar_versao()? } catch { FalhaConsulta { .. } => return .None }
+    let vista = carregar_vista(pasta)
+    let nova = mais_nova(v, VERSAO) && vista.avisada != v
+    if vista.versao == v && !nova { return .None }
+    std.sys.Fs.make_dir_all(pasta)?
+    std.sys.Fs.write_atomic("$pasta\\latest.json", std.json.encode(VersaoVista { versao: v.clone(), avisada: if nova { v.clone() } else { vista.avisada.clone() } }))?
+    if nova { .Some(Aviso { titulo: dizer(.SaiuVersaoNova), texto: dizer(.CliqueParaVerAVersao(v)), tesouro: false }) } else { .None }
+}
+
+// A que a janela oferece, se for mais nova que esta.
+pub fn versao_nova(pasta: str) -> Option<str> needs { std.sys.Fs } {
+    let .Some(v) = limpar_versao(carregar_vista(pasta).versao) else { return .None }
+    if mais_nova(v, VERSAO) { .Some(v) } else { .None }
+}
+
+priv fn consultar_versao() -> str needs { http.Client } fails { FalhaConsulta } {
+    let req = http.ClientRequest.get(CONSULTA_DA_VERSAO).with_timeout(http.ClientTimeout { total_ms: 20_000 })
+    // O GitHub recusa quem não se identifica.
+    req = try { req.with_header("User-Agent", "DropGoblin")? } catch { _ => fail FalhaConsulta { motivo: .ConsultaFalhou("User-Agent") } }
+    let r = try { http.Client.execute(req)?.filter_status_ok()? } catch { e => fail FalhaConsulta { motivo: .ConsultaFalhou(e.describe()) } }
+    let .Some(v) = limpar_versao(decodificar<Lancamento>(texto_de(r)?)?.tag_name) else { fail FalhaConsulta { motivo: .FormatoInesperado(.Some("tag_name")) } }
+    v
+}
+
+priv fn carregar_vista(pasta: str) -> VersaoVista needs { std.sys.Fs } {
+    try { std.json.decode<VersaoVista>(std.sys.Fs.read_text("$pasta\\latest.json")?)? } catch {
+        std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => VersaoVista {},
+    }
+}
+
+// "v0.17.0" vira "0.17.0". O texto é refeito com os números, e nada mais passa.
+fn limpar_versao(tag: str) -> Option<str> {
+    let .Some(n) = numeros(if tag.starts_with("v") { tag[1..tag.len()].clone() } else { tag.clone() }) else { return .None }
+    .Some("${n[0]}.${n[1]}.${n[2]}")
+}
+
+priv fn numeros(v: str) -> Option<Vec<u64>> {
+    let partes = v.split(".")
+    if partes.len() != 3 { return .None }
+    let r: Vec<u64> = []
+    for p in partes {
+        if p.is_empty() || p.len() > 4 { return .None }
+        for i in 0..p.len() { if p.byte(i) < '0' || p.byte(i) > '9' { return .None } }
+        r.push(std.num.parse_u64(p) ?? 0)
+    }
+    .Some(r)
+}
+
+fn mais_nova(a: str, b: str) -> bool {
+    let .Some(x) = numeros(a) else { return false }
+    let .Some(y) = numeros(b) else { return false }
+    for i in 0..3 { if x[i] != y[i] { return x[i] > y[i] } }
+    false
+}
