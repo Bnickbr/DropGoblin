@@ -632,3 +632,73 @@ Pedido em 31/12/2026. **Não foi construído: falta a autorização da Nuuvem.**
 - **O CheapShark não tem a Nuuvem** na [lista de lojas](https://www.cheapshark.com/api/1.0/stores).
 - **O IsThereAnyDeal** pede chave, e o cadastro de programas novos estava pausado, com volta prevista para o começo de 2027. Não confirmei se ele tem os preços da Nuuvem em reais.
 - **Caminhos possíveis:** pedir autorização a support@nuuvem.com, ou pôr um botão que abra a loja no navegador, sem o programa ler nada.
+
+## Melhor preço em três lojas: plano
+
+Pedido em 31/12/2026. **É só o plano: nada foi construído.** A ideia é mostrar, para cada jogo vigiado, o preço na Steam, na Epic e na GOG, indicar o melhor e deixar a pessoa ir a qualquer uma.
+
+![Desenho da aba Promoções com o preço de cada jogo nas três lojas e o melhor em verde](site/plano-tres-lojas.png)
+
+O desenho é uma montagem com preços reais de 31/12/2026.
+
+### Como vai funcionar
+
+- **Três botões por jogo,** um por loja, com o preço. O melhor fica em verde. Clicar em qualquer um abre a página do jogo naquela loja.
+- **O botão grande** vai para a loja mais barata e diz o nome dela.
+- **Vence o menor preço final,** e não o maior desconto. As lojas têm preços cheios diferentes: Celeste custava R$ 59,99 na Steam e R$ 36,99 na Epic antes do desconto.
+- **Empate:** todas as lojas empatadas ficam em verde, e o botão grande vai para a Steam, se ela estiver entre elas.
+- **O aviso** passa a valer para as três: vem quando a loja mais barata chega ao desconto pedido, uma vez por promoção, e diz o nome da loja.
+- **Só compara a mesma moeda.** Se uma loja responder em outra, o preço dela não entra.
+- **Se uma loja não responder,** as outras continuam, e o botão dela mostra que o preço não veio.
+- **O menor preço já visto,** do CheapShark, sai da lista e vai para a plaquinha que se abre ao clicar no jogo. O link da Steam continua passando por eles quando há desconto.
+
+### Achar o mesmo jogo nas três lojas
+
+É a parte mais arriscada: um preço de outra edição enganaria a pessoa.
+
+- O nome precisa ser igual, sem contar maiúsculas, acentos, pontuação e símbolos como ®. DLC e trilhas sonoras ficam de fora.
+- Na dúvida, o programa mostra "não achei". Ele não diz "não tem", porque não pode ter certeza.
+- A loja e o endereço achados ficam guardados, para não procurar de novo todo dia.
+- Na plaquinha do jogo, dá para colar o link certo de uma loja.
+
+Testei 16 jogos conhecidos em 31/12/2026. O nome igual apareceu em 12 na Epic e em 8 na GOG. Não vi troca de jogo, mas não abri as páginas para conferir. "The Witcher 3: Wild Hunt" não foi achado em nenhuma, porque agora se chama "Remastered".
+
+| Jogo | Steam | Epic | GOG |
+|---|---|---|---|
+| Control Ultimate Edition | **R$ 9,99** | R$ 13,39 | R$ 19,35 |
+| Celeste | R$ 14,99 | **R$ 9,24** | não achei |
+| Cyberpunk 2077 | R$ 59,97 | R$ 59,97 | **R$ 59,95** |
+| Dead Cells | **R$ 23,74** | R$ 23,99 | R$ 47,49 |
+
+### O que dizem as regras
+
+- **GOG: proíbe.** O [contrato](https://support.gog.com/hc/en-us/articles/212632089-GOG-User-Agreement) (09/03/2026, regra 11.1, letra e) não permite criar nem distribuir robôs, scripts e programas de automação que interajam com os serviços dela "in any way". O [robots.txt](https://api.gog.com/robots.txt) do endereço de preços também recusa robôs. É o mesmo caso da Nuuvem: precisa de autorização.
+- **Epic: não está claro.** O [contrato da loja](https://legal.epicgames.com/store/eula?lang=en-US) (15/01/2025) não fala em robôs nem em coleta de dados, mas inclui os [Termos de Serviço](https://legal.epicgames.com/epicgames/tos?lang=en-US) (10/09/2026). Estes proíbem robôs que automatizem o uso dos produtos e, ao mesmo tempo, dizem que não valem para a loja. O [robots.txt](https://store.epicgames.com/robots.txt) não bloqueia o endereço usado. Ele não é documentado e pode mudar.
+- **Se a Epic pedir CAPTCHA,** o programa para de perguntar e avisa. Nunca tenta contornar.
+
+**O programa já consulta a GOG hoje,** na página inicial, para achar jogos grátis. Isso foi feito antes de eu conseguir ler o contrato e tem o mesmo problema. Sem autorização, o certo é tirar essa consulta antes de abrir o repositório. Os jogos grátis da GOG continuariam vindo do GamerPower, só que sem confirmação na loja.
+
+### Etapas
+
+1. **Comparação:** achar o mesmo jogo, comparar os preços e escolher o melhor, só com testes. Nada muda na tela.
+2. **Epic:** a consulta de verdade, uma vez por dia e ao vigiar um jogo novo.
+3. **Janela:** os botões das lojas, o aviso com o nome da loja e a plaquinha, nos cinco idiomas. O botão da GOG abre a loja no navegador, sem preço.
+4. **GOG com preço:** só depois da autorização. O lugar dela já estará pronto.
+5. **Versão final:** testes completos, documentação e instalador, na versão 0.18.0.
+
+A Nuuvem pode entrar depois do mesmo jeito: um botão sem preço agora e com preço se ela autorizar.
+
+### O que pode dar errado
+
+| Risco | O que fazer |
+|---|---|
+| Comparar edições diferentes | Só nome igual e, na dúvida, "não achei" |
+| A Epic mudar o endereço ou bloquear | Seguir com as outras lojas e avisar |
+| A GOG não responder ao pedido | Ficar com o botão sem preço |
+| Muita informação em cada linha | Conferir por foto nos cinco idiomas, com letras grandes e com leitor de telas |
+
+### Texto para pedir autorização à GOG
+
+Para support@gog.com:
+
+> Hi! I'm the maker of DropGoblin, a free, open-source Windows app (MIT) that tells people about free games and deals. I'd like to show GOG prices next to Steam and Epic ones, with a link to each game's page on GOG, and to check your current giveaway. Each user's app would ask about once a day, only for the games that person chose. Rule 11.1(e) of your User Agreement restricts automated software, so I'd like to ask first: would you allow this, or is there an API or price feed I should use?
