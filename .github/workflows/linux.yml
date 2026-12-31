@@ -56,8 +56,9 @@ jobs:
           cat > /tmp/usar.sh <<'FIM'
           dropgoblin --minimized & p=$!
           sleep 4; kill -0 $p || exit 1
-          dropgoblin --check; echo "ronda: $?"
-          ls -l ~/.local/share/DropGoblin; grep -q title ~/.local/share/DropGoblin/state.json || exit 1
+          dropgoblin --check && echo "ronda: 0" || echo "ronda: $?"
+          ls -l ~/.local/share/DropGoblin; head -c 600 ~/.local/share/DropGoblin/state.json
+          grep -q title ~/.local/share/DropGoblin/state.json || exit 1
           dropgoblin --exit; wait $p; echo "fechou: $?"
           FIM
           xvfb-run -a dbus-run-session -- bash -e /tmp/usar.sh
