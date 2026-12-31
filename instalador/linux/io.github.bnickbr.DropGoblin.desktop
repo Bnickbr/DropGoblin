@@ -1,0 +1,23 @@
+[Desktop Entry]
+Type=Application
+Name=DropGoblin
+Comment=Warns you when paid games become free
+Comment[pt]=Avisa quando jogos pagos ficam grátis
+Comment[es]=Avisa cuando los juegos de pago se vuelven gratis
+Comment[it]=Avvisa quando i giochi a pagamento diventano gratis
+Comment[fr]=Prévient quand des jeux payants deviennent gratuits
+Exec=dropgoblin %u
+Icon=dropgoblin
+Terminal=false
+Categories=Game;Utility;
+MimeType=x-scheme-handler/dropgoblin;
+StartupWMClass=io.github.bnickbr.DropGoblin
+Actions=sair;
+
+[Desktop Action sair]
+Name=Quit
+Name[pt]=Sair
+Name[es]=Salir
+Name[it]=Esci
+Name[fr]=Quitter
+Exec=dropgoblin --exit

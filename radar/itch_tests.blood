@@ -75,7 +75,7 @@ test "itch: jogo que saiu do ar nao e falha, loja fora do ar e" {
 
 test "itch: fora do ar, a janela mantem o que sabia e nao repete nada" {
     provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
-        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        pasta_de_mentira()
         salvar_lojas(PASTA, so_a_itch())?
         leva_para(PAGINA_ITCH)?
         http.ClientStubCtrl.on_get("/hotdogkiller/data.json", 200, JOGO_ITCH)

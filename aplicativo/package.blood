@@ -1,6 +1,6 @@
 Package {
     name: "aplicativo"
-    version: "0.29.4"
+    version: "0.30.0"
     entry: "aplicativo.main"
     ffi: Ffi {
         symbols: ["resgate_*", "GdiplusStartup", "Gdip*", "FindResourceW", "LoadResource", "LockResource", "SizeofResource", "SHCreateMemStream", "IUnknown_AtomicRelease", "BitBlt"]
@@ -10,6 +10,9 @@ Package {
             // Programa sem terminal.
             ld_flags: ["-Wl,/SUBSYSTEM:WINDOWS"]
         }
+        // A ponte do Linux é compilada antes, por empacotar.sh: ela depende de pastas que mudam
+        // de um Linux para outro.
+        linux: Link { lib_dirs: ["linux/pronto"], libs: ["ponte", "gtk-3", "gdk-3", "gdk_pixbuf-2.0", "gio-2.0", "gobject-2.0", "glib-2.0", "atk-1.0", "pangocairo-1.0", "pango-1.0", "cairo", "cairo-gobject", "fontconfig", "X11", "dl", "m"] }
     }
     deps: [
         Dep { name: "radar", source: .Path { path: "../radar" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler], allow_ffi: true }

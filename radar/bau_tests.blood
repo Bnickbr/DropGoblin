@@ -100,7 +100,7 @@ test "bau: o que voce pegou sai do mapa e nao tem ultimo aviso" {
 
 test "bau: jogo que voltou de graca e ja e seu nao vira novidade" {
     provide { LinguaPortuguesa, std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
-        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        pasta_de_mentira()
         lojas_no_ar(200)
         provide { RelogioEm(DIA_30, -3) } { trocar_no_bau(PASTA, achado("Another Crab's Treasure", "Epic"), true)? }
         let .Some(a) = checou(DIA_30)? else { assert false; return }

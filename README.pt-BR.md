@@ -3,14 +3,15 @@
 <h1 align="center">DropGoblin</h1>
 
 <p align="center">
-  <a href="https://github.com/Bnickbr/DropGoblin/releases/latest"><b>Baixar para Windows</b></a> ·
+  <a href="https://github.com/Bnickbr/DropGoblin/releases/latest"><b>Baixar para Windows ou Linux</b></a> ·
   <a href="#como-usar">Como usar</a> ·
   <a href="https://github.com/Bnickbr/DropGoblin/issues">Relatar um problema</a>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-6FDB4C?labelColor=3A2A1E" alt="Windows: 10 | 11">
-  <img src="https://img.shields.io/badge/Versão-0.29.4-6FDB4C?labelColor=3A2A1E" alt="Versão: 0.29.4">
+  <img src="https://img.shields.io/badge/Linux-.deb%20%7C%20.rpm-6FDB4C?labelColor=3A2A1E" alt="Linux: .deb | .rpm">
+  <img src="https://img.shields.io/badge/Versão-0.30.0-6FDB4C?labelColor=3A2A1E" alt="Versão: 0.30.0">
   <img src="https://img.shields.io/badge/Licença-MIT-6FDB4C?labelColor=3A2A1E" alt="Licença: MIT">
   <img src="https://img.shields.io/badge/Idiomas-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Idiomas: EN | ES | FR | IT | PT">
 </p>
@@ -27,15 +28,17 @@
 
 <p align="center">Escrito por <a href="#créditos"><b>Claude</b></a>, a IA da Anthropic, com ideia e direção de <a href="https://github.com/Bnickbr"><b>Bnickbr</b></a></p>
 
-**O goblin que fareja jogo grátis.** Um programa pequeno para Windows que fica perto do relógio, avisa quando um jogo pago fica grátis na Epic, na GOG, na Steam, na Ubisoft, na itch.io ou na IndieGala e abre a página certa para você resgatar. Também compara o preço dos jogos que você escolher na Steam e na Epic, lembra você dos jogos do Prime na Luna e conta o que chegou ao Game Pass e à PS Plus. Em português, inglês, espanhol, francês e italiano.
+**O goblin que fareja jogo grátis.** Um programa pequeno para Windows e Linux que fica perto do relógio, avisa quando um jogo pago fica grátis na Epic, na GOG, na Steam, na Ubisoft, na itch.io ou na IndieGala e abre a página certa para você resgatar. Também compara o preço dos jogos que você escolher na Steam e na Epic, lembra você dos jogos do Prime na Luna e conta o que chegou ao Game Pass e à PS Plus. Em português, inglês, espanhol, francês e italiano.
 
 Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma linguagem nova, pensada para ser escrita por IA.
 
-> **Situação em 31/12/2026:** o programa e o instalador funcionam nos testes deste PC. Ainda falta o uso no dia a dia.
+> **Situação em 31/12/2026:** o programa e o instalador funcionam nos testes em um PC com Windows. A versão do Linux foi testada nas máquinas de teste do GitHub, e ainda não no computador de uma pessoa. Falta às duas o uso no dia a dia.
 
 <p align="center"><img src="aplicativo/janela.png" width="576" alt="Janela do programa: o goblin espia por cima de um mapa do tesouro com os jogos grátis agora, e o histórico fica embaixo"></p>
 
 ## Como usar
+
+No Linux, veja [Como instalar no Linux](#como-instalar-no-linux). No Windows:
 
 1. Abra o `DropGoblin-Setup.exe`. Não precisa ser administrador.
 2. O Windows pode mostrar "O Windows protegeu o computador", porque o instalador não tem assinatura paga. Clique em **Mais informações** e em **Executar assim mesmo**.
@@ -64,6 +67,20 @@ Também é um experimento com [Blood](https://github.com/anomalyco/blood), uma l
 | Encerrar de vez | Clique com o botão direito no ícone e depois em **Sair** |
 | Ligar ou desligar o início automático | Marque ou desmarque **Iniciar com o Windows** na janela |
 | Trocar o idioma | Abra o instalador de novo e escolha outro. A lista e o histórico continuam |
+
+## Como instalar no Linux
+
+1. Baixe o arquivo do seu sistema: `DropGoblin-Linux.deb` para Ubuntu, Linux Mint e Debian, ou `DropGoblin-Linux.rpm` para Fedora.
+2. Dê dois cliques nele e escolha **Instalar**. O sistema pode avisar que o arquivo não veio da loja dele, e pede a sua senha.
+3. Abra o **DropGoblin** no menu de aplicativos. Daí em diante, ele inicia com o computador. Para mudar isso, desmarque **Iniciar com o computador** na janela.
+
+Você precisa de um computador Intel ou AMD de 64 bits com Ubuntu 22.04, Linux Mint 21, Debian 12, um Fedora atual ou algo mais novo. O programa usa o idioma do sistema, ou inglês, se ele não for um dos cinco.
+
+**O ícone não apareceu perto do relógio?** A área de trabalho padrão do Fedora e do Debian (GNOME) não mostra esses ícones. O programa funciona e manda as notificações do mesmo jeito. Para ver a janela, abra o DropGoblin no menu de aplicativos. Para fechar de vez, clique nele com o botão direito, ali mesmo, e escolha **Sair**. Se quiser o ícone, instale a [extensão AppIndicator](https://extensions.gnome.org/extension/615/appindicator-support/).
+
+**O que muda em relação ao Windows:** na maioria dos sistemas, o menu do ícone tem os mesmos itens, mas com a aparência do sistema. O menu do goblin aparece no KDE.
+
+Para desinstalar, use a loja ou o gerenciador de programas do sistema. Os seus dados continuam em `~/.local/share/DropGoblin`: apague essa pasta se não quiser guardá-los.
 
 ## O que sai em breve
 
@@ -248,6 +265,8 @@ winget install --id JRSoftware.InnoSetup --exact
 powershell -ExecutionPolicy Bypass -File .\empacotar.ps1
 ```
 
+**No Linux,** o `empacotar.sh` gera o programa e os dois instaladores, e o `testar.sh` instala o `.deb`, usa o programa e tira fotos. A lista do que instalar antes está em [linux.yml](.github/workflows/linux.yml), que faz tudo isso no GitHub.
+
 **Para conferir o programa,** feche o DropGoblin e rode o comando abaixo. Ele testa a lógica, compila, abre o programa de verdade e confere quando a janela aparece. Leva pouco mais de um minuto. Deixe o PC livre enquanto isso: com outra janela em uso, alguns testes são pulados. Ele abre janelas na tela e consulta as lojas. Com `-Fotos`, fotografa a janela em português, em `testes\fotos`. Com `-Completo`, confere tudo nos cinco idiomas, inclusive a espera com um programa em tela cheia, que deixa a tela preta por alguns segundos. Use antes de publicar uma versão.
 
 ```powershell
@@ -286,6 +305,8 @@ O teste de conexão roda com `blood run`, na pasta `experimentos\ola_https`.
 | [instalador](instalador) | A receita do instalador |
 | [empacotar.ps1](empacotar.ps1) | Compila o programa e gera o instalador |
 | [testar.ps1](testar.ps1) | Confere a lógica e o programa aberto |
+| [aplicativo/linux](aplicativo/linux) | A parte que conversa com o Linux |
+| [empacotar.sh](empacotar.sh), [testar.sh](testar.sh) | Os mesmos dois passos no Linux |
 | [experimentos/ola_https](experimentos/ola_https) | O teste de compilação e HTTPS |
 | [experimentos/janela_tematica](experimentos/janela_tematica) | O primeiro desenho da janela, feito antes de construí-la |
 
@@ -306,7 +327,9 @@ O programa também depende do trabalho destas pessoas e empresas, que não parti
 | [Xbox Wire](https://news.xbox.com) | Os anúncios do Game Pass |
 | Epic, Steam, Ubisoft e itch.io | A confirmação das ofertas e os preços |
 | [Blood](https://github.com/anomalyco/blood) | A linguagem do programa |
-| [Inno Setup](https://jrsoftware.org/isinfo.php) | O instalador |
+| [Inno Setup](https://jrsoftware.org/isinfo.php) | O instalador do Windows |
+| [GTK](https://www.gtk.org) | A janela no Linux |
+| [Selawik](https://github.com/microsoft/Selawik), da Microsoft, e [TeX Gyre Pagella](https://www.gust.org.pl/projects/e-foundry/tex-gyre/pagella), do GUST | As letras no Linux |
 | [Impeccable](https://github.com/pbakaus/impeccable) | O guia usado na revisão do visual |
 | [security-audit-skill](https://github.com/cloudflare/security-audit-skill), da Cloudflare | O guia usado na revisão de segurança |
 
@@ -316,4 +339,4 @@ Projeto pessoal e experimental, sem ligação com as lojas, os sites e as empres
 
 ## Licença
 
-[MIT](LICENSE).
+[MIT](LICENSE). As duas letras que vão nos instaladores do Linux têm licenças livres próprias, incluídas neles.

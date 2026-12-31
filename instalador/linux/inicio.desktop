@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=DropGoblin
+Icon=dropgoblin
+Exec=dropgoblin --minimized
+Terminal=false
+X-GNOME-Autostart-enabled=true

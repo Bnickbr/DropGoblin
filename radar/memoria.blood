@@ -7,10 +7,20 @@ pub struct FalhaMemoria { pub motivo: Frase }
 pub struct Memoria { pub vistos: Vec<str>, pub luna: Option<str> = .None }
 
 pub fn caminho_da_memoria() -> str needs { std.sys.Env } fails { FalhaMemoria } {
-    let .Some(base) = std.sys.Env.var_non_empty("LOCALAPPDATA") else {
-        fail FalhaMemoria { motivo: .SemPastaDeDados }
-    }
-    "$base\\DropGoblin\\seen.json"
+    memoria_no(std.path.host_flavor())?
+}
+
+fn memoria_no(sistema: std.path.PathFlavor) -> str needs { std.sys.Env } fails { FalhaMemoria } {
+    let base = if sistema == .Windows { std.sys.Env.var_non_empty("LOCALAPPDATA") } else { pasta_do_linux() }
+    let .Some(b) = base else { fail FalhaMemoria { motivo: .SemPastaDeDados } }
+    "$b/DropGoblin/seen.json"
+}
+
+// O padrão do Linux manda ignorar um XDG_DATA_HOME que não seja um caminho completo.
+priv fn pasta_do_linux() -> Option<str> needs { std.sys.Env } {
+    if std.sys.Env.var_non_empty("XDG_DATA_HOME") is .Some(p) && p.starts_with("/") { return .Some(p) }
+    if std.sys.Env.var_non_empty("HOME") is .Some(casa) { return .Some("$casa/.local/share") }
+    .None
 }
 
 // Sem arquivo, é a primeira execução: memória vazia.

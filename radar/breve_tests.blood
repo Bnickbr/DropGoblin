@@ -7,7 +7,7 @@ fn proximo(titulo: str, comeca: str) -> Linha {
 
 test "em breve: o jogo anunciado fica guardado, sem aviso nem historico" {
     provide { std.sys.MemFs, http.Client.Stub(.empty()), std.sys.Env.Test } {
-        std.sys.Env.Test.set("LOCALAPPDATA", "C:\\u")
+        pasta_de_mentira()
         lojas_no_ar(200)
         let .Some(a) = checou(DIA_30)? else { assert false; return }
         assert !a.texto.contains("Mystery Game")

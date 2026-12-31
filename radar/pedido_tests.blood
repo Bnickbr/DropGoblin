@@ -47,7 +47,7 @@ test "pedido: escolher um desconto desfaz o preco, e o contrario" {
         assert carregar_vigia(PASTA)[0].ate == 3000 && carregar_vigia(PASTA)[0].moeda == "BRL"
         mudar_alvo(PASTA, 10, 75)?
         assert carregar_vigia(PASTA)[0].ate == 0 && carregar_vigia(PASTA)[0].alvo == 75
-        std.sys.write_text("$PASTA\\watched.json", "{\"jogos\":[{\"id\":10,\"nome\":\"A\",\"ate\":-5}]}")?
+        std.sys.write_text("$PASTA/watched.json", "{\"jogos\":[{\"id\":10,\"nome\":\"A\",\"ate\":-5}]}")?
         assert carregar_vigia(PASTA)[0].ate == 0
     }
 }

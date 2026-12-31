@@ -56,7 +56,7 @@ test "ultimo: o que apareceu hoje espera ate amanha" {
 test "ultimo: arquivo da versao anterior continua valendo" {
     provide { std.sys.MemFs } {
         std.sys.Fs.make_dir_all(PASTA)?
-        std.sys.write_text("$PASTA\\opened.json", "{\"chaves\":[\"Epic|A\"]}")?
+        std.sys.write_text("$PASTA/opened.json", "{\"chaves\":[\"Epic|A\"]}")?
         assert pedem([acaba("A", "2027-01-01T16:00:00Z")], [])?.is_empty()
     }
 }

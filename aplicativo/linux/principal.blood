@@ -1,0 +1,35 @@
+// A entrada do Linux. O programa é o mesmo: aqui só mudam de onde vêm o idioma e o país, e
+// quem abre os links.
+namespace aplicativo.linux
+
+extern service Sistema {
+    fn abrir_link(@ptr link: [u16]) -> i32 = "resgate_abrir_link"
+}
+
+pub layer LinguaLinux: radar.Lingua needs { std.sys.Env } {
+    fn idioma() -> radar.Idioma { radar.idioma_do_linux(o_primeiro("LC_MESSAGES")) }
+    fn pais() -> str { radar.pais_do_linux(o_primeiro("LC_MONETARY")) }
+}
+
+// LC_ALL manda em todos, e LANG vale para o que não foi escolhido.
+fn o_primeiro(assunto: str) -> str needs { std.sys.Env } {
+    for nome in ["LC_ALL", assunto.clone(), "LANG"] {
+        if std.sys.Env.var_non_empty(nome) is .Some(v) { return v }
+    }
+    ""
+}
+
+pub layer JanelaLinux: radar.Janela needs { Sistema } {
+    // Só o radar do terminal pergunta, e ele não existe no Linux.
+    fn perguntar(titulo: str, texto: str) -> bool fails { radar.FalhaAviso } { fail radar.FalhaAviso { motivo: .WindowsNaoMostrou } }
+
+    fn abrir(link: str) fails { radar.FalhaAviso } {
+        if Sistema.abrir_link(radar.utf16z(link)) == 0 { fail radar.FalhaAviso { motivo: .NaoAbri(link.clone()) } }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { aplicativo.Ponte, aplicativo.Gdi, aplicativo.Dentro, Sistema, http.Client.Host, tls.awslc.Sys, tls.awslc.Live, LinguaLinux, JanelaLinux } {
+        aplicativo.comecar()
+    }
+}

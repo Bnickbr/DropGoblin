@@ -60,16 +60,16 @@ test "arquivo estragado e falha com o caminho" {
 test "a memoria fica na pasta de dados do usuario" {
     provide { std.sys.Env.Test } {
         std.sys.Env.Test.set("LOCALAPPDATA", "C:\\Dados")
-        assert caminho_da_memoria()? == "C:\\Dados\\DropGoblin\\seen.json"
+        assert memoria_no(.Windows)? == "C:\\Dados/DropGoblin/seen.json"
     }
 }
 
 // No disco de verdade: a memória simulada não pegou um erro com as barras do Windows.
 @target(os: "windows")
-test "grava em pasta nova com caminho do Windows" {
+test "grava em pasta nova com o caminho deste sistema" {
     provide { std.sys.Host } {
         let t = std.r#test.TempDir.with_prefix("radar é")?
-        let caminho = "${t.path()}\\DropGoblin\\seen.json"
+        let caminho = "${t.path()}/DropGoblin/seen.json"
         let m = Memoria { vistos: ["um"] }
         let deu_certo = try { salvar(caminho, m)?; carregar(caminho)?.vistos.len() == 1 } catch { FalhaMemoria { .. } => false }
         t.close()?

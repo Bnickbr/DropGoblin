@@ -29,7 +29,7 @@ test "assinaturas: comeca tudo desmarcado, e entao nada e baixado" {
     provide { std.sys.MemFs, http.Client.Stub(.empty()) } {
         assert !alguma_assinatura(carregar_assinaturas(PASTA))
         assert leu(DIA_2)?.is_none()
-        assert !(std.sys.Fs.exists("$PASTA\\library.json") ?? true)
+        assert !(std.sys.Fs.exists("$PASTA/library.json") ?? true)
     }
 }
 
@@ -46,7 +46,7 @@ test "assinaturas: do Game Pass, nome, dia, capa e as lojas em que o jogo existe
         assert v[0].detalhe == "06/01 · console" && v[0].capa.is_empty() && v[0].no_lugar == "não achei a capa" && botoes(v[0]) == "Xbox"
         assert v[1].detalhe == "09/12 · PC"
         // Só vale o nome exato, e não o do primeiro jogo da série.
-        assert v[3].detalhe == "agora no Premium" && botoes(v[3]) == "Xbox Steam" && v[3].botoes[1].link.ends_with("/app/8") && v[3].capa.ends_with("\\covers\\steam-8.jpg")
+        assert v[3].detalhe == "agora no Premium" && botoes(v[3]) == "Xbox Steam" && v[3].botoes[1].link.ends_with("/app/8") && v[3].capa.ends_with("/covers/steam-8.jpg")
         assert v[3].botoes[0].link == "https://www.xbox.com/pt-BR/search/results/games?q=The%20Outer%20Worlds%202"
         assert v[4].detalhe == "01/12 · PC e console" && botoes(v[4]) == "Xbox Epic" && v[4].capa.ends_with("epic-outlast-1.jpg")
         for x in v { for b in x.botoes { assert link_seguro(b.link) } }

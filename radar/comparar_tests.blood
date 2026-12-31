@@ -185,7 +185,7 @@ test "comparar: seis jogos viram duas perguntas" {
 test "comparar: um caderno da versao anterior abre e pede os precos da epic" {
     provide { std.sys.MemFs } {
         vigiar(PASTA, 10, "A")?
-        std.sys.write_text("$PASTA\\prices.json", "{\"ultima\":${em(DIA_30).ns},\"falhou\":false,\"jogos\":[{\"preco\":{\"id\":10,\"nome\":\"A\",\"situacao\":\"AVenda\",\"atual\":\"R$$ 5,00\",\"cheio\":\"R$$ 5,00\",\"desconto\":0,\"fim\":0,\"dlc\":false},\"recorde\":null,\"avisado\":0}]}")?
+        std.sys.write_text("$PASTA/prices.json", "{\"ultima\":${em(DIA_30).ns},\"falhou\":false,\"jogos\":[{\"preco\":{\"id\":10,\"nome\":\"A\",\"situacao\":\"AVenda\",\"atual\":\"R$$ 5,00\",\"cheio\":\"R$$ 5,00\",\"desconto\":0,\"fim\":0,\"dlc\":false},\"recorde\":null,\"avisado\":0}]}")?
         assert carregar_caderno(PASTA).jogos.len() == 1
         assert precos_atrasados(PASTA, em(DIA_30), 0)
     }

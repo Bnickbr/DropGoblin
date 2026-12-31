@@ -45,7 +45,7 @@ test "conversa: uma frase por dia, seja qual for o assunto" {
             }
             // Dez da noite do dia 30 no Brasil já é dia 31 em Londres. Vale o dia daqui.
             provide { RelogioEm(DEZ_DA_NOITE, -3) } { assert frase_do_dia(PASTA, 60)?.is_none() }
-            std.sys.Fs.remove("$PASTA\\chat.json")?
+            std.sys.Fs.remove("$PASTA/chat.json")?
         }
         provide { RelogioEm(DIA_30, -3) } { let _ = frase_do_dia(PASTA, 60)? }
         provide { RelogioEm("2026-12-31T15:00:00Z", -3) } { assert frase_do_dia(PASTA, 60)?.is_some() }
@@ -70,11 +70,11 @@ test "conversa: fala da economia so quando ha preco, e sem assunto conta piada" 
         for sorte in [5u64, 25, 60] {
             let .Some(f) = frase_do_dia(PASTA, sorte)? else { assert false; return }
             assert PIADAS_PT.contains(f.texto)
-            std.sys.Fs.remove("$PASTA\\chat.json")?
+            std.sys.Fs.remove("$PASTA/chat.json")?
         }
         por_no_bau(PASTA, pego_em("Hades", "2026-12-01", reais(34000)), true)?
         assert frase_do_dia(PASTA, 25)? is .Some(f) && f.titulo == "Que baú pesado!" && f.texto == "Já juntamos R$ 340,00 em jogos. Vou precisar de um baú maior!"
-        std.sys.Fs.remove("$PASTA\\chat.json")?
+        std.sys.Fs.remove("$PASTA/chat.json")?
         assert frase_do_dia(PASTA, 5)? is .Some(f) && f.texto.starts_with("Hades está")
     }
 }
@@ -82,7 +82,7 @@ test "conversa: fala da economia so quando ha preco, e sem assunto conta piada" 
 test "conversa: a piada do dia seguinte e outra, mesmo com o arquivo estragado" {
     provide { LinguaPortuguesa, std.sys.MemFs } {
         std.sys.Fs.make_dir_all(PASTA)?
-        std.sys.write_text("$PASTA\\chat.json", "{estragado")?
+        std.sys.write_text("$PASTA/chat.json", "{estragado")?
         let primeira = ""
         provide { RelogioEm(DIA_30, -3) } { if frase_do_dia(PASTA, 60)? is .Some(f) { primeira = f.texto.clone() } }
         assert !primeira.is_empty()

@@ -1,0 +1,77 @@
+# Compila, empacota e testa a versão do Linux. Só roda quando alguém pede, ou no ramo "linux".
+name: Linux
+on:
+  workflow_dispatch:
+  push:
+    branches: [linux]
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Programas
+        # O Ubuntu 22.04 faz o programa abrir também em sistemas mais antigos, mas o clang dele é
+        # velho demais para o Blood.
+        run: |
+          curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee /etc/apt/trusted.gpg.d/llvm.asc >/dev/null
+          echo "deb http://apt.llvm.org/jammy/ llvm-toolchain-jammy-18 main" | sudo tee /etc/apt/sources.list.d/llvm.list
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends clang-18 lld-18 libgtk-3-dev libx11-dev fonts-texgyre rpm unzip \
+            xvfb xfwm4 xfce4-panel xfce4-notifyd xdotool imagemagick dbus-x11 x11-utils python3-gi gir1.2-gtk-3.0 gir1.2-atspi-2.0 at-spi2-core \
+            desktop-file-utils appstream libglib2.0-bin gsettings-desktop-schemas x11-xserver-utils
+          curl -fsSL -o /tmp/instalar.sh https://raw.githubusercontent.com/anomalyco/blood/v0.0.28/tools/install/install.sh
+          sh /tmp/instalar.sh --version 0.0.28
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+          echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH"
+          echo BLOOD_CC=/usr/lib/llvm-18/bin/clang >> "$GITHUB_ENV"
+      - name: Testes automáticos
+        run: blood test
+      - name: Instaladores
+        run: bash empacotar.sh
+      - name: Uso de verdade, com fotos
+        run: bash testar.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux
+          path: |
+            instalador/saida/
+            testes/fotos/
+  # Instala, abre, faz uma ronda e desinstala em outros sistemas.
+  outros:
+    needs: linux
+    runs-on: ubuntu-latest
+    container: ${{ matrix.sistema }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        sistema: ["fedora:latest", "ubuntu:24.04", "ubuntu:26.04", "debian:12"]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux
+      - name: Instala, usa e desinstala
+        run: |
+          if command -v dnf; then
+            dnf install -yq ./instalador/saida/DropGoblin-Linux.rpm xorg-x11-server-Xvfb dbus-daemon procps-ng
+          else
+            apt-get update -q
+            apt-get install -yq ./instalador/saida/DropGoblin-Linux.deb
+            apt-get install -yq xvfb xauth dbus procps
+          fi
+          ! ldd /usr/lib/dropgoblin/DropGoblin | grep "not found"
+          cat > /tmp/usar.sh <<'FIM'
+          dropgoblin --minimized & p=$!
+          sleep 4; kill -0 $p || exit 1
+          # Sai com 1 quando não há quem mostre a notificação, como aqui.
+          dropgoblin --check || true
+          grep -q titulo ~/.local/share/DropGoblin/state.json || exit 1
+          dropgoblin --exit; wait $p; echo "abriu, fez a ronda e fechou"
+          FIM
+          xvfb-run -a dbus-run-session -- bash -e /tmp/usar.sh
+          if command -v dnf; then dnf remove -yq dropgoblin; else apt-get remove -yq dropgoblin; fi
+          test ! -e /usr/lib/dropgoblin

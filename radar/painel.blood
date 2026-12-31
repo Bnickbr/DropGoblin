@@ -280,14 +280,14 @@ pub fn estado_vazio() -> Estado {
 
 // Sem arquivo, ou com ele estragado, começa vazio: a próxima checagem refaz a lista.
 pub fn carregar_estado(pasta: str) -> Estado needs { std.sys.Fs } {
-    try { std.json.decode<Estado>(std.sys.Fs.read_text("$pasta\\state.json")?)? } catch {
+    try { std.json.decode<Estado>(std.sys.Fs.read_text("$pasta/state.json")?)? } catch {
         std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => estado_vazio(),
     }
 }
 
 priv fn salvar_estado(pasta: str, e: Estado) needs { std.sys.Fs } fails { std.sys.IoError } {
     std.sys.Fs.make_dir_all(pasta)?
-    std.sys.Fs.write_atomic("$pasta\\state.json", std.json.encode(e))?
+    std.sys.Fs.write_atomic("$pasta/state.json", std.json.encode(e))?
 }
 
 pub fn marcar_aberta(pasta: str, l: Linha) needs { std.sys.Fs } fails { std.sys.IoError } {
@@ -300,7 +300,7 @@ pub fn marcar_aberta(pasta: str, l: Linha) needs { std.sys.Fs } fails { std.sys.
 
 priv fn salvar_abertas(pasta: str, a: Abertas) needs { std.sys.Fs } fails { std.sys.IoError } {
     std.sys.Fs.make_dir_all(pasta)?
-    std.sys.Fs.write_atomic("$pasta\\opened.json", std.json.encode(a))?
+    std.sys.Fs.write_atomic("$pasta/opened.json", std.json.encode(a))?
 }
 
 pub fn foi_aberta(pasta: str, l: Linha) -> bool needs { std.sys.Fs } {
@@ -308,7 +308,7 @@ pub fn foi_aberta(pasta: str, l: Linha) -> bool needs { std.sys.Fs } {
 }
 
 priv fn abertas(pasta: str) -> Abertas needs { std.sys.Fs } {
-    try { std.json.decode<Abertas>(std.sys.Fs.read_text("$pasta\\opened.json")?)? } catch {
+    try { std.json.decode<Abertas>(std.sys.Fs.read_text("$pasta/opened.json")?)? } catch {
         std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => Abertas { chaves: [] },
     }
 }
@@ -322,7 +322,7 @@ priv fn gravar_lista(pasta: str, c: Consulta) needs { Lingua, std.sys.Clock, std
     if !c.falhas.is_empty() { s.push("\n") }
     s.push(relatorio(c.promocoes, false)?)
     std.sys.Fs.make_dir_all(pasta)?
-    std.sys.Fs.write_atomic("$pasta\\last-check.txt", s)?
+    std.sys.Fs.write_atomic("$pasta/last-check.txt", s)?
 }
 
 // Clicar na notificação abre o endereço dropgoblin:, que mostra a janela na aba certa. Com jogo novo,

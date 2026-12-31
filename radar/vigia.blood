@@ -29,7 +29,7 @@ pub struct Caderno { pub ultima: i64, pub falhou: bool, pub jogos: Vec<Anotado>,
 priv struct PedidoDeBusca { texto: str }
 
 pub fn carregar_vigia(pasta: str) -> Vec<Vigiado> needs { std.sys.Fs } {
-    let jogos = try { std.json.decode<Vigia>(std.sys.Fs.read_text("$pasta\\watched.json")?)?.jogos } catch {
+    let jogos = try { std.json.decode<Vigia>(std.sys.Fs.read_text("$pasta/watched.json")?)?.jogos } catch {
         std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => [],
     }
     for j in mut jogos { if j.alvo < 1 || j.alvo > 100 { j.alvo = ALVO_COMUM }; if j.ate < 0 || j.ate > MAIOR_VALOR { j.ate = 0 } }
@@ -38,7 +38,7 @@ pub fn carregar_vigia(pasta: str) -> Vec<Vigiado> needs { std.sys.Fs } {
 
 priv fn salvar_vigia(pasta: str, move jogos: Vec<Vigiado>) needs { std.sys.Fs } fails { std.sys.IoError } {
     std.sys.Fs.make_dir_all(pasta)?
-    std.sys.Fs.write_atomic("$pasta\\watched.json", std.json.encode(Vigia { jogos: move jogos }))?
+    std.sys.Fs.write_atomic("$pasta/watched.json", std.json.encode(Vigia { jogos: move jogos }))?
 }
 
 pub fn vigiar(pasta: str, id: u32, nome: str) needs { std.sys.Fs } fails { std.sys.IoError } {
@@ -74,13 +74,13 @@ pub fn parar_de_vigiar(pasta: str, id: u32) needs { std.sys.Fs } fails { std.sys
 }
 
 pub fn carregar_caderno(pasta: str) -> Caderno needs { std.sys.Fs } {
-    try { std.json.decode<Caderno>(std.sys.Fs.read_text("$pasta\\prices.json")?)? } catch {
+    try { std.json.decode<Caderno>(std.sys.Fs.read_text("$pasta/prices.json")?)? } catch {
         std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => Caderno { ultima: 0, falhou: false, jogos: [] },
     }
 }
 
 priv fn salvar_caderno(pasta: str, c: Caderno) needs { std.sys.Fs } fails { std.sys.IoError } {
-    std.sys.Fs.write_atomic("$pasta\\prices.json", std.json.encode(c))?
+    std.sys.Fs.write_atomic("$pasta/prices.json", std.json.encode(c))?
 }
 
 // Pergunta os preços, grava e devolve o aviso, se um jogo ficou barato.
@@ -213,20 +213,20 @@ pub fn tem_negocio_novo(antes: Caderno, depois: Caderno) -> bool {
 // A janela não consulta a internet: ela travaria. O pedido e a resposta vão por arquivos.
 pub fn pedir_busca(pasta: str, texto: str) needs { std.sys.Fs } fails { std.sys.IoError } {
     std.sys.Fs.make_dir_all(pasta)?
-    std.sys.Fs.write_atomic("$pasta\\found.json", "")?
-    std.sys.Fs.write_atomic("$pasta\\search.json", std.json.encode(PedidoDeBusca { texto: texto.clone() }))?
+    std.sys.Fs.write_atomic("$pasta/found.json", "")?
+    std.sys.Fs.write_atomic("$pasta/search.json", std.json.encode(PedidoDeBusca { texto: texto.clone() }))?
 }
 
 pub fn atender_busca(pasta: str) needs { http.Client, Lingua, std.sys.Fs } fails { std.sys.IoError } {
-    let r: Procura = try { procurar(std.json.decode<PedidoDeBusca>(std.sys.Fs.read_text("$pasta\\search.json")?)?.texto) } catch {
+    let r: Procura = try { procurar(std.json.decode<PedidoDeBusca>(std.sys.Fs.read_text("$pasta/search.json")?)?.texto) } catch {
         std.Malformed { .. } | std.json.Bad { .. } => .Falhou,
         e => fail e,
     }
-    std.sys.Fs.write_atomic("$pasta\\found.json", std.json.encode(r))?
+    std.sys.Fs.write_atomic("$pasta/found.json", std.json.encode(r))?
 }
 
 pub fn resultado_da_busca(pasta: str) -> Procura needs { std.sys.Fs } {
-    try { std.json.decode<Procura>(std.sys.Fs.read_text("$pasta\\found.json")?)? } catch {
+    try { std.json.decode<Procura>(std.sys.Fs.read_text("$pasta/found.json")?)? } catch {
         std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => .Falhou,
     }
 }

@@ -20,14 +20,14 @@ pub fn trocar_efeito(mut e: Efeitos, qual: Efeito) {
 }
 
 pub fn carregar_efeitos(pasta: str) -> Efeitos needs { std.sys.Fs } {
-    try { std.json.decode<Efeitos>(std.sys.Fs.read_text("$pasta\\effects.json")?)? } catch {
+    try { std.json.decode<Efeitos>(std.sys.Fs.read_text("$pasta/effects.json")?)? } catch {
         std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } => Efeitos {},
     }
 }
 
 pub fn salvar_efeitos(pasta: str, e: Efeitos) needs { std.sys.Fs } fails { std.sys.IoError } {
     std.sys.Fs.make_dir_all(pasta)?
-    std.sys.Fs.write_atomic("$pasta\\effects.json", std.json.encode(e))?
+    std.sys.Fs.write_atomic("$pasta/effects.json", std.json.encode(e))?
 }
 
 pub fn pergunta_dos_efeitos() -> Fala needs { Lingua } { Fala { titulo: dizer(.QuerSossego), texto: dizer(.DesmarqueOQueIncomoda) } }

@@ -11,7 +11,24 @@ pub service Lingua {
     fn pais() -> str;
 }
 
+pub fn no_linux() -> bool { std.path.host_flavor() == .Posix }
+
+// As frases que citam o Windows têm outra versão no Linux.
+fn frase_do_linux(f: Frase) -> Option<Frase> {
+    match f {
+        .IniciarComOWindows => .Some(.IniciarComOComputador),
+        .SemRelogio => .Some(.SemRelogioDoSistema),
+        .WindowsNaoDeixou => .Some(.SistemaNaoDeixou),
+        _ => .None,
+    }
+}
+
 pub fn dizer(f: Frase) -> str needs { Lingua } {
+    if no_linux() && frase_do_linux(f) is .Some(g) { return dizer_assim(g) }
+    dizer_assim(f)
+}
+
+priv fn dizer_assim(f: Frase) -> str needs { Lingua } {
     match Lingua.idioma() {
         .Pt => em_portugues(f),
         .En => em_ingles(f),
@@ -48,6 +65,15 @@ pub fn pais_de(regiao: str) -> str {
     if p.len() != 2 { return "US" }
     for i in 0..2 { if p.byte(i) < 'A' || p.byte(i) > 'Z' { return "US" } }
     p
+}
+
+// O Linux informa algo como "pt_BR.UTF-8": a língua, e depois do traço, o país.
+pub fn idioma_do_linux(local: str) -> Idioma { idioma_de(local.split("_")[0].split(".")[0].clone(), 0) }
+
+pub fn pais_do_linux(local: str) -> str {
+    let partes = local.split("@")[0].split(".")[0].split("_")
+    if partes.len() < 2 { return "US" }
+    pais_de(partes[1])
 }
 
 // "2026-12-30" vira "30/12/2026" ou, em inglês, "Dec 30, 2026". Sem ano, "30/12" ou "Dec 30".

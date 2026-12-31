@@ -3,14 +3,15 @@
 <h1 align="center">DropGoblin</h1>
 
 <p align="center">
-  <a href="https://github.com/Bnickbr/DropGoblin/releases/latest"><b>Download for Windows</b></a> ·
+  <a href="https://github.com/Bnickbr/DropGoblin/releases/latest"><b>Download for Windows or Linux</b></a> ·
   <a href="#how-to-use-it">How to use it</a> ·
   <a href="https://github.com/Bnickbr/DropGoblin/issues">Report a problem</a>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-6FDB4C?labelColor=3A2A1E" alt="Windows: 10 | 11">
-  <img src="https://img.shields.io/badge/Version-0.29.4-6FDB4C?labelColor=3A2A1E" alt="Version: 0.29.4">
+  <img src="https://img.shields.io/badge/Linux-.deb%20%7C%20.rpm-6FDB4C?labelColor=3A2A1E" alt="Linux: .deb | .rpm">
+  <img src="https://img.shields.io/badge/Version-0.30.0-6FDB4C?labelColor=3A2A1E" alt="Version: 0.30.0">
   <img src="https://img.shields.io/badge/License-MIT-6FDB4C?labelColor=3A2A1E" alt="License: MIT">
   <img src="https://img.shields.io/badge/Languages-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Languages: EN | ES | FR | IT | PT">
 </p>
@@ -27,15 +28,17 @@
 
 <p align="center">Written by <a href="#credits"><b>Claude</b></a>, Anthropic's AI, from an idea by <a href="https://github.com/Bnickbr"><b>Bnickbr</b></a>, who directed the project</p>
 
-**The goblin that sniffs out free games.** A small Windows app that sits next to the clock, tells you when a paid game becomes free on Epic, GOG, Steam, Ubisoft, itch.io or IndieGala, and opens the right page so you can claim it. It also compares the price of the games you pick on Steam and Epic, reminds you about the Prime games on Luna and tells you what's new on Game Pass and PS Plus. Available in English, Spanish, French, Italian and Brazilian Portuguese.
+**The goblin that sniffs out free games.** A small app for Windows and Linux that sits next to the clock, tells you when a paid game becomes free on Epic, GOG, Steam, Ubisoft, itch.io or IndieGala, and opens the right page so you can claim it. It also compares the price of the games you pick on Steam and Epic, reminds you about the Prime games on Luna and tells you what's new on Game Pass and PS Plus. Available in English, Spanish, French, Italian and Brazilian Portuguese.
 
 It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new language designed to be written by AI.
 
-> **Status on December 31, 2026:** the app and the installer work in tests on one PC. They still need everyday use.
+> **Status on December 31, 2026:** the app and the installer work in tests on one Windows PC. The Linux version was tested on GitHub's test machines, not yet on a person's computer. Both still need everyday use.
 
 <p align="center"><img src="aplicativo/window.png" width="576" alt="App window: the goblin peeks over a treasure map that lists the games free right now, with the history below"></p>
 
 ## How to use it
+
+On Linux, see [Installing on Linux](#installing-on-linux). On Windows:
 
 1. Open `DropGoblin-Setup.exe`. You do not need to be an administrator.
 2. Windows may say "Windows protected your PC", because the installer has no paid signature. Click **More info**, then **Run anyway**.
@@ -64,6 +67,20 @@ It is also an experiment with [Blood](https://github.com/anomalyco/blood), a new
 | Quit | Right-click the icon, then **Exit** |
 | Turn automatic start on or off | Use **Start with Windows** in the window |
 | Change the language | Run the installer again and pick another one. Your list and history stay |
+
+## Installing on Linux
+
+1. Download the file for your system: `DropGoblin-Linux.deb` for Ubuntu, Linux Mint and Debian, or `DropGoblin-Linux.rpm` for Fedora.
+2. Double-click it and choose **Install**. The system may warn that the file does not come from its own store, and it asks for your password.
+3. Open **DropGoblin** from the applications menu. From then on, it starts with the computer. To turn that off, uncheck **Start with the computer** in the window.
+
+You need a 64-bit Intel or AMD computer with Ubuntu 22.04, Linux Mint 21, Debian 12, a current Fedora, or anything newer. The app speaks the language of your system, or English if it is not one of the five.
+
+**No icon next to the clock?** The standard desktop on Fedora and Debian (GNOME) does not show these icons. The app still runs and sends notifications. To see the window, open DropGoblin from the applications menu. To close it for good, right-click it there and choose **Quit**. If you want the icon, install the [AppIndicator extension](https://extensions.gnome.org/extension/615/appindicator-support/).
+
+**What is different from Windows:** on most desktops, the icon's menu has the same items but the look of the system. The goblin's own menu shows up on KDE.
+
+To uninstall, use your system's app store or software manager. Your data stays in `~/.local/share/DropGoblin`: delete that folder if you do not want it.
 
 ## Coming soon
 
@@ -248,7 +265,9 @@ winget install --id JRSoftware.InnoSetup --exact
 powershell -ExecutionPolicy Bypass -File .\empacotar.ps1
 ```
 
-**To check the app,** close DropGoblin and run the command below. It tests the logic, builds the app, opens the real thing and checks when the window appears. It takes a little over a minute. Leave the PC alone meanwhile: some checks are skipped while another window is in use. It opens windows on your screen and queries the stores. With `-Fotos`, it also takes pictures of the window in Portuguese, in `testes\fotos`. With `-Completo`, it checks everything in all five languages, including the wait while another program is full screen, which turns the screen black for a few seconds. Use it before publishing a version.
+**On Linux,** `empacotar.sh` builds the app and both installers, and `testar.sh` installs the `.deb`, uses the app and takes screenshots. The list of what to install first is in [linux.yml](.github/workflows/linux.yml), which does all of this on GitHub.
+
+**To check the app on Windows,** close DropGoblin and run the command below. It tests the logic, builds the app, opens the real thing and checks when the window appears. It takes a little over a minute. Leave the PC alone meanwhile: some checks are skipped while another window is in use. It opens windows on your screen and queries the stores. With `-Fotos`, it also takes pictures of the window in Portuguese, in `testes\fotos`. With `-Completo`, it checks everything in all five languages, including the wait while another program is full screen, which turns the screen black for a few seconds. Use it before publishing a version.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\testar.ps1
@@ -288,6 +307,8 @@ The code comments and the two documents below are in Portuguese.
 | [instalador](instalador) | The installer script |
 | [empacotar.ps1](empacotar.ps1) | Builds the app and the installer |
 | [testar.ps1](testar.ps1) | Checks the logic and the running app |
+| [aplicativo/linux](aplicativo/linux) | The part that talks to Linux |
+| [empacotar.sh](empacotar.sh), [testar.sh](testar.sh) | The same two steps on Linux |
 | [experimentos/ola_https](experimentos/ola_https) | The build and HTTPS test |
 | [experimentos/janela_tematica](experimentos/janela_tematica) | The first drawing of the window, made before building it |
 
@@ -308,7 +329,9 @@ The app also relies on the work of these people and companies, who were not dire
 | [Xbox Wire](https://news.xbox.com) | The Game Pass announcements |
 | Epic, Steam, Ubisoft and itch.io | Confirming the offers, and the prices |
 | [Blood](https://github.com/anomalyco/blood) | The language the app is written in |
-| [Inno Setup](https://jrsoftware.org/isinfo.php) | The installer |
+| [Inno Setup](https://jrsoftware.org/isinfo.php) | The Windows installer |
+| [GTK](https://www.gtk.org) | The window on Linux |
+| [Selawik](https://github.com/microsoft/Selawik), by Microsoft, and [TeX Gyre Pagella](https://www.gust.org.pl/projects/e-foundry/tex-gyre/pagella), by GUST | The fonts on Linux |
 | [Impeccable](https://github.com/pbakaus/impeccable) | The guide used for the design review |
 | [security-audit-skill](https://github.com/cloudflare/security-audit-skill), by Cloudflare | The guide used for the security review |
 
@@ -318,4 +341,4 @@ This is a personal, experimental project, not affiliated with the stores, sites 
 
 ## License
 
-[MIT](LICENSE).
+[MIT](LICENSE). The two fonts in the Linux installers have their own free licenses, which are included there.
