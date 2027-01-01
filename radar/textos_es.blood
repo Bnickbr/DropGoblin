@@ -185,7 +185,7 @@ pub fn em_espanhol(f: Frase) -> str {
         .VigiarUmJogo => "Seguir un juego",
         .Vigiar => "Seguir",
         .NomeOuLink => "Nombre del juego o enlace de Steam",
-        .DicaDaEtiqueta => "El verde es el mejor precio. Haz clic en el juego para cambiar el aviso.",
+        .DicaDaEtiqueta => "Haz clic en el juego para cambiar el aviso.",
         .VerNa(loja) => "Ver en $loja",
         .CustaNada => "Gratis",
         .NaoAchei => "no hallado",
