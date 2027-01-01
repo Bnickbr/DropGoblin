@@ -1508,6 +1508,8 @@ fn combinar_hora(mut t: Tela, nova: Option<i64>) needs { Ponte, Gdi, Dentro, rad
     try {
         radar.salvar_hora(t.pasta, nova)?
         t.hora = nova
+        // A pausa da última ronda não pode atrasar a hora que você acabou de escolher.
+        t.espera = 0
         let f = radar.combinado(t.estado.ultima, t.hora)?
         dizer_recado(mut t, f.titulo, f.texto)
         if hora_da_ronda_chegou(t) { verificar(mut t) }
