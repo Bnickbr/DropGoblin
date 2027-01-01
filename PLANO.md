@@ -910,6 +910,6 @@ Feito em 31/12/2026, na versão 0.29.4.
 - Os instaladores levam as licenças do Blood, dos dados do Unicode e do AWS-LC, que vão dentro do programa (`THIRD-PARTY-LICENSES.txt`).
 - **Para publicar a próxima:** mudar o número nos três arquivos e nos dois README, rodar `empacotar.ps1`, enviar ao ramo `linux`, baixar de lá o `.deb` e o `.rpm` e criar a versão com os três arquivos e a etiqueta `v` mais o número.
 
-## Depois da 0.30.0, ainda sem versão nova
+## Versão 0.30.1 (01/01/2027)
 
 - **Hora escolhida logo depois de uma ronda (01/01/2027):** a pausa de 15 minutos entre rondas segurava a hora nova. Quem mudava para 14:03 às 14:02, com uma ronda às 14:00, só tinha a próxima por volta das 14:15. Agora escolher a hora cancela a pausa. Conferido: compila e passa no estilo. Não foi testado com o programa aberto.
