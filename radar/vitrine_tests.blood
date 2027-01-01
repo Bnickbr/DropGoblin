@@ -33,6 +33,8 @@ test "vitrine: bom negocio mostra os dois precos e ate quando vai" {
         assert e.recorde == ""
         assert e.link == "https://store.steampowered.com/app/10"
         assert descricao_da_etiqueta(e) == "Ver na Steam: Hades. R$ 18,49 · -75% · até 04/01"
+        assert leitura_da_etiqueta(e) == "Hades. R$ 18,49 · -75% · até 04/01. Avisar com 50% de desconto ou mais"
+        assert leitura_da_etiqueta(uma(preco(10, "Hades", 75), recorde(624, 624))?).contains("já visto! Avisar")
     }
 }
 
@@ -185,15 +187,15 @@ test "vitrine: a aba cabe no pergaminho e na prancha" {
             let e = lugar_da_etiqueta(i, rola)
             assert e.l > 300
             assert dentro(e, lugar_na_vitrine(i))
-            assert e.x + e.l <= lugar_do_ver(i, rola).x
+            if rola { assert !se_tocam(e, seta(.Mapa, false)) && !se_tocam(e, seta(.Mapa, true)) }
         }
     }
     for i in 0..CABEM_NO_MAPA {
         for rola in [false, true] {
             for n in 0u64..3 {
                 let b = lugar_do_preco(i, n, rola)
-                assert dentro(b, lugar_na_vitrine(i)) && b.l >= 92 && b.a >= 22
-                assert !se_tocam(b, lugar_do_ver(i, rola)) && !se_tocam(b, lugar_da_etiqueta(i, rola))
+                assert dentro(b, lugar_na_vitrine(i)) && b.l >= 130 && b.a >= 22
+                assert !se_tocam(b, lugar_da_etiqueta(i, rola)) && b.x + b.l <= fim_da_vitrine(rola)
                 if n > 0 { assert !se_tocam(b, lugar_do_preco(i, n - 1, rola)) }
             }
         }

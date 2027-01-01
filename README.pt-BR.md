@@ -107,7 +107,7 @@ Na aba **Promoções**, o goblin pega uma lupa e compara o preço dos jogos que 
 
 - **A etiqueta fica vermelha** quando o jogo chega ao desconto ou ao preço que você pediu. Os bons negócios sobem para o começo da lista.
 - **O aviso vem uma vez por promoção,** com notificação e a janela aberta nessa aba. Se o desconto aumentar, ou se o preço cair mais quando você pediu um preço, ele avisa de novo.
-- **O menor preço final ganha,** e não o maior desconto. O botão grande abre a loja mais barata, e o aviso diz qual é. No empate, a Steam vem primeiro.
+- **O menor preço final ganha,** e não o maior desconto. O botão da loja mais barata fica verde, e o aviso diz qual é. No empate, as duas ficam verdes e o aviso cita a Steam. Clique em qualquer loja para abrir a página do jogo nela.
 - **O nome do jogo é sempre o inglês,** em qualquer idioma do programa, porque é o mesmo em todas as lojas. Só o preço muda com o país.
 - **Quando a Epic diz "não achei",** o jogo pode não estar lá ou ter outro nome. Clique no botão dela para procurar, copie o link da página do jogo, clique no jogo aqui e escolha **Colar o link do jogo na Epic**. O programa só lê o que você copiou nesse momento.
 - **Na GOG, o botão só abre a loja,** sem preço. As regras dela proíbem a consulta por programas.

@@ -519,8 +519,10 @@ fn tecla(mut t: Tela, botao: i32, codigo: u32) needs { Ponte, Gdi, Dentro, radar
     }
     if t.opcoes is .Some(o) { Ponte.focar(match o { .Lojas(_) => LOJA, .Desconto(_) => ALVO, .Achados(_) | .Bau(_) => JOGO_ACHADO, .Sobre => VER_NO_GITHUB, .Efeitos => EFEITO }); return }
     let l: radar.Lista = if id >= ACHADO && id < SETAS { .Historico } else { .Mapa }
-    let base = if id >= ETIQUETA { ETIQUETA } else if l is .Mapa { PEGAR } else { ACHADO }
+    let base = if id >= ETIQUETA || (l is .Mapa && t.aba is .Promocoes) { ETIQUETA } else if l is .Mapa { PEGAR } else { ACHADO }
     if total(t, l) == 0 { return }
+    // O botão de uma loja conta como a linha do jogo dele.
+    if base == ETIQUETA && id >= PEGAR && id < ACHADO { id = id - PEGAR + ETIQUETA }
     if id < base || id >= base + 100 { focar_linha(t, base, 0); return }
     let p = radar.andar(inicio(t, l), (id - base).to_u64(), codigo, total(t, l), radar.cabem(l))
     ir_para(mut t, l, p.inicio)
@@ -1013,8 +1015,8 @@ fn arrumar(c: Cena, tematica: bool) needs { Ponte, radar.Lingua } {
         if i < c.etiquetas.len() {
             let e = c.etiquetas[i]
             // No alto contraste não há desenho: a etiqueta precisa dizer quanto é.
-            colocar(marca, if tematica { radar.lugar_da_etiqueta(i, rola) } else { em(14, l.y, 120, 54) }, if tematica { "${e.nome}. ${e.pedido}" } else { e.pedido.clone() })
-            colocar(id, if tematica { radar.lugar_do_ver(i, rola) } else { em(138, l.y, 356, 28) }, radar.descricao_da_etiqueta(e))
+            colocar(marca, if tematica { radar.lugar_da_etiqueta(i, rola) } else { em(14, l.y, 120, 54) }, if tematica { radar.leitura_da_etiqueta(e) } else { e.pedido.clone() })
+            if tematica { esconder(id) } else { colocar(id, em(138, l.y, 356, 28), radar.descricao_da_etiqueta(e)) }
             for n in 0..e.lojas.len() {
                 let b = e.lojas[n]
                 colocar(PRECO + 3 * i.to_i32() + n.to_i32(), if tematica { radar.lugar_do_preco(i, n, rola) } else { em(138 + 119 * n.to_i32(), l.y + 29, 118, 25) }, if tematica { b.lida.clone() } else { "${radar.nome_curto(b.loja)} ${b.valor}${if b.melhor { " ✓" } else { "" }}" })
@@ -1330,7 +1332,7 @@ fn ver_no_github(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Janela, radar.Li
     dizer_recado(mut t, radar.dizer(.AbriAPagina), radar.dizer(.LaEstaOProjeto))
 }
 
-// O botão grande é o da loja mais barata.
+// No alto contraste, a linha do jogo abre a loja mais barata.
 fn abrir_negocio(mut t: Tela, e: radar.Etiqueta) needs { Ponte, Gdi, Dentro, radar.Janela, radar.Lingua, std.sys.Clock, std.sys.Fs } {
     for b in e.lojas { if b.link == e.link { abrir_na_loja(mut t, e.nome, b); return } }
 }

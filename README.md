@@ -107,7 +107,7 @@ In the **Deals** tab, the goblin grabs a magnifying glass and compares the price
 
 - **The tag turns red** when the game reaches the discount or the price you asked for. Good deals move to the top of the list.
 - **You get one alert per sale,** with a notification and the window open on this tab. If the discount grows, or the price drops further when you asked for a price, it alerts you again.
-- **The lowest final price wins,** not the biggest discount. The big button opens the cheapest store, and the alert names it. If they tie, Steam comes first.
+- **The lowest final price wins,** not the biggest discount. The cheapest store's button turns green, and the alert names it. If they tie, both turn green and the alert names Steam. Click any store to open the game's page there.
 - **Game names are always in English,** whatever language the app is in, because that name is the same in every store. Only the price depends on your country.
 - **When Epic says "not found",** the game may not be there or may have another name. Click its button to search, copy the link to the game's page, click the game here and choose **Paste the game's Epic link**. The app reads what you copied only at that moment.
 - **On GOG, the button just opens the store,** with no price. Its rules forbid programs from looking it up.

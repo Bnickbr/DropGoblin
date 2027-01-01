@@ -2,8 +2,8 @@
 namespace radar
 
 // "marca" é o que vai escrito na etiqueta. "cheio" fica vazio sem desconto, e "preco", sem
-// preço nenhum. "bom" é se chegou ao que você pediu. Tudo isso é da loja mais barata, a que
-// o botão "botao" abre.
+// preço nenhum. "bom" é se chegou ao que você pediu. Tudo isso é da loja mais barata. "botao"
+// só aparece no alto contraste, em que a linha do jogo é um botão que abre essa loja.
 pub struct Etiqueta {
     pub id: u32,
     pub nome: str,
@@ -118,12 +118,20 @@ priv fn dia_de(ns: i64) -> str needs { Lingua, std.sys.Clock } fails { std.sys.I
 // dólar e não mistura os dois na tela.
 priv fn quanto_menos(r: Recorde) -> i64 { if r.hoje <= r.menor { 0 } else { (r.hoje - r.menor) * 100 / r.hoje } }
 
-// O que o leitor de telas fala no botão, que na tela só diz a loja.
-pub fn descricao_da_etiqueta(e: Etiqueta) -> str needs { Lingua } {
+// A linha do jogo no alto contraste.
+pub fn descricao_da_etiqueta(e: Etiqueta) -> str needs { Lingua } { dizer(.ComRotulo { nome: e.botao.clone(), texto: resumo_da_etiqueta(e) }) }
+
+// O que o leitor de telas fala na linha, que na tela é um desenho. O recorde já pode vir com ponto.
+pub fn leitura_da_etiqueta(e: Etiqueta) -> str {
+    let r = resumo_da_etiqueta(e)
+    "$r${if r.ends_with("!") || r.ends_with(".") { "" } else { "." }} ${e.pedido}"
+}
+
+priv fn resumo_da_etiqueta(e: Etiqueta) -> str {
     let partes: Vec<str> = []
     for x in [e.preco.clone(), if e.desconto > 0 { e.marca.clone() } else { "" }, e.resto.clone()] { if !x.is_empty() { partes.push(x.clone()) } }
     let recorde = if e.recorde.is_empty() { "" } else { ". ${e.recorde}" }
-    dizer(.ComRotulo { nome: e.botao.clone(), texto: "${e.nome}. ${std.text.join(partes, " · ")}$recorde" })
+    "${e.nome}. ${std.text.join(partes, " · ")}$recorde"
 }
 
 pub fn fala_das_promocoes(v: Vec<Etiqueta>, c: Caderno, verificando: bool) -> Fala needs { Lingua } {

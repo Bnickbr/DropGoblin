@@ -577,7 +577,7 @@ try {
     [J]::Apertar(115); [void](Esperar { [J]::Linhas(630, 5) -ge 2 } 20); [J]::Apertar(631)
     $entrou = Esperar { [J]::Linhas(500, 4) -eq 1 -and -not [J]::Escrito(114) } 3
     ConferirNaFrente 'procura e vigia um jogo' ($achou -and $entrou -and (& $vigiado)[0].alvo -eq 50) "- $([J]::Situacao)"
-    ConferirNaFrente 'preço do jogo vigiado' (Esperar $olhou 20) "- $([J]::Escrito(200))"
+    ConferirNaFrente 'preço do jogo vigiado' (Esperar $olhou 20) "- $([J]::Escrito(500))"
     $naEpic = { try { ([IO.File]::ReadAllText($precos) | ConvertFrom-Json).jogos[0].epic } catch { } }
     ConferirNaFrente 'um botão para cada loja' ((Esperar { [J]::Linhas(660, 12) -eq 3 } 3) -and (& $naEpic).situacao -in 'AVenda', 'NaoAchei') "- $([J]::Escrito(660)) | $([J]::Escrito(661)) | $([J]::Escrito(662))"
     $abrirDesconto = { [J]::Apertar(500); Esperar { [J]::Linhas(620, 7) -eq 7 } 3 }
