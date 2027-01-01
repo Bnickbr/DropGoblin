@@ -908,8 +908,16 @@ Feito em 31/12/2026, na versão 0.29.4.
 - O repositório ficou público, com a versão 0.30.0 para baixar: Windows, `.deb` e `.rpm`. O aviso de versão nova passa a valer a partir daqui.
 - Antes de abrir, os 62 commits, as imagens e os instaladores foram conferidos: nenhum e-mail, nome real, senha ou pasta pessoal.
 - Os instaladores levam as licenças do Blood, dos dados do Unicode e do AWS-LC, que vão dentro do programa (`THIRD-PARTY-LICENSES.txt`).
-- **Para publicar a próxima:** mudar o número nos três arquivos e nos dois README, rodar `empacotar.ps1`, enviar ao ramo `linux`, baixar de lá o `.deb` e o `.rpm` e criar a versão com os três arquivos e a etiqueta `v` mais o número.
+- **Para publicar a próxima:** mudar o número nos três arquivos (o da página se atualiza sozinho), rodar `empacotar.ps1`, enviar ao ramo `linux`, baixar de lá o `.deb` e o `.rpm` e criar a versão com os três arquivos e a etiqueta `v` mais o número.
 
 ## Versão 0.30.1 (01/01/2027)
 
 - **Hora escolhida logo depois de uma ronda (01/01/2027):** a pausa de 15 minutos entre rondas segurava a hora nova. Quem mudava para 14:03 às 14:02, com uma ronda às 14:00, só tinha a próxima por volta das 14:15. Agora escolher a hora cancela a pausa. Conferido: compila e passa no estilo. Não foi testado com o programa aberto.
+
+## Depois da 0.30.1, ainda sem versão nova
+
+Feito em 01/01/2027, depois de comparar o programa com a lista ["60+ Signs of AI Slop in UI Design"](https://supercharge.design/blog/60-signs-of-ai-slop-in-ui-design), de 18/12/2026:
+
+- **Aba Promoções:** mais espaço entre um jogo e outro. A legenda do verde saiu do mapa e foi para a tábua, que tinha lugar sobrando.
+- **Página:** quatro plaquinhas no topo, e não oito. Na imagem, o que é só informação perdeu a moldura de botão. A versão do Blood no aviso final foi corrigida.
+- **Conferido:** testes automáticos, e fotos da aba nos cinco idiomas no Windows. No Linux, ainda não.

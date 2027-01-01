@@ -11,15 +11,8 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-6FDB4C?labelColor=3A2A1E" alt="Windows: 10 | 11">
   <img src="https://img.shields.io/badge/Linux-.deb%20%7C%20.rpm-6FDB4C?labelColor=3A2A1E" alt="Linux: .deb | .rpm">
-  <img src="https://img.shields.io/badge/Version-0.30.1-6FDB4C?labelColor=3A2A1E" alt="Version: 0.30.1">
+  <img src="https://img.shields.io/github/v/release/Bnickbr/DropGoblin?label=Version&color=6FDB4C&labelColor=3A2A1E" alt="Version">
   <img src="https://img.shields.io/badge/License-MIT-6FDB4C?labelColor=3A2A1E" alt="License: MIT">
-  <img src="https://img.shields.io/badge/Languages-EN%20%7C%20ES%20%7C%20FR%20%7C%20IT%20%7C%20PT-6FDB4C?labelColor=3A2A1E" alt="Languages: EN | ES | FR | IT | PT">
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/github/stars/Bnickbr/DropGoblin?color=6FDB4C&labelColor=3A2A1E" alt="Stars">
-  <img src="https://img.shields.io/github/downloads/Bnickbr/DropGoblin/total?color=6FDB4C&labelColor=3A2A1E" alt="Downloads">
-  <img src="https://img.shields.io/github/v/release/Bnickbr/DropGoblin?color=6FDB4C&labelColor=3A2A1E" alt="Latest">
 </p>
 
 <p align="center"><b>English</b> · <a href="README.pt-BR.md">Português</a></p>
@@ -335,7 +328,7 @@ The app also relies on the work of these people and companies, who were not dire
 
 ## Notice
 
-This is a personal, experimental project, not affiliated with the stores, sites and companies mentioned, or with Anthropic. Blood is pre-alpha and changes almost every day, so the version is pinned to 0.0.28.
+This is a personal, experimental project, not affiliated with the stores, sites and companies mentioned, or with Anthropic. Blood is pre-alpha and changes almost every day, so the version is pinned to 0.0.29.
 
 ## License
 

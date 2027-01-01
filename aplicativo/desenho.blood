@@ -205,7 +205,7 @@ fn desenhar(mut d: Desenho, c: Cena, comum: u64, aceso: u64) needs { Gdi, Dentro
         let l = radar.lugar_da_etiqueta(i, rola)
         placa(q, em(l.x + 1, l.y + 1, l.l - 2, l.a - 2), 8, 0x12FFF3C9, 0x12FFF3C9, COBRE, 14)
         etiqueta(q, e, i, true)
-        botao_pegar(q, e.botao, radar.lugar_do_pegar(i, rola), .Aceso)
+        botao_pegar(q, e.botao, radar.lugar_do_ver(i, rola), .Aceso)
         for n in 0..e.lojas.len() { preco_na_loja(q, e.lojas[n], radar.lugar_do_preco(i, n, rola), true) }
         i = i + 1
     }
@@ -517,13 +517,13 @@ fn prancha_das_assinaturas(p: Papel, a: radar.Assinaturas, acesa: bool) needs { 
     if !acesa { let _ = texto(p, radar.dizer(.SoJogosDePc), em(l.x + 32, l.y, l.l - 34, l.a), .Comum, 140, if a.gamepass { CREME } else { 0xFFAE9470 }, ESQUERDA, false) }
 }
 
-fn promocoes(p: Papel, c: Cena) needs { Gdi, radar.Lingua } {
+fn promocoes(p: Papel, c: Cena) needs { Gdi } {
     if c.etiquetas.is_empty() { sem_tesouro(p, c); return }
     let rola = c.mapa.total > radar.CABEM_NO_MAPA
     let i: u64 = 0
     for e in c.etiquetas {
-        let l = radar.lugar_do_tesouro(i)
-        let b = radar.lugar_do_pegar(i, rola)
+        let l = radar.lugar_na_vitrine(i)
+        let b = radar.lugar_do_ver(i, rola)
         let largura = b.x - 104
         etiqueta(p, e, i, false)
         let _ = texto(p, e.nome, em(100, l.y - 3, largura, 21), .Forte, 155, TINTA, ESQUERDA, false)
@@ -541,7 +541,6 @@ fn promocoes(p: Papel, c: Cena) needs { Gdi, radar.Lingua } {
         i = i + 1
     }
     setas(p, .Mapa, c.mapa, false)
-    let _ = texto(p, radar.dizer(.DicaDaEtiqueta), LUGAR_DA_DICA, .Comum, 130, TINTA, ESQUERDA, false)
 }
 
 // O botão de uma loja: verde na mais barata, e apagado em quem não tem o jogo.
@@ -559,8 +558,8 @@ fn depois(l: radar.Lugar, n: i32) -> radar.Lugar { radar.Lugar { x: l.x + n, y: 
 
 // Uma etiqueta de preço, um pouco torta. Vermelha quando o desconto chegou ao que você pediu.
 fn etiqueta(p: Papel, e: radar.Etiqueta, i: u64, acesa: bool) needs { Gdi } {
-    let l = radar.lugar_do_tesouro(i)
-    let _ = Gdi.mover(p.g, px(p, l.x + 30).to_f32(), px(p, l.y + 29).to_f32(), 0)
+    let l = radar.lugar_na_vitrine(i)
+    let _ = Gdi.mover(p.g, px(p, l.x + 30).to_f32(), px(p, l.y + 25).to_f32(), 0)
     let _ = Gdi.girar(p.g, -14.0, 0)
     let corpo: Vec<i32> = [-26, 0, -14, -14, 24, -14, 27, -11, 27, 11, 24, 14, -14, 14, -26, 0, -14, -14]
     // O contorno escuro por fora separa a luz do pergaminho, que também é claro.
@@ -577,6 +576,7 @@ fn prancha_de_vigiar(p: Papel, c: Cena) needs { Gdi, radar.Lingua } {
     let _ = texto(p, radar.dizer(.VigiarUmJogo), em(50, 472, 400, 24), .Titulo, 160, CREME, ESQUERDA, false)
     placa(p, radar.lugar_do_campo(), 7, 0xFF1D130D, 0xFF1D130D, if c.escrevendo { 0xFFFFD25A } else { 0xFFC49C5C }, if c.escrevendo { 22 } else { 14 })
     botao_pegar(p, radar.dizer(.Vigiar), radar.lugar_do_vigiar(), if c.procurando { .Discreto } else { .Ouro })
+    if !c.etiquetas.is_empty() { let _ = texto(p, radar.dizer(.DicaDaEtiqueta), radar.LUGAR_DA_LEGENDA, .Comum, 130, CREME_APAGADO, ESQUERDA, false) }
 }
 
 // O caminho sai da mão do goblin e passa por cada tesouro.

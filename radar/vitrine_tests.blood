@@ -184,16 +184,16 @@ test "vitrine: a aba cabe no pergaminho e na prancha" {
             // A linha inteira abre a escolha do desconto, e não só a etiqueta.
             let e = lugar_da_etiqueta(i, rola)
             assert e.l > 300
-            assert dentro(e, lugar_do_tesouro(i))
-            assert e.x + e.l <= lugar_do_pegar(i, rola).x
+            assert dentro(e, lugar_na_vitrine(i))
+            assert e.x + e.l <= lugar_do_ver(i, rola).x
         }
     }
     for i in 0..CABEM_NO_MAPA {
         for rola in [false, true] {
             for n in 0u64..3 {
                 let b = lugar_do_preco(i, n, rola)
-                assert dentro(b, lugar_do_tesouro(i)) && b.l >= 92 && b.a >= 22
-                assert !se_tocam(b, lugar_do_pegar(i, rola)) && !se_tocam(b, lugar_da_etiqueta(i, rola))
+                assert dentro(b, lugar_na_vitrine(i)) && b.l >= 92 && b.a >= 22
+                assert !se_tocam(b, lugar_do_ver(i, rola)) && !se_tocam(b, lugar_da_etiqueta(i, rola))
                 if n > 0 { assert !se_tocam(b, lugar_do_preco(i, n - 1, rola)) }
             }
         }
@@ -204,7 +204,11 @@ test "vitrine: a aba cabe no pergaminho e na prancha" {
         for n in 0..i { assert !se_tocam(placa[i], placa[n]) }
     }
     for l in lugares_das_abas(["Grátis", "Promoções", "Assinaturas"]) { assert dentro(l, MAPA) }
-    assert dentro(lugar_do_campo(), PRANCHA)
+    // Entre um jogo e o de baixo sobra espaço, para se ver onde cada um acaba.
+    for i in 1..CABEM_NO_MAPA { assert lugar_na_vitrine(i).y - fundo_de(lugar_na_vitrine(i - 1)) >= 6 }
+    assert dentro(lugar_na_vitrine(CABEM_NO_MAPA - 1), MAPA)
+    assert dentro(lugar_do_campo(), PRANCHA) && dentro(LUGAR_DA_LEGENDA, PRANCHA)
+    assert !se_tocam(LUGAR_DA_LEGENDA, lugar_do_campo()) && !se_tocam(LUGAR_DA_LEGENDA, lugar_do_vigiar())
     assert dentro(lugar_do_vigiar(), PRANCHA)
     assert !se_tocam(lugar_do_campo(), lugar_do_vigiar())
 }

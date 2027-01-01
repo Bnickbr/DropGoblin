@@ -1014,7 +1014,7 @@ fn arrumar(c: Cena, tematica: bool) needs { Ponte, radar.Lingua } {
             let e = c.etiquetas[i]
             // No alto contraste não há desenho: a etiqueta precisa dizer quanto é.
             colocar(marca, if tematica { radar.lugar_da_etiqueta(i, rola) } else { em(14, l.y, 120, 54) }, if tematica { "${e.nome}. ${e.pedido}" } else { e.pedido.clone() })
-            colocar(id, if tematica { radar.lugar_do_pegar(i, rola) } else { em(138, l.y, 356, 28) }, radar.descricao_da_etiqueta(e))
+            colocar(id, if tematica { radar.lugar_do_ver(i, rola) } else { em(138, l.y, 356, 28) }, radar.descricao_da_etiqueta(e))
             for n in 0..e.lojas.len() {
                 let b = e.lojas[n]
                 colocar(PRECO + 3 * i.to_i32() + n.to_i32(), if tematica { radar.lugar_do_preco(i, n, rola) } else { em(138 + 119 * n.to_i32(), l.y + 29, 118, 25) }, if tematica { b.lida.clone() } else { "${radar.nome_curto(b.loja)} ${b.valor}${if b.melhor { " ✓" } else { "" }}" })
@@ -1074,7 +1074,7 @@ fn arrumar_campo(c: Cena, tematica: bool) needs { Ponte, radar.Lingua } {
     }
     colocar(TITULO_CAMPO, if tematica { em(50, 470, 400, 25) } else { em(14, 480, 532, 20) }, "${radar.dizer(.VigiarUmJogo)}. ${radar.dizer(.NomeOuLink)}")
     // O texto do campo é da pessoa: aqui só se diz o lugar.
-    let l = if tematica { em(56, 561, 328, 20) } else { em(14, 508, 376, 28) }
+    let l = if tematica { let f = radar.lugar_do_campo(); em(f.x + 12, f.y + 7, f.l - 24, 20) } else { em(14, 508, 376, 28) }
     Ponte.lugar(CAMPO, l.x, l.y, l.l, l.a)
     colocar(VIGIAR, radar.lugar_do_vigiar(), radar.dizer(.Vigiar))
 }

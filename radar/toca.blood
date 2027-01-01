@@ -352,20 +352,32 @@ pub fn lugar_da_assinatura(a: Assinatura) -> Lugar {
 
 pub fn lugar_do_so_pc() -> Lugar { Lugar { x: 70, y: 520, l: 260, a: 23 } }
 
+// Na aba das promoções cada jogo tem mais coisas, e a legenda foi para a tábua. Sobra espaço
+// para separar um jogo do outro.
+pub fn lugar_na_vitrine(i: u64) -> Lugar { Lugar { x: 34, y: 194 + 64 * i.to_i32(), l: 494, a: 58 } }
+
+pub fn lugar_do_ver(i: u64, rola: bool) -> Lugar {
+    let b = lugar_do_pegar(i, rola)
+    Lugar { x: b.x, y: lugar_na_vitrine(i).y + 10, l: b.l, a: b.a }
+}
+
 // O nome e o preço do jogo vigiado abrem a escolha do desconto, até onde começa o "Ver".
 pub fn lugar_da_etiqueta(i: u64, rola: bool) -> Lugar {
-    Lugar { x: 34, y: lugar_do_tesouro(i).y, l: lugar_do_pegar(i, rola).x - 38, a: 36 }
+    Lugar { x: 34, y: lugar_na_vitrine(i).y, l: lugar_do_ver(i, rola).x - 38, a: 36 }
 }
 
 // Embaixo, o botão de cada loja: Steam, Epic e GOG.
 pub fn lugar_do_preco(i: u64, loja: u64, rola: bool) -> Lugar {
-    let largura = (lugar_do_pegar(i, rola).x - 98) / 3
-    Lugar { x: 96 + largura * loja.to_i32(), y: lugar_do_tesouro(i).y + 36, l: largura - 3, a: 22 }
+    let largura = (lugar_do_ver(i, rola).x - 98) / 3
+    Lugar { x: 96 + largura * loja.to_i32(), y: lugar_na_vitrine(i).y + 36, l: largura - 3, a: 22 }
 }
 
-pub fn lugar_do_campo() -> Lugar { Lugar { x: 44, y: 554, l: 352, a: 34 } }
+pub fn lugar_do_campo() -> Lugar { Lugar { x: 44, y: 509, l: 352, a: 34 } }
 
-pub fn lugar_do_vigiar() -> Lugar { Lugar { x: 405, y: 551, l: 114, a: 41 } }
+// A legenda da lista, embaixo do campo.
+pub const LUGAR_DA_LEGENDA: Lugar = Lugar { x: 50, y: 555, l: 466, a: 24 }
+
+pub fn lugar_do_vigiar() -> Lugar { Lugar { x: 405, y: 506, l: 114, a: 41 } }
 
 pub fn lugar_do_iniciar() -> Lugar { Lugar { x: 20, y: 648, l: 220, a: 24 } }
 
