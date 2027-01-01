@@ -914,11 +914,11 @@ Feito em 31/12/2026, na versão 0.29.4.
 
 - **Hora escolhida logo depois de uma ronda (01/01/2027):** a pausa de 15 minutos entre rondas segurava a hora nova. Quem mudava para 14:03 às 14:02, com uma ronda às 14:00, só tinha a próxima por volta das 14:15. Agora escolher a hora cancela a pausa. Conferido: compila e passa no estilo. Não foi testado com o programa aberto.
 
-## Depois da 0.30.1, ainda sem versão nova
+## Versão 0.30.2 (01/01/2027)
 
 Feito em 01/01/2027, depois de comparar o programa com a lista ["60+ Signs of AI Slop in UI Design"](https://supercharge.design/blog/60-signs-of-ai-slop-in-ui-design), de 18/12/2026:
 
 - **Aba Promoções:** mais espaço entre um jogo e outro. A dica de clicar no jogo saiu do mapa e foi para a tábua, que tinha lugar sobrando. A frase "Verde é o melhor preço" saiu, a pedido.
 - **Sem o botão "Ver na Steam":** ele repetia o da loja mais barata. Os das lojas ficaram mais largos e ocupam a linha toda. No alto contraste, a linha do jogo continua abrindo a loja mais barata.
 - **Página:** quatro plaquinhas no topo, e não oito. Na imagem, o que é só informação perdeu a moldura de botão. A versão do Blood no aviso final foi corrigida.
-- **Conferido:** testes automáticos, e fotos da aba nos cinco idiomas no Windows. No Linux, ainda não.
+- **Conferido:** testes automáticos, e fotos da aba no Windows: o espaço novo nos cinco idiomas, e a aba sem o botão em português e inglês. A montagem e os testes no Linux rodam no GitHub antes de publicar. Não foi testado com cliques na janela.
