@@ -11,8 +11,8 @@ fn desenhar_menu(mut d: Desenho, linhas: Vec<radar.LinhaDoMenu>, rosto: i32, ron
     let fim = radar.altura_do_menu()
     placa(p, em(-10, -10, radar.LARGURA_DO_MENU + 20, fim + 20), 1, 0xFF6B4A2C, MADEIRA, 0, 0)
     placa(p, em(3, topo.a - 5, radar.LARGURA_DO_MENU - 6, fim - topo.a + 2), 9, 0xFFF3E2B8, 0xFFDFC48C, COBRE, 14)
-    // As mãos do goblin ficam por cima da beirada do pergaminho.
-    por_figura(mut d, p, rosto, em(4, 1, 82, 65))
+    // O corpo do goblin encosta na beirada do pergaminho, e as mãos passam por cima dela.
+    por_figura(mut d, p, rosto, em(7, 5, 82, 65))
     let _ = texto(p, "DropGoblin", em(90, 8, radar.LARGURA_DO_MENU - 96, 26), .Titulo, 180, 0xFFFFD98A, ESQUERDA, false)
     let _ = texto(p, ronda, em(90, 34, radar.LARGURA_DO_MENU - 96, 20), .Comum, 120, CREME, ESQUERDA, false)
     let sair = radar.faixa_do_menu(radar.LINHAS_DO_MENU - 1)
