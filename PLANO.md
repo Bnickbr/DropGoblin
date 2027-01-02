@@ -928,7 +928,7 @@ Feito em 01/01/2027, depois de comparar o programa com a lista ["60+ Signs of AI
 - **Goblin do menu do ícone:** ele parecia flutuar, com as mãos acima da beirada do pergaminho. Agora o corpo encosta nela e as garras passam por cima, como na janela principal.
 - **Conferido:** testes automáticos e foto ampliada do menu no Windows. O KDE usa o mesmo desenho, mas o menu não foi aberto no Linux.
 
-## Depois da 0.30.3, ainda sem versão nova
+## Versão 0.30.4 (02/01/2027)
 
 - **Dica do ícone (02/01/2027):** o Windows 11 esconde os ícones novos atrás da setinha, e [só quem usa pode tirá-los de lá](https://learn.microsoft.com/en-us/windows/win32/shell/notification-area). Agora o goblin pede, uma única vez, em um balão que aponta para a setinha: "Ei, você está me vendo? Ou estou escondido? Clique na setinha e me arraste para perto do relógio." A última tela do instalador explica o mesmo.
 - **Como ele sabe:** lê no Registro (`NotifyIconSettings`) se o ícone está à vista, sem mudar nada. A Microsoft não documenta esse lugar. Sem achá-lo, como no Windows 10, ele não diz nada, e fica a dica do instalador.
