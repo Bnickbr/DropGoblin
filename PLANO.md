@@ -922,3 +922,8 @@ Feito em 01/01/2027, depois de comparar o programa com a lista ["60+ Signs of AI
 - **Sem o botão "Ver na Steam":** ele repetia o da loja mais barata. Os das lojas ficaram mais largos e ocupam a linha toda. No alto contraste, a linha do jogo continua abrindo a loja mais barata.
 - **Página:** quatro plaquinhas no topo, e não oito. Na imagem, o que é só informação perdeu a moldura de botão. A versão do Blood no aviso final foi corrigida.
 - **Conferido:** testes automáticos, e fotos da aba no Windows: o espaço novo nos cinco idiomas, e a aba sem o botão em português e inglês. A montagem e os testes no Linux rodam no GitHub antes de publicar. Não foi testado com cliques na janela.
+
+## Versão 0.30.3 (02/01/2027)
+
+- **Goblin do menu do ícone:** ele parecia flutuar, com as mãos acima da beirada do pergaminho. Agora o corpo encosta nela e as garras passam por cima, como na janela principal.
+- **Conferido:** testes automáticos e foto ampliada do menu no Windows. O KDE usa o mesmo desenho, mas o menu não foi aberto no Linux.
