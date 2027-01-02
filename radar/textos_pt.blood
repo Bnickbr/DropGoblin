@@ -96,6 +96,8 @@ pub fn em_portugues(f: Frase) -> str {
         .ExplicaGestos => "Ele olha, pisca e ri, aqui e perto do relógio",
         .NomeFrases => "O goblin puxa conversa",
         .ExplicaFrases => "Uma piada ou lembrança por dia, perto do relógio",
+        .EstouEscondido => "Ei, você está me vendo?",
+        .ArrasteMe => "Ou estou escondido? Clique na setinha e me arraste para perto do relógio.",
         .Hehehe => "Hehehe!",
         .PenseiAqui => "Pensei aqui...",
         .LembreiDeUmaCoisa => "Lembrei de uma coisa!",

@@ -40,15 +40,15 @@ test "conversa: uma frase por dia, seja qual for o assunto" {
     provide { LinguaPortuguesa, std.sys.MemFs } {
         for sorte in [5u64, 25, 60] {
             provide { RelogioEm(DIA_30, -3) } {
-                assert frase_do_dia(PASTA, sorte)?.is_some()
-                for outra in [5u64, 25, 60] { assert frase_do_dia(PASTA, outra)?.is_none() }
+                assert frase_do_dia(PASTA, sorte, false)?.is_some()
+                for outra in [5u64, 25, 60] { assert frase_do_dia(PASTA, outra, false)?.is_none() }
             }
             // Dez da noite do dia 30 no Brasil já é dia 31 em Londres. Vale o dia daqui.
-            provide { RelogioEm(DEZ_DA_NOITE, -3) } { assert frase_do_dia(PASTA, 60)?.is_none() }
+            provide { RelogioEm(DEZ_DA_NOITE, -3) } { assert frase_do_dia(PASTA, 60, false)?.is_none() }
             std.sys.Fs.remove("$PASTA/chat.json")?
         }
-        provide { RelogioEm(DIA_30, -3) } { let _ = frase_do_dia(PASTA, 60)? }
-        provide { RelogioEm("2026-12-31T15:00:00Z", -3) } { assert frase_do_dia(PASTA, 60)?.is_some() }
+        provide { RelogioEm(DIA_30, -3) } { let _ = frase_do_dia(PASTA, 60, false)? }
+        provide { RelogioEm("2026-12-31T15:00:00Z", -3) } { assert frase_do_dia(PASTA, 60, false)?.is_some() }
     }
 }
 
@@ -68,14 +68,14 @@ test "conversa: fala da economia so quando ha preco, e sem assunto conta piada" 
     provide { LinguaPortuguesa, std.sys.MemFs, RelogioEm(DIA_30, -3) } {
         // Baú vazio: qualquer sorte dá piada.
         for sorte in [5u64, 25, 60] {
-            let .Some(f) = frase_do_dia(PASTA, sorte)? else { assert false; return }
+            let .Some(f) = frase_do_dia(PASTA, sorte, false)? else { assert false; return }
             assert PIADAS_PT.contains(f.texto)
             std.sys.Fs.remove("$PASTA/chat.json")?
         }
         por_no_bau(PASTA, pego_em("Hades", "2026-12-01", reais(34000)), true)?
-        assert frase_do_dia(PASTA, 25)? is .Some(f) && f.titulo == "Que baú pesado!" && f.texto == "Já juntamos R$ 340,00 em jogos. Vou precisar de um baú maior!"
+        assert frase_do_dia(PASTA, 25, false)? is .Some(f) && f.titulo == "Que baú pesado!" && f.texto == "Já juntamos R$ 340,00 em jogos. Vou precisar de um baú maior!"
         std.sys.Fs.remove("$PASTA/chat.json")?
-        assert frase_do_dia(PASTA, 5)? is .Some(f) && f.texto.starts_with("Hades está")
+        assert frase_do_dia(PASTA, 5, false)? is .Some(f) && f.texto.starts_with("Hades está")
     }
 }
 
@@ -84,9 +84,33 @@ test "conversa: a piada do dia seguinte e outra, mesmo com o arquivo estragado" 
         std.sys.Fs.make_dir_all(PASTA)?
         std.sys.write_text("$PASTA/chat.json", "{estragado")?
         let primeira = ""
-        provide { RelogioEm(DIA_30, -3) } { if frase_do_dia(PASTA, 60)? is .Some(f) { primeira = f.texto.clone() } }
+        provide { RelogioEm(DIA_30, -3) } { if frase_do_dia(PASTA, 60, false)? is .Some(f) { primeira = f.texto.clone() } }
         assert !primeira.is_empty()
-        provide { RelogioEm("2026-12-31T15:00:00Z", -3) } { assert frase_do_dia(PASTA, 60)? is .Some(f) && f.texto != primeira }
+        provide { RelogioEm("2026-12-31T15:00:00Z", -3) } { assert frase_do_dia(PASTA, 60, false)? is .Some(f) && f.texto != primeira }
+    }
+}
+
+test "conversa: atras da setinha, ele pede uma unica vez para sair de la" {
+    provide { LinguaPortuguesa, std.sys.MemFs } {
+        // Quem já usava o programa tem um arquivo sem a dica.
+        std.sys.Fs.make_dir_all(PASTA)?
+        std.sys.write_text("$PASTA/chat.json", "{\"dia\":\"2026-12-29\",\"contadas\":4,\"semente\":7}")?
+        assert falta_a_dica(PASTA)
+        provide { RelogioEm(DIA_30, -3) } {
+            assert frase_do_dia(PASTA, 60, true)? is .Some(f) && f.titulo == "Ei, você está me vendo?" && f.texto.contains("me arraste")
+            assert !falta_a_dica(PASTA) && frase_do_dia(PASTA, 60, true)?.is_none()
+        }
+        // No dia seguinte volta a piada, a que já ia ser contada.
+        provide { RelogioEm("2026-12-31T15:00:00Z", -3) } {
+            assert frase_do_dia(PASTA, 60, true)? is .Some(f) && f.texto == PIADAS_PT.split("\n")[piada_da_vez(7, 4, PIADAS_PT.split("\n").len())]
+        }
+    }
+}
+
+test "conversa: com o icone a vista, a dica fica para quando precisar" {
+    provide { LinguaPortuguesa, std.sys.MemFs, RelogioEm(DIA_30, -3) } {
+        assert frase_do_dia(PASTA, 60, false)? is .Some(f) && PIADAS_PT.contains(f.texto)
+        assert falta_a_dica(PASTA)
     }
 }
 

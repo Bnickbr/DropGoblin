@@ -52,6 +52,7 @@ extern service Ponte {
     fn balao_fechar() = "resgate_balao_fechar"
     fn cor_do_sistema(qual: i32) -> u32 = "resgate_cor_do_sistema"
     fn tem_gente() -> i32 = "resgate_tem_gente"
+    fn icone_escondido() -> i32 = "resgate_icone_escondido"
     fn esperar() -> u64 = "resgate_esperar"
     fn trabalhar(qual: i32) -> i32 = "resgate_trabalhar"
     fn encerrar() = "resgate_encerrar"
@@ -214,6 +215,8 @@ struct Tela {
     minuto: i32,
     // Quantos minutos faltam para ele tentar dizer a frase do dia.
     conversa: u64,
+    // Se ele ainda não pediu para sair de trás da setinha do Windows.
+    falta_a_dica: bool,
     // Um recado no lugar da fala de sempre, por alguns minutos.
     recado: Option<radar.Fala>,
     minutos_do_recado: u64,
@@ -320,6 +323,7 @@ fn ficar_aberto(escondido: bool, aba: radar.Aba, escala: i32, minuto: i32, conve
         olhadas: 0,
         minuto,
         conversa,
+        falta_a_dica: radar.falta_a_dica(pasta),
         recado: .None,
         minutos_do_recado: 0,
         mapa: 0,
@@ -620,14 +624,17 @@ fn ultimo_aviso(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.C
 // A frase do dia, em um balão que some sozinho. Só quando ele não tem nada mais importante para
 // contar e tem alguém por perto, sem tela cheia e sem "Não perturbe". Senão, tenta no minuto seguinte.
 fn conversar(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {
-    if t.conversa > 0 { t.conversa = t.conversa - 1; return }
+    // A dica para sair de trás da setinha não espera.
+    let escondido = t.falta_a_dica && Ponte.icone_escondido() != 0
+    if t.conversa > 0 { t.conversa = t.conversa - 1; if !escondido { return } }
     if !t.efeitos.frases || feliz(t) || t.verificando || Ponte.visivel() != 0 { return }
     // Nos testes, com os minutos curtos, só a tela cheia cala o goblin.
     let teste = t.minuto != 60000
     if Ponte.atencao() > (if teste { 1 } else { 0 }) || !teste && Ponte.tem_gente() == 0 { return }
     t.conversa = radar.espera_da_conversa(sorte())
-    let f = try { radar.frase_do_dia(t.pasta, sorte())? } catch { std.sys.IoError { .. } => return }
-    if f is .Some(x) && mostrar_balao(mut t.desenho, x) { animar(mut t, radar.gesto(5, false)) }
+    let f = try { radar.frase_do_dia(t.pasta, sorte(), escondido)? } catch { std.sys.IoError { .. } => return }
+    if escondido && f.is_some() { t.falta_a_dica = false }
+    if f is .Some(x) && mostrar_balao(mut t.desenho, x, if escondido { TEMPO_DA_DICA } else { TEMPO_DO_BALAO }) { animar(mut t, radar.gesto(5, false)) }
 }
 
 fn olhar_em_volta(mut t: Tela) needs { Ponte, Gdi, Dentro, radar.Lingua, std.sys.Clock, std.sys.Fs } {

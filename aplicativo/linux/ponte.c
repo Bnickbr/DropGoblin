@@ -978,6 +978,9 @@ static GVariant *perguntar(const char *quem, const char *onde, const char *inter
     return g_dbus_connection_call_sync(barramento, quem, onde, interface, metodo_dele, v, resposta ? G_VARIANT_TYPE(resposta) : NULL, G_DBUS_CALL_FLAGS_NO_AUTO_START, 1500, NULL, NULL);
 }
 
+// A setinha que esconde ícones é do Windows.
+int resgate_icone_escondido(void) { return 0; }
+
 // Se alguém mexeu no computador nos últimos cinco minutos. Sem saber, conta que sim.
 int resgate_tem_gente(void) {
     guint64 ms = 0;

@@ -507,7 +507,8 @@ try {
         $foco = [J]::DonoDaFrente -ne $p.Id
         [J]::FotoDoBalao("$temporaria\balao.png"); [J]::CantoDaTela("$temporaria\canto.png")
         if ($Fotos) { Copy-Item "$temporaria\balao.png", "$temporaria\canto.png" $album }
-        $some = Esperar { [J]::Balao -eq [IntPtr]::Zero } 10
+        # A dica para sair de trás da setinha fica mais tempo que a piada.
+        $some = Esperar { [J]::Balao -eq [IntPtr]::Zero } 18
         # Os minutos do teste passam depressa: a próxima tentativa já teria vindo.
         $umaSo = -not (Esperar { [J]::Balao -ne [IntPtr]::Zero } 2)
         Fechar $p; $p = Abrir '--talk 200'

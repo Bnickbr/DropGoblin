@@ -96,6 +96,8 @@ pub fn em_ingles(f: Frase) -> str {
         .ExplicaGestos => "He looks, blinks and laughs, here and by the clock",
         .NomeFrases => "The goblin chats",
         .ExplicaFrases => "One joke or reminder a day, by the clock",
+        .EstouEscondido => "Hey, can you see me?",
+        .ArrasteMe => "Or am I hidden? Click the little arrow and drag me next to the clock.",
         .Hehehe => "Hehehe!",
         .PenseiAqui => "I was thinking...",
         .LembreiDeUmaCoisa => "I just remembered!",

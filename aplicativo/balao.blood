@@ -2,12 +2,14 @@
 namespace aplicativo
 
 const TEMPO_DO_BALAO: i32 = 8000
+// Dá tempo de ler e de achar a setinha.
+const TEMPO_DA_DICA: i32 = 15000
 // Os números do Windows para o fundo e a letra das janelas.
 const COR_DO_FUNDO: i32 = 5
 const COR_DA_LETRA: i32 = 8
 
 // Falso se o desenhista do Windows não estiver disponível.
-fn mostrar_balao(mut d: Desenho, f: radar.Fala) -> bool needs { Ponte, Gdi } {
+fn mostrar_balao(mut d: Desenho, f: radar.Fala, tempo: i32) -> bool needs { Ponte, Gdi } {
     if !ligado(mut d) { return false }
     let dpi = Ponte.balao_escala()
     let (regua, de_medir) = abrir_papel_solto(0, 1, 1, dpi)
@@ -39,6 +41,6 @@ fn mostrar_balao(mut d: Desenho, f: radar.Fala) -> bool needs { Ponte, Gdi } {
     let _ = texto(p, f.texto, em(t.x, y + t.y, t.l, t.a), .Comum, 140, if comum { TINTA_CLARA } else { letra }, ESQUERDA, true)
     let _ = Gdi.fechar_tela(p.g)
     let _ = Gdi.soltar_imagem(img)
-    Ponte.balao_mostrar(radar.utf16z("${f.titulo} ${f.texto}"), TEMPO_DO_BALAO)
+    Ponte.balao_mostrar(radar.utf16z("${f.titulo} ${f.texto}"), tempo)
     true
 }

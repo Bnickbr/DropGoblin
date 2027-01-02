@@ -97,6 +97,8 @@ pub fn em_frances(f: Frase) -> str {
         .ExplicaGestos => "Il regarde, cligne des yeux et rit, ici et près de l'horloge",
         .NomeFrases => "Le goblin papote",
         .ExplicaFrases => "Une blague ou un souvenir par jour, près de l'horloge",
+        .EstouEscondido => "Hé, tu me vois\u{A0}?",
+        .ArrasteMe => "Ou je suis caché\u{A0}? Clique sur la petite flèche et fais-moi glisser près de l'horloge.",
         .Hehehe => "Héhéhé\u{A0}!",
         .PenseiAqui => "Je pensais à un truc...",
         .LembreiDeUmaCoisa => "Ça me revient\u{A0}!",

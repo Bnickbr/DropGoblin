@@ -837,6 +837,24 @@ static int onde_estou(wchar_t eu[MAX_PATH]) {
     return n > 0 && n < MAX_PATH;
 }
 
+// Se o Windows 11 deixou o ícone atrás da setinha. Só quem usa pode tirá-lo de lá: aqui a escolha
+// dele é lida, nunca mudada. O Windows não documenta este lugar: sem achá-lo, a resposta é não.
+int resgate_icone_escondido(void) {
+    wchar_t eu[MAX_PATH], dele[MAX_PATH], nome[64];
+    HKEY raiz;
+    int escondido = 0;
+    if (!onde_estou(eu) || RegOpenKeyExW(HKEY_CURRENT_USER, L"Control Panel\\NotifyIconSettings", 0, KEY_READ, &raiz) != ERROR_SUCCESS) return 0;
+    for (DWORD i = 0, n = ARRAYSIZE(nome); RegEnumKeyExW(raiz, i, nome, &n, NULL, NULL, NULL, NULL) == ERROR_SUCCESS; i++, n = ARRAYSIZE(nome)) {
+        DWORD bytes = sizeof dele, a_vista = 0, quatro = sizeof a_vista;
+        if (RegGetValueW(raiz, nome, L"ExecutablePath", RRF_RT_REG_SZ, NULL, dele, &bytes) != ERROR_SUCCESS || lstrcmpiW(eu, dele)) continue;
+        RegGetValueW(raiz, nome, L"IsPromoted", RRF_RT_REG_DWORD, NULL, &a_vista, &quatro);
+        escondido = !a_vista;
+        break;
+    }
+    RegCloseKey(raiz);
+    return escondido;
+}
+
 // O que usa a internet roda em outro processo: a janela não trava e a memória da consulta é
 // devolvida. 0: checa as lojas. 1: procura um jogo. 2: olha os preços.
 // 3: lê os anúncios das assinaturas.

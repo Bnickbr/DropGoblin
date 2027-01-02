@@ -96,6 +96,8 @@ pub fn em_espanhol(f: Frase) -> str {
         .ExplicaGestos => "Mira, parpadea y se ríe, aquí y junto al reloj",
         .NomeFrases => "El goblin conversa",
         .ExplicaFrases => "Un chiste o un recuerdo al día, junto al reloj",
+        .EstouEscondido => "Oye, ¿me ves?",
+        .ArrasteMe => "¿O estoy escondido? Haz clic en la flechita y arrástrame junto al reloj.",
         .Hehehe => "¡Jejeje!",
         .PenseiAqui => "Estaba pensando...",
         .LembreiDeUmaCoisa => "¡Me acordé de algo!",

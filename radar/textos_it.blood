@@ -96,6 +96,8 @@ pub fn em_italiano(f: Frase) -> str {
         .ExplicaGestos => "Guarda, sbatte gli occhi e ride, qui e vicino all'orologio",
         .NomeFrases => "Il goblin chiacchiera",
         .ExplicaFrases => "Una battuta o un ricordo al giorno, vicino all'orologio",
+        .EstouEscondido => "Ehi, mi vedi?",
+        .ArrasteMe => "O sono nascosto? Clicca sulla freccetta e trascinami accanto all'orologio.",
         .Hehehe => "Eheheh!",
         .PenseiAqui => "Stavo pensando...",
         .LembreiDeUmaCoisa => "Mi è venuta in mente una cosa!",

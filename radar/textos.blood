@@ -124,6 +124,8 @@ pub enum Frase {
     ExplicaFrases,
     // O balão perto do relógio. A piada é o número da linha em piadas_pt.blood, e o jogo e o
     // valor já vêm escritos.
+    EstouEscondido,
+    ArrasteMe,
     Hehehe,
     PenseiAqui,
     LembreiDeUmaCoisa,

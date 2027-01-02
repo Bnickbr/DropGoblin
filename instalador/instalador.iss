@@ -39,6 +39,12 @@ pt.SelectLanguageLabel=Escolha o idioma do instalador e do DropGoblin:
 es.SelectLanguageLabel=Elija el idioma del instalador y de DropGoblin:
 fr.SelectLanguageLabel=Choisissez la langue de l'installation et de DropGoblin :
 it.SelectLanguageLabel=Scegli la lingua dell'installazione e di DropGoblin:
+; O Windows 11 esconde os ícones novos, e só quem usa pode tirá-los de lá.
+en.FinishedLabel=[name] is installed.%n%nThe goblin lives next to the clock. Can't see him? Click the ^ arrow and drag him out, next to the clock.
+pt.FinishedLabel=O [name] está instalado.%n%nO goblin fica perto do relógio. Não está vendo? Clique na setinha ^ e arraste o goblin para perto do relógio.
+es.FinishedLabel=[name] está instalado.%n%nEl goblin se queda junto al reloj. ¿No lo ve? Haga clic en la flechita ^ y arrastre el goblin junto al reloj.
+fr.FinishedLabel=[name] est installé.%n%nLe goblin reste près de l'horloge. Vous ne le voyez pas ? Cliquez sur la petite flèche ^ et faites glisser le goblin près de l'horloge.
+it.FinishedLabel=[name] è installato.%n%nIl goblin resta accanto all'orologio. Non si vede? Fare clic sulla freccetta ^ e trascinare il goblin accanto all'orologio.
 
 [CustomMessages]
 en.Iniciar=Start with Windows (recommended)
